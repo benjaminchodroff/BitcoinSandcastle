@@ -5,23 +5,31 @@ const M = N * N, FAR = 250;
 // How far sand can stick out, in cells, for its strength and how thick it is there. Twice as thick holds only 1.4 times as far.
 export const hold = (g, thick) => g < .12 ? 0 : Math.min(8, 1.55 * Math.sqrt(g * thick));
 
-// arm: how far sideways each grain is from something that stands on the ground. load: all it carries, in grains.
+// arm: how far sideways each grain is from something that stands on the ground, in half cells. load: all it carries, in grains.
 export function weigh(s) {
   const { mat, arm, load, held } = s; let hi = GROUND - 1; for (let i = mat.length - 1; i >= 0; i--) if (mat[i]) { hi = Math.max(hi, i / M | 0); break; } s.hi = hi;
-  const hangs = []; for (let z = 0; z <= hi; z++) {
+  const side = z => { let any = false; for (let pass = 0; pass < 14; pass++) { let ch = false; for (let q = 0; q < M; q++) { const k = pass & 1 ? M - 1 - q : q, i = z * M + k; if (!mat[i] || held[i] || !arm[i]) continue; const x = k % N, y = k / N | 0; let a = arm[i]; if (x > 0 && arm[i - 1] + 2 < a) a = arm[i - 1] + 2; if (x < N - 1 && arm[i + 1] + 2 < a) a = arm[i + 1] + 2; if (y > 0 && arm[i - N] + 2 < a) a = arm[i - N] + 2; if (y < N - 1 && arm[i + N] + 2 < a) a = arm[i + N] + 2; if (x > 0 && y > 0 && arm[i - N - 1] + 3 < a) a = arm[i - N - 1] + 3; if (x < N - 1 && y > 0 && arm[i - N + 1] + 3 < a) a = arm[i - N + 1] + 3; if (x > 0 && y < N - 1 && arm[i + N - 1] + 3 < a) a = arm[i + N - 1] + 3; if (x < N - 1 && y < N - 1 && arm[i + N + 1] + 3 < a) a = arm[i + N + 1] + 3; if (a < arm[i]) { arm[i] = a; ch = any = true; } } if (!ch) break; } return any; };
+  const hangs = []; let loose = false; for (let z = 0; z <= hi; z++) {
     let any = false; for (let i = z * M; i < (z + 1) * M; i++) { arm[i] = !mat[i] || held[i] ? FAR : z === 0 ? 0 : mat[i - M] && !held[i - M] ? arm[i - M] : FAR; if (arm[i] && mat[i]) any = true; }
     if (any && z < GROUND) for (let q = 0; q < N; q++) for (const k of [q, q * N, q + M - N, q * N + N - 1]) if (mat[z * M + k]) arm[z * M + k] = 0; // the beach goes on around the plot
-    hangs[z] = any; if (!any) continue;
-    for (let pass = 0; pass < 14; pass++) { let ch = false; for (let q = 0; q < M; q++) { const k = pass & 1 ? M - 1 - q : q, i = z * M + k; if (!mat[i] || held[i] || !arm[i]) continue; const x = k % N, y = k / N | 0; let a = arm[i]; if (x > 0 && arm[i - 1] + 1 < a) a = arm[i - 1] + 1; if (x < N - 1 && arm[i + 1] + 1 < a) a = arm[i + 1] + 1; if (y > 0 && arm[i - N] + 1 < a) a = arm[i - N] + 1; if (y < N - 1 && arm[i + N] + 1 < a) a = arm[i + N] + 1; if (a < arm[i]) { arm[i] = a; ch = true; } } if (!ch) break; }
+    hangs[z] = any; if (!any) continue; side(z); if (!loose) for (let i = z * M; i < (z + 1) * M; i++) if (mat[i] && !held[i] && arm[i] === FAR) { loose = true; break; }
+  }
+  for (let round = 0; loose && round < 3; round++) { // what hangs down from something is held from above, like the tip of an S
+    let ch = false; for (let z = hi - 1; z > 0; z--) { if (!hangs[z]) continue; let any = false; for (let i = z * M; i < (z + 1) * M; i++) if (mat[i] && !held[i] && mat[i + M] && arm[i + M] + 2 < arm[i]) { arm[i] = arm[i + M] + 2; any = true; } if (any) { side(z); ch = true; } }
+    for (let z = 1; ch && z <= hi; z++) { if (!hangs[z]) continue; let any = false; for (let i = z * M; i < (z + 1) * M; i++) if (mat[i] && !held[i] && mat[i - M] && !held[i - M] && arm[i - M] < arm[i]) { arm[i] = arm[i - M]; any = true; } if (any) side(z); } if (!ch) break;
   }
   for (let z = hi; z >= 0; z--) {
     for (let i = z * M; i < (z + 1) * M; i++) load[i] = mat[i] && z < TALL - 1 && mat[i + M] && !held[i + M] ? load[i + M] + 1 : 0; if (!hangs[z] || !z) continue;
     const by = []; for (let i = z * M; i < (z + 1) * M; i++) if (mat[i] && !held[i] && !mat[i - M] && arm[i] < FAR) (by[arm[i]] ||= []).push(i); // furthest out first, each leaning on its neighbours nearer the support
     for (let a = by.length - 1; a > 0; a--) for (const i of by[a] || []) { const x = i % N, y = (i % M) / N | 0, to = []; for (const [dx, dy] of SIDES) if (inside(x + dx, y + dy, z)) { const j = at(x + dx, y + dy, z); if (mat[j] && arm[j] < a) to.push(j); } for (const j of to) load[j] += (load[i] + 1) / to.length; }
+    for (const off of [1, N]) for (let k = 0; k < M - off; k++) { if (off === 1 && k % N === N - 1) continue; const i = z * M + k, j = i + off; if ((load[i] > 40 || load[j] > 40) && mat[i] && mat[j] && mat[i - M] && mat[j - M]) { const f = (load[i] - load[j]) * .3; load[i] -= f; load[j] += f; } } // a heavy load spreads out on its way down
   }
 }
 // Is it held at both ends? Then it is an arch, and reaches further.
 function bridged(s, x, y, z) { for (const [dx, dy] of [[1, 0], [0, 1]]) { let ends = 0; for (const d of [-1, 1]) for (let n = 1; n < 12; n++) { const u = x + dx * d * n, v = y + dy * d * n; if (!inside(u, v, z)) break; const j = at(u, v, z); if (!s.mat[j]) break; if (!s.arm[j]) { ends++; break; } } if (ends === 2) return true; } return false; }
+// Pressed sand (from a stencil, a bucket or a pat) holds slender shapes: the bar of a letter, the top of a gate. Not a wide slab.
+const SLENDER = 15, FURTHEST = 118;
+function slender(s, x, y, z) { for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { let n = 1; for (const d of [-1, 1]) for (let k = 1; k <= SLENDER; k++) { const u = x + dx * d * k, v = y + dy * d * k; if (!inside(u, v, z) || !s.mat[at(u, v, z)]) break; n++; } if (n * (dx && dy ? 1.4 : 1) <= SLENDER) return true; } return false; }
 // Which piece a column belongs to when an overhang breaks. Pieces are upright, so they never hook onto each other.
 const piece = (x, y, c) => (Math.floor((x + 1.8 * Math.sin(y * .55)) / c) + 9) + (Math.floor((y + 1.8 * Math.sin(x * .45 + 1)) / c) + 9) * 64 + c * 4096;
 
@@ -30,9 +38,9 @@ export function snap(s) {
   const { mat, arm, held, wet, coarse, pack, crack, loose } = s; loose.fill(0); let moved = 0; const over = new Map();
   for (let z = 1; z <= s.hi; z++) for (let k = 0; k < M; k++) {
     const i = z * M + k; if (!mat[i] || held[i] || mat[i - M] && !held[i - M] || !arm[i]) continue; const x = k % N, y = k / N | 0; let thick = 1; while (z + thick < TALL && mat[i + thick * M]) thick++;
-    const g = grip(wet[i], coarse[i], pack[i]) * (s.soft[k] > .5 ? 0 : 1), far = pack[i] === DRIP ? 2.4 : hold(g, thick); if (arm[i] <= far || arm[i] < FAR && arm[i] <= far * 2.5 + .5 && bridged(s, x, y, z)) continue;
+    const g = grip(wet[i], coarse[i], pack[i]) * (s.soft[k] > .5 ? 0 : 1), far = pack[i] === DRIP ? 2.4 : hold(g, thick); const out = arm[i] / 2; if (out <= far || g >= .5 && pack[i] > 0 && pack[i] !== DRIP && out <= FURTHEST && arm[i] < FAR && slender(s, x, y, z) || arm[i] < FAR && out <= far * 2.5 + .5 && bridged(s, x, y, z)) continue;
     if (g < .3) { for (let n = 0; n < thick; n++) loose[i + n * M] = 1; moved++; continue; }
-    const c = g > .75 ? 8 : g > .5 ? 6 : 5, id = piece(x, y, c), o = over.get(id) || { n: 0, c, root: Math.max(1, Math.round(far * .4)), g }; o.n++; over.set(id, o);
+    const c = g > .75 ? 8 : g > .5 ? 6 : 5, id = piece(x, y, c), o = over.get(id) || { n: 0, c, root: Math.max(2, Math.round(far * .8)), g }; o.n++; over.set(id, o);
   }
   for (const id of s.strain.keys()) if (!over.has(id)) s.strain.delete(id); if (!over.size) return moved;
   const cells = new Map(); for (const id of over.keys()) cells.set(id, []);
@@ -40,7 +48,7 @@ export function snap(s) {
   const sizes = [...new Set([...over.values()].map(o => o.c))]; for (let z = 1; z <= s.hi; z++) for (let k = 0; k < M; k++) { const i = z * M + k; if (!mat[i] || held[i] || !arm[i]) continue; for (const c of sizes) { const id = piece(k % N, k / N | 0, c), o = over.get(id); if (o && arm[i] >= o.root) { cells.get(id).push(i); break; } } }
   for (const [id, o] of over) {
     const list = cells.get(id), t = (s.strain.get(id) || 0) + (arm[list[0]] === FAR ? 9 : 1); s.strain.set(id, t); if (!list.length) continue; moved++;
-    if (t < 7) { for (const i of list) if (arm[i] <= o.root + 1) crack[i] = Math.max(crack[i], 60 + t * 25); continue; } // you see it coming
+    if (t < 7) { for (const i of list) if (arm[i] <= o.root + 2) crack[i] = Math.max(crack[i], 60 + t * 25); continue; } // you see it coming
     s.strain.delete(id); let mx = 0, my = 0; for (const i of list) { mx += i % N; my += (i % M) / N | 0; held[i] = 1; crack[i] = 0; } const dx = mx / list.length - cx, dy = my / list.length - cy, d = Math.hypot(dx, dy) || 1;
     const out = [Math.abs(dx) > d * .4 ? Math.sign(dx) : 0, Math.abs(dy) > d * .4 ? Math.sign(dy) : 0], wait = s.random() * 6 | 0, tall = o.c - 1 + (s.random() * 3 | 0), low = list[0] / M | 0, slabs = []; for (const i of list) (slabs[((i / M | 0) - low) / tall | 0] ||= []).push(i);
     slabs.forEach((cells, n) => s.falling.push({ cells, speed: 0, fell: 0, wait: wait + n * 2, out, push: 2 + n * 3 + (s.random() * 4 | 0), g: o.g })); // a thick piece breaks across as well, and the upper parts topple further

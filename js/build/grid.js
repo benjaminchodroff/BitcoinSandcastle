@@ -15,4 +15,4 @@ const GRIP = [[0, 0], [.12, .08], [.25, .42], [.5, 1], [.75, .5], [.82, .16], [1
 export const grip = (w, coarse, pack) => pack === DRIP ? .45 : curve(GRIP, w) * (coarse ? .72 : 1) * (1 + .25 * pack);
 // How many grains one grain can carry before it cracks. Quarter wet cracks early.
 const CARRY = [[0, 2], [.12, 4], [.25, 12], [.5, 60], [.75, 30], [1, 11]];
-export const carry = (w, coarse, pack) => pack === DRIP ? 34 : curve(CARRY, w) * (coarse ? 1.2 : 1) * (1 + .4 * pack);
+export const carry = (w, coarse, pack) => pack === DRIP ? 34 : curve(CARRY, w) * (coarse ? 1.2 : 1) * (1 + 1.2 * pack);
