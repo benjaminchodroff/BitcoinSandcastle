@@ -26,6 +26,10 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      # Home-screen icons, drawn from icon.svg
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq librsvg2-bin
+          for s in 180 192 512; do rsvg-convert -w $s -h $s icon.svg -o icon-$s.png; done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
