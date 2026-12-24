@@ -6,13 +6,18 @@ export const PROPS = [
   { id: 'ad', s: .8, hit: [-52, -80, 104, 86], label: 'Advert board', draw: adBoard },
   { id: 'sign', s: .8, hit: [-71, -84, 142, 90], label: 'Beach sign', draw: sign },
   { id: 'radio', s: .85, hit: [-32, -48, 64, 56], label: 'Radio', draw: radio },
+  { id: 'comb', s: .76, hit: [-25, -46, 50, 52], label: 'Bucket and metal detector', draw: comb },
   { id: 'dive', s: .76, hit: [-26, -66, 53, 74], label: 'Dive flag and tank', draw: dive },
   { id: 'surf', s: .76, hit: [-26, -70, 57, 78], label: 'Surfboard', draw: surfboards },
 ].map(p => ({ ...p, x: PLACES[p.id], y: LINE }));
 export function shadow(c, S, x, y, w, h) { // falls away from the sun
   const L = S.lamp; if (L.k < .03) return;
   const dx = clamp(L.dx * h, -90, 90); c.fillStyle = `rgba(30,20,40,${.24 * L.k})`;
-  c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2 + dx, y + 9); c.lineTo(x - w / 2 + dx, y + 9); c.fill();
+  c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2 + dx, y + 9 * L.dy); c.lineTo(x - w / 2 + dx, y + 9 * L.dy); c.fill();
+}
+function comb(c, S) { // a bucket of shells, with a metal detector leaning on it
+  shadow(c, S, 0, 0, 44, 40); c.lineCap = 'round'; c.strokeStyle = '#39424a'; c.lineWidth = 3; c.beginPath(); c.moveTo(24, -4); c.lineTo(4, -52); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(6, -47); c.lineTo(13, -50); c.stroke(); c.fillStyle = '#f0a92e'; box(c, 6, -44, 10, 7, 2); c.fill(); c.strokeStyle = '#2b3238'; c.lineWidth = 4; c.beginPath(); c.ellipse(25, -3, 12, 4, 0, 0, 7); c.stroke();
+  c.fillStyle = '#2a88b5'; c.beginPath(); c.moveTo(-28, -27); c.lineTo(0, -27); c.lineTo(-4, 1); c.lineTo(-24, 1); c.fill(); c.fillStyle = '#4aa7d2'; c.fillRect(-28.5, -29, 29, 5); c.fillStyle = '#f0b9a0'; c.beginPath(); c.arc(-20, -29, 6, Math.PI, 0); c.fill(); c.fillStyle = '#f6ead4'; c.beginPath(); c.arc(-9, -29, 5.5, Math.PI, 0); c.fill(); c.fillStyle = '#e07b45'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.5 : 6.5; c.lineTo(-14 + Math.cos(a) * r, -13 + Math.sin(a) * r); } c.fill(); c.strokeStyle = '#dfe6ea'; c.lineWidth = 1.8; c.beginPath(); c.arc(-14, -29, 13.5, Math.PI, 0); c.stroke();
 }
 const FACE = { // each side of the beach sign: the stone, the inlaid letters, the names
   mamsha: { stone: ['#fbf8f1', '#e6dfd0'], vein: 'rgba(176,160,130,.35)', ink: '#12395a', name: 'Mamsha', place: 'Abu Dhabi', size: 31, gap: 1.6 },

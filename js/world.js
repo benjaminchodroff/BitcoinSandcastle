@@ -1,7 +1,8 @@
 // Sun, moon, tide and the "which beach is it?" schedule. Pure functions of time (ms since epoch).
+// faces: the compass direction you look in with the sand behind you, from the line of the shore. Mamsha looks north-northwest, El Zonte south-southwest.
 export const BEACHES = {
-  mamsha: { id: 'mamsha', name: 'Mamsha', place: 'UAE', lat: 24.54, lon: 54.40, tz: 'Asia/Dubai' },
-  zonte: { id: 'zonte', name: 'Playa El Zonte', place: 'El Salvador', lat: 13.49, lon: -89.44, tz: 'America/El_Salvador' },
+  mamsha: { id: 'mamsha', name: 'Mamsha', place: 'UAE', lat: 24.54, lon: 54.40, faces: 335, tz: 'Asia/Dubai' },
+  zonte: { id: 'zonte', name: 'Playa El Zonte', place: 'El Salvador', lat: 13.49, lon: -89.44, faces: 205, tz: 'America/El_Salvador' },
 };
 export const HOUR = 36e5, DAY = 864e5;
 const R = Math.PI / 180, J2000 = Date.UTC(2000, 0, 1, 12);
@@ -23,11 +24,13 @@ function equatorial(lon, lat, d) {
 }
 function sunLon(d) { const g = (357.529 + .98560028 * d) * R; return 280.459 + .98564736 * d + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g); }
 
+// az: compass direction. rel: how far to the right of straight out to sea, -180 to 180; beyond 90 either way it is behind you.
 // f: 0 when the disc has just dropped out of sight, 1 at its highest today. u: 0 rise, .5 noon, 1 set, and `turn` for a whole day.
 function place(loc, p, edge) {
   const c = (Math.sin(edge * R) - Math.sin(loc.lat * R) * Math.sin(p.dec * R)) / (Math.cos(loc.lat * R) * Math.cos(p.dec * R));
   const H0 = Math.acos(Math.max(-1, Math.min(1, c))) / R, top = 90 - Math.abs(loc.lat - p.dec), lo = Math.sin(edge * R);
-  return { alt: p.alt, H: p.H, u: .5 + p.H / H0 / 2, turn: 180 / H0, f: (Math.sin(p.alt * R) - lo) / (Math.sin(top * R) - lo) };
+  const az = (Math.atan2(Math.sin(p.H * R), Math.cos(p.H * R) * Math.sin(loc.lat * R) - Math.tan(p.dec * R) * Math.cos(loc.lat * R)) / R + 180) % 360;
+  return { az, rel: wrap(az - loc.faces), alt: p.alt, H: p.H, u: .5 + p.H / H0 / 2, turn: 180 / H0, f: (Math.sin(p.alt * R) - lo) / (Math.sin(top * R) - lo) };
 }
 export function sun(loc, t) {
   const d = (t - J2000) / DAY, q = equatorial(sunLon(d), 0, d);

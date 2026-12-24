@@ -59,10 +59,10 @@ void main() {
   float a = 1.; float flat1 = beachy * smoothstep(.5, .86, n.z) * step(G - 1.7, v.z) * (1. - min(1., crack * 4.)); // untouched beach is left to the picture behind; only shade and damp are added
   if (v.z < G - .3) { vec2 b = min(v.xy + .5, N - .5 - v.xy); float bd = min(b.x, b.y); if (v.z > G - 1.6) a = smoothstep(0., 2.6, bd + noise(gp * .7) - .5); a *= 1. - under; }
   if (flat1 > 0.) { float dark = 1. - (1. - .42 * (1. - lit) * (1. - night * .8)) * mix(.7, 1., ao) * (1. - .42 * clamp((wet - damp) * 1.6, 0., 1.)); vec4 soft = vec4(vec3(.16, .09, .05) * dark, dark); vec4 full = vec4(rgb * a, a); full = mix(full, soft * (1. - under), flat1); a = full.a; rgb = a > .001 ? full.rgb / a : rgb; }
-  if (wet0 >= 0. && wet0 < t) { // standing water over the sand
+  if (wet0 >= 0. && wet0 < t && !(sea > -50. && beachy > .5 && v.z > G - 1.8)) { // standing water over the sand. The wash of the sea over bare beach is in the picture behind
     float deep = (t - wet0) * .62; vec3 w = o + dir * wet0, wp = plot(w); float r1 = noise(vec3(wp.xy * .5, time * .7)), r2 = noise(vec3(wp.yx * .9 + 9., time * .9)); vec3 wn = normalize(vec3((r1 - .5) * .5, (r2 - .5) * .5, 1.)); float spec = pow(max(dot(wn, normalize(sun - dir)), 0.), 60.);
     float clear = exp(-deep * .55); rgb = mix(water, rgb * vec3(.72, .88, .92), clear * .85); rgb += spec * .8 + .05; rgb = mix(rgb, vec3(.93, .98, 1.), smoothstep(.5, .1, deep) * .45); vec2 rim = min(w.xy + .5, N - .5 - w.xy); a = max(a, .9 * (1. - under) * smoothstep(0., 5., min(rim.x, rim.y) + r1 * 2. - 1.)); }
-  if (under > 0. && v.z < line0 + .9) { float line = line0 + (noise(vec3(gp.xy * .4, time * .8)) - .5) * .8, foam = 1. - smoothstep(0., .9, abs(v.z - line)); if (v.z < line) { a *= 1. - under * (.6 + .4 * smoothstep(0., 3., line - v.z)); rgb = mix(rgb, water, .45 * under); } rgb = mix(rgb, vec3(1.), foam * under); a = max(a, foam * under); }
+  if (under > 0. && v.z < line0 + .9) { float line = line0 + (noise(vec3(gp.xy * .4, time * .8)) - .5) * .8, foam = 1. - smoothstep(0., .9, abs(v.z - line)); if (v.z < line) { a *= 1. - under * (.6 + .4 * smoothstep(0., 3., line - v.z)); rgb = mix(rgb, water, .45 * under); } foam *= under * (1. - beachy); rgb = mix(rgb, vec3(1.), foam); a = max(a, foam); }
   col = vec4(min(rgb, 1.) * amb * a, a);
 }`;
 

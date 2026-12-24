@@ -2,7 +2,7 @@
 import { W, H, HZ, shoreAt } from './layout.js';
 import { light, blendBase, mix, css, clamp } from './palette.js';
 import { sun, moon, tide, dayBar, BEACHES } from '../world.js';
-import { drawSky, drawFar, onScreen } from './sky.js';
+import { drawSky, drawFar } from './sky.js';
 import { drawSea, drawEdgeFoam, drawGlitter } from './sea.js';
 import { drawSand, drawPlots, drawPath, drawWetTrace } from './sand.js';
 import { acrossHorizon } from './horizon.js';
@@ -19,8 +19,8 @@ export function makeState({ t, times, now, zonteK, cam, vw, music, spin, spinFro
   L.night = m.night + (z.night - m.night) * zonteK;
   const S = { castles, visitors, t, now, zonteK, cam, vw, music, spin, spinFrom, volcano, views, bar: dayBar(views.find(v => v.id === beach).sun), L, base: blendBase(zonteK), tide: tide(t) };
   S.shore = shoreAt(S.tide);
-  const v = views[zonteK > .5 ? 1 : 0], p = onScreen(S, v.sun, 17);
-  S.lamp = { k: clamp((v.sun.alt + 1) / 8), dx: (vw / 2 - p.x) / vw * 2 * clamp(1.6 / Math.max(.15, Math.tan(Math.max(1, v.sun.alt) * Math.PI / 180)), .2, 3) };
+  const v = views[zonteK > .5 ? 1 : 0], a = v.sun.rel * Math.PI / 180;
+  S.lamp = { k: clamp((v.sun.alt + 1) / 8), dy: Math.cos(a), dx: -Math.sin(a) * clamp(1.6 / Math.max(.15, Math.tan(Math.max(1, v.sun.alt) * Math.PI / 180)), .2, 3) };
   return S;
 }
 const drawCastles = (c, S, want) => { for (const k of S.castles || []) if (want(k.plot.zone) && k.plot.y + 6 > S.shore) c.drawImage(k.img, k.x, k.y, k.w, k.h); };

@@ -15,12 +15,12 @@ export class View {
   flat(px, py, z) { const u = (px - this.cx) / this.hw, v = (py - this.cy + (z - GROUND + .5) * this.hw * UP) / (this.hw * FLAT) + N - 1; return [(u + v) / 2, (v - u) / 2]; }
   spot(px, py, z) { const [X, Y] = this.flat(px, py, z), [x, y] = this.grid(Math.round(X), Math.round(Y)); return { x, y, z }; } // the cell on layer z under a point on the screen
   pick(s, px, py) { for (let z = TALL - 1; z > -.5; z -= .2) { const [X, Y] = this.flat(px, py, z), a = Math.round(X), b = Math.round(Y), c = Math.round(z); if (a < 0 || b < 0 || a >= N || b >= N) continue; const [x, y] = this.grid(a, b); if (s.mat[at(x, y, c)]) return { x, y, z: c }; } return null; } // the first grain the eye meets
-  // Sunlight for this moment. The sun stands over the sea, so it is brought round to the side to show the castle's shape.
-  light(sun, night) { const a = clamp((.5 - sun.u) * 2, -1, 1), h = clamp(sun.alt / 60, .28, .85), side = a * .8 + (a >= 0 ? .25 : -.25), v = [.42 - side * .62, .42 + side * .62, h + .25], n = Math.hypot(...v); this.sun = v.map(q => q / n); this.night = night; }
+  // Sunlight for this moment, from where the sun really is: over the sea, to one side, or behind you. Straight in front or behind is eased to the side, to show the castle's shape. At night, the moon's soft light.
+  light(sun, night) { const a = (night > .5 ? -50 : sun.rel) * Math.PI / 180, h = clamp(sun.alt / 60, .28, .85); let side = Math.sin(a), sea = Math.cos(a) * .5; if (Math.abs(side) < .45) side = side < 0 ? -.45 : .45; const v = [side * .62 - sea * .5 + .16, -side * .62 - sea * .5 + .16, h + .25], n = Math.hypot(...v); this.sun = v.map(q => q / n); this.night = night; }
   // The castle on its own clear sheet. changed: the sand moved since last time.
   render(s, w, h, { changed = true, beach = true } = {}) {
     const f = surface(); if (!f.ok || f.lost) return null; const stamp = `${this.local.map(v => v | 0)}`; if (changed || f.of !== s || f.stamp !== stamp) { f.load(s, this.local, COLOURS); f.of = s; f.stamp = stamp; } f.water(s);
-    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, sun: this.sun, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: ZONES[s.zone].wet, beach }); return f.cv;
+    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, sun: this.sun, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: s.sea === null ? ZONES[s.zone].wet : 9, beach }); return f.cv;
   }
   outline(c, z = GROUND - .5) { const m = N - 1, p = [[-.5, -.5], [m + .5, -.5], [m + .5, m + .5], [-.5, m + .5]].map(([X, Y]) => this.screen(X, Y, z)); c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); }
   // Front, Right, Back and Left, written on the sand along each edge.

@@ -16,8 +16,10 @@ export function drawSky(c, S) {
   for (const b of S.views) if (b.a > .01) { c.globalAlpha = b.a; drawMoon(c, S, b); drawSun(c, S, b); }
   c.restore();
 }
-// Position on screen: rises from the sea on the left, sets into it on the right, at the real minute.
-export function onScreen(S, p, r) { return { x: S.vw * (.5 + (p.u - .5) * .6), y: HZ + r - (HZ + r - 26) * (p.f > 0 ? Math.pow(p.f, .62) : p.f) }; }
+// The whole length of the beach takes in half the horizon, 180 degrees, so the sun and moon keep their place in the sky as you look along it.
+// When they are behind the beach they are off the edge. They cross the horizon at the real minute.
+export const DEGREE = W / 180;
+export function onScreen(S, p, r) { return { x: W / 2 + p.rel * DEGREE - S.cam, y: HZ + r - (HZ + r - 26) * (p.f > 0 ? Math.pow(p.f, .62) : p.f) }; }
 
 function drawSun(c, S, b) {
   const r = 17, p = onScreen(S, b.sun, r), low = clamp(1 - b.sun.alt / 14);
