@@ -21,6 +21,10 @@ export function drawSand(c, S) {
   c.globalAlpha = 1; c.strokeStyle = css(mix(B.powder, B.wet, .35), .35); c.lineWidth = 1.5; // wind ripples in the powder
   for (let i = 0; i < 26; i++) { const x = (i * 263) % W, y = POWDER + 16 + (i * 41) % 80; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 22, y - 4, x + 48, y + 1); c.stroke(); }
 }
+// Footprints along the Path, where people walk.
+export function drawPath(c, S) {
+  c.fillStyle = css(mix(S.base.powder, S.base.wet, .5), .4); for (let i = 0; i < 150; i++) { const x = 60 + i * 11.4, y = 448 + Math.sin(i * .21) * 2.4 + (i % 2 ? 2.2 : -2.2); if (x < S.cam - 10 || x > S.cam + S.vw + 10 || Math.sin(i * .37) > .82) continue; c.beginPath(); c.ellipse(x, y, 2.7, 1.1, .08, 0, 7); c.fill(); }
+}
 export function plotFree(S, p) { return p.y + p.h / 2 < 1000 && p.y - p.h * .1 > S.shore; }
 export function drawPlots(c, S) {
   const dark = S.zonteK;

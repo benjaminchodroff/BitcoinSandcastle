@@ -20,7 +20,7 @@ const CARRY = [[0, 2], [.12, 4], [.25, 12], [.5, 60], [.75, 26], [1, 8]];
 export const carry = (w, coarse, pack) => pack === DRIP ? 22 : curve(CARRY, w) * (coarse ? 1.2 : 1) * (1 + .4 * pack);
 export const reach = (w, coarse, pack, load) => Math.max(0, Math.round(grip(w, coarse, pack) * 8) - Math.floor(load / 4)); // widest overhang
 
-export const ZONES = { powder: { wet: .05, water: 2 }, semi: { wet: .5, water: 4 }, wet: { wet: .7, water: 5 } }; // water: layers of the ground below the water table
+export const ZONES = { powder: { wet: .05, water: 2 }, path: { wet: .3, water: 3 }, semi: { wet: .5, water: 4 }, wet: { wet: .7, water: 5 } }; // water: layers of the ground below the water table
 export class Sand {
   constructor(zone = 'powder', seed = 1) {
     this.zone = zone; this.mat = new Uint8Array(SIZE); this.coarse = new Uint8Array(SIZE); this.wet = new Float32Array(SIZE); this.pack = new Uint8Array(SIZE); this.crack = new Uint8Array(SIZE);
@@ -123,6 +123,15 @@ export class Sand {
     } }
     this.failing = any; return moved;
   }
+  // A foot comes down: what is under it is squashed, and the rest around it loses its hold.
+  stomp(x, y, r) {
+    const { mat, soft } = this; for (let v = Math.max(0, y - r - 5); v <= Math.min(N - 1, y + r + 5); v++) for (let u = Math.max(0, x - r - 5); u <= Math.min(N - 1, x + r + 5); u++) {
+      const d = Math.hypot(u - x, v - y), k = v * N + u; let z = this.top(u, v); if (d > r + 5 || z < GROUND) continue; soft[k] = Math.max(soft[k], .8); if (d > r) continue;
+      const low = GROUND + Math.floor((z - GROUND) * (.4 + .3 * d / r)); for (; z > low; z--) { const i = z * N * N + k; if (!mat[i]) continue; let p = 0, w = 0; for (let n = 0; n < 9; n++) { const a = this.random() * 6.283, q = (r + 1 + this.random() * 6) * (1 - n * .09); p = Math.round(x + Math.cos(a) * q); w = Math.round(y + Math.sin(a) * q); if (Math.abs(p - N / 2) < N / 2 - 3 && Math.abs(w - N / 2) < N / 2 - 3) break; } p = Math.max(1, Math.min(N - 2, p)); w = Math.max(1, Math.min(N - 2, w)); const t = this.top(p, w) + 1; if (t < TALL && t * N * N + w * N + p !== i) { this.move(i, at(p, w, t)); if (soft[w * N + p] < .8) soft[w * N + p] = .8; } }
+    }
+    this.failing = true; this.quiet = 0; this.hi = TALL - 1;
+  }
+  get mid() { return N / 2; }
   weigh() { // what each grain carries, and how far each overhanging grain is from support
     const { mat, load, span } = this; let hi = GROUND - 1; for (let i = SIZE - 1; i >= 0; i--) if (mat[i]) { hi = Math.max(hi, i / (N * N) | 0); break; } this.hi = hi;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let l = 0; for (let z = hi; z >= 0; z--) { const i = at(x, y, z); if (mat[i]) load[i] = l++; else l = 0; } }

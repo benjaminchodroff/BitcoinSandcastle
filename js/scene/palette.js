@@ -1,4 +1,4 @@
-// Colours for every sun height, for both beaches, and helpers to mix them.
+// Colours for every sun height (in degrees above the horizon), for both beaches, and helpers to mix them.
 export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 export const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -26,5 +26,5 @@ export const BASE = {
   zonte: { deep: hex('#0a3f70'), sea: hex('#1f7a9c'), shallow: hex('#58b3a8'), powder: hex('#7d726a'), semi: hex('#5d544f'), wet: hex('#3a3536'), speckD: 'rgba(15,12,14,.35)', speckL: 'rgba(225,215,205,.22)' },
 };
 export function blendBase(k) { // k: 0 Mamsha, 1 El Zonte
-  const o = {}; for (const n of ['deep', 'sea', 'shallow', 'powder', 'semi', 'wet']) o[n] = mix(BASE.mamsha[n], BASE.zonte[n], k); return o;
+  const o = {}; for (const n of ['deep', 'sea', 'shallow', 'powder', 'semi', 'wet']) o[n] = mix(BASE.mamsha[n], BASE.zonte[n], k); o.path = mix(o.powder, o.semi, .3); return o;
 }
