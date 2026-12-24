@@ -1,6 +1,6 @@
 // Where things are on screen: from a grain to a point, and from a finger back to a grain. Also the light, and marks drawn over the sand.
 import { N, TALL, GROUND, ZONES, at } from './sand.js';
-import { hex, smooth, clamp } from '../scene/palette.js';
+import { hex, clamp } from '../scene/palette.js';
 import { Surface } from './surface.js';
 export const FLAT = .414, UP = 1.12;                  // how flat the ground looks, and the height of a cell: both times half a tile
 export const COLOURS = [null, hex('#ecc986'), hex('#f3ead8'), hex('#c4694a'), hex('#4b4649')];
@@ -20,7 +20,7 @@ export class View {
   // The castle on its own clear sheet. changed: the sand moved since last time.
   render(s, w, h, { changed = true, beach = true } = {}) {
     const f = surface(); if (!f.ok || f.lost) return null; const stamp = `${this.local.map(v => v | 0)}`; if (changed || f.of !== s || f.stamp !== stamp) { f.load(s, this.local, COLOURS); f.of = s; f.stamp = stamp; } f.water(s);
-    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, sun: this.sun, water: this.sea, sea: s.sea === null ? -1 : GROUND + s.sea - .5, under: s.sea === null ? 0 : smooth((s.sea + 3.4) / 2.8), time: s.now / 1000, night: this.night, amb: this.amb, damp: ZONES[s.zone].wet, beach }); return f.cv;
+    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, sun: this.sun, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: ZONES[s.zone].wet, beach }); return f.cv;
   }
   outline(c, z = GROUND - .5) { const m = N - 1, p = [[-.5, -.5], [m + .5, -.5], [m + .5, m + .5], [-.5, m + .5]].map(([X, Y]) => this.screen(X, Y, z)); c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); }
   // Front, Right, Back and Left, written on the sand along each edge.
@@ -42,7 +42,7 @@ export class View {
   }
 }
 // A small picture of a finished castle for the beach map. Sizes are in world units; `k` is pixels per unit.
-export function thumbnail(s, plot, k, local, sun, night) {
+export function thumbnail(s, plot, k, local, sun, night, sea) {
   const top = s.height(); if (!top || !canDraw()) return null; const v = new View(), u = plot.w / (2 * N), W = plot.w + 40, h = (top + 2) * u * UP + plot.h / 2 + 2, w = Math.ceil(W * k), H = Math.ceil((h + plot.h / 2 + 8) * k), c = document.createElement('canvas'); c.width = w; c.height = H;
-  v.hw = u * k; v.cx = w / 2; v.cy = h * k; v.local = local; v.light(sun, night); const sea = s.sea; s.sea = null; const pic = v.render(s, w, H, { beach: false }); s.sea = sea; if (!pic) return null; c.getContext('2d').drawImage(pic, 0, 0); return { img: c, x: plot.x - W / 2, y: plot.y - h, w: W, h: h + plot.h / 2 + 8, plot };
+  v.hw = u * k; v.cx = w / 2; v.cy = h * k; v.local = local; v.light(sun, night); s.sea = sea; s.now = 0; const pic = v.render(s, w, H, { beach: false }); if (!pic) return null; c.getContext('2d').drawImage(pic, 0, 0); return { img: c, x: plot.x - W / 2, y: plot.y - h, w: W, h: h + plot.h / 2 + 8, plot };
 }

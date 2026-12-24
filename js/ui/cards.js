@@ -21,8 +21,8 @@ export function card(id, G) {
   if (id === 'surf') return { title: 'Surfing', body: `<dl>${row('Price', 'from 10 sats')}${row('Time', '10 min')}${row('Surfers', '10 max')}</dl>${soon}` };
   if (id === 'dive') return { title: 'Scuba', body: `<dl>${row('Price', 'from 10 sats')}${row('Air', '10 min')}</dl><p>Watch out for the squid.</p>${soon}` };
   if (id.startsWith?.('plot:')) {
-    const [, zone, n, y] = id.split(':'), at = zone === 'powder' ? null : reaches(t, +y);
-    const text = { wet: 'Free. Gone when the waves come.', semi: 'From 1 sat. Lasts until high tide.', powder: 'Highest bid owns it. Stays dry.' }[zone], plot = PLOTS.find(p => p.zone === zone && p.n === +n);
-    return { title: `${NAMES[zone]} #${n}`, body: `<p>${text}</p>${zone === 'powder' ? '' : `<dl>${row('Water in', at ? span(at - t) : '2 days+')}</dl>`}<p class="fine">Free while we test. Saved on this phone only.</p>`, action: { text: 'Build', run: () => G.yard.enter(plot) } };
+    const [, zone, n] = id.split(':');
+    const text = { wet: 'Free. Gone when the waves come.', semi: 'From 1 sat. Lasts until high tide.', powder: 'Highest bid owns it. Stays dry.' }[zone], plot = PLOTS.find(p => p.zone === zone && p.n === +n), at = zone === 'powder' ? null : reaches(t, plot.y - plot.h / 2);
+    return { title: `${NAMES[zone]} #${n}`, body: `<p>${text}</p>${zone === 'powder' ? '' : `<dl>${row('Water in', at === null ? '2 days+' : at <= t ? 'Here now' : span(at - t))}</dl>`}<p class="fine">Free while we test. Saved on this phone only.</p>`, action: { text: 'Build', run: () => G.yard.enter(plot) } };
   }
 }

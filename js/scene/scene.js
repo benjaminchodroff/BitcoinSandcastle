@@ -22,7 +22,7 @@ export function makeState({ t, times, now, zonteK, cam, vw, music, spin, spinFro
   S.lamp = { k: clamp((v.sun.alt + 1) / 8), dx: (vw / 2 - p.x) / vw * 2 * clamp(1.6 / Math.max(.15, Math.tan(Math.max(1, v.sun.alt) * Math.PI / 180)), .2, 3) };
   return S;
 }
-const drawCastles = (c, S, want) => { for (const k of S.castles || []) if (want(k.plot.zone) && k.plot.y > S.shore) c.drawImage(k.img, k.x, k.y, k.w, k.h); };
+const drawCastles = (c, S, want) => { for (const k of S.castles || []) if (want(k.plot.zone) && k.plot.y + 6 > S.shore) c.drawImage(k.img, k.x, k.y, k.w, k.h); };
 export function drawScene(c, S, life) {
   drawSky(c, S); drawFar(c, S);
   c.save(); c.translate(-S.cam, 0);
@@ -37,10 +37,12 @@ export function drawScene(c, S, life) {
   drawGlitter(c, S);
   c.save(); c.translate(-S.cam, 0); drawLights(c, S); c.restore();
 }
-// The sea and sky behind one open plot: closer in, with nothing but sand in front. sea: water over the plot, in layers.
+// The sea and sky behind one open plot: closer in, with nothing but sand in front.
 const CLOSE = 1.27;
-export function drawBackdrop(c, S0, zone, life, sea) {
-  const k = c.canvas.height / H * CLOSE, vw = c.canvas.width / k, S = { ...S0, vw, cam: Math.max(0, (W - vw) / 2), plain: zone, shore: 262 + 265 * clamp((sea + 2.4) / 2.7) };
+// shore: where the water's edge crosses the screen, in pixels.
+export const backdropY = (cv, px) => (px - (45 - HZ * CLOSE) * cv.height / H) / (cv.height / H * CLOSE);
+export function drawBackdrop(c, S0, zone, life, shore) {
+  const k = c.canvas.height / H * CLOSE, vw = c.canvas.width / k, S = { ...S0, vw, cam: Math.max(0, (W - vw) / 2), plain: zone, shore };
   c.setTransform(k, 0, 0, k, 0, (45 - HZ * CLOSE) * c.canvas.height / H);
   drawSky(c, S); drawFar(c, S); c.save(); c.translate(-S.cam, 0); life.draw(c, S, 'sky');
   c.save(); c.beginPath(); c.rect(0, HZ, W, H); c.clip(); drawSand(c, S); drawSea(c, S); drawEdgeFoam(c, S); c.restore(); acrossHorizon(c, S, x => life.draw(x, S, 'sea')); c.restore();

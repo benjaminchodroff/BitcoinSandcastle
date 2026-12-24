@@ -1,15 +1,16 @@
 // One plot, opened up: ties the sand, the tools, the picture and the player's fingers together.
-import { Sand, N, GROUND, WAVE, inside } from './sand.js';
+import { Sand, N, GROUND, WAVE, SLOPE, inside } from './sand.js';
 import { TOOLS, outline, describe } from './tools.js';
 import { View, FLAT, UP, COLOURS, thumbnail, canDraw } from './view.js';
 import { panel } from './panel.js';
 import * as store from './store.js';
 import { drawEffects } from './effects.js';
-import { drawBackdrop } from '../scene/scene.js';
+import { drawBackdrop, backdropY } from '../scene/scene.js';
 import { css, mix, clamp } from '../scene/palette.js';
-import { tide } from '../world.js';
 import { reaches, span, NAMES } from '../ui/cards.js';
-const TICK = 100, SEA = 80; // SEA: cells of water per full range of tide
+const TICK = 100;
+const wade = (S, p) => (S.shore - p.y + p.h / 2) / p.h; // where the water's edge crosses a plot on the beach map: 0 its back corner, 1 its front
+const seaAt = u => u < -.8 ? null : Math.min(12, (u - .5) * SLOPE);
 const POURS = { drip: 1, water: 1 }, HOLDS = { shovel: 1, pat: 1 };
 
 export class Yard {
@@ -22,14 +23,14 @@ export class Yard {
   get open() { return !!this.plot; }
   enter(plot) {
     this.plot = plot; this.o.zone = plot.zone; let d = store.load(plot); this.locked = !!d?.locked; if (d && !d.locked && store.floodedBetween(plot, d.t, Date.now())) { store.wash(plot); d = null; } this.sand = d && !d.locked ? d.sand : new Sand(plot.zone, 1 + (Math.random() * 1e6 | 0));
-    this.past = []; this.flood = null; this.acc = 0; this.zoom = 1; this.px = this.py = 0; this.view.rot = this.o.rot = 0; this.free = false; this.o.layer = 1; this.backAt = 0; this.p.title(`${NAMES[plot.zone]} #${plot.n}`); this.p.root.hidden = false; this.p.note(canDraw() ? '' : 'This browser cannot draw castles. Please update it.'); if (this.locked) this.p.note('This castle was made with a newer version. Please refresh the page. It is safe, and nothing you do here will change it.', 20000); if (canDraw() && !d && store.hasLost(plot)) this.p.note('The tide took your last castle. <button data-act="rescue">Bring it back</button>', 12000); this.mode('build'); this.p.show();
+    this.past = []; this.flood = null; this.edge = null; this.acc = 0; this.zoom = 1; this.px = this.py = 0; this.view.rot = this.o.rot = 0; this.free = false; this.o.layer = 1; this.backAt = 0; this.p.title(`${NAMES[plot.zone]} #${plot.n}`); this.p.root.hidden = false; this.p.note(canDraw() ? '' : 'This browser cannot draw castles. Please update it.'); if (this.locked) this.p.note('This castle was made with a newer version. Please refresh the page. It is safe, and nothing you do here will change it.', 20000); if (canDraw() && !d && store.hasLost(plot)) this.p.note('The tide took your last castle. <button data-act="rescue">Bring it back</button>', 12000); this.mode('build'); this.p.show();
   }
   close() { if (this.before) this.testTide(); this.keep(); this.p.note(''); this.stopStroke(); this.plot = null; this.p.root.hidden = true; this.G.castles = null; }
   keep() { if (this.plot && this.touched && !this.before && !this.locked) { if (!store.save(this.plot, this.sand)) this.p.note('This phone is not letting the game save.'); this.touched = false; } }
   // A practice run: the castle is safe, and comes back at a touch.
   testTide() {
-    if (this.before) { const s = this.before; this.before = null; this.flood = null; s.sea = null; s.fury = 1; s.quiet = 0; this.sand = s; this.dirty = true; this.p.tide('Test high tide'); this.p.note('Your castle is back.'); return; }
-    this.keep(); this.before = this.sand.copy(); this.flood = 0; this.p.tide('Stop and bring it back'); this.p.note('Here comes the tide. Your castle is safe: this is only a test.');
+    if (this.before) { const s = this.before; this.before = null; this.flood = null; s.sea = null; s.fury = 1; s.quiet = 0; this.sand = s; this.dirty = true; this.p.tide('Test high tide'); return; }
+    this.keep(); this.from = this.sand.sea ?? -99; this.before = this.sand.copy(); this.flood = 0; this.p.tide('Stop');
   }
   turn(n) { this.view.rot = this.o.rot = (this.o.rot + n) % 4; this.dirty = true; this.p.show(); }
   zoomBy(k) { this.free = true; const z = clamp(this.zoom * k, .35, 8), q = z / this.zoom, mid = this.mid * this.d; this.px *= q; this.py = mid - this.base().y - (mid - this.base().y - this.py) * q; this.zoom = z; this.fit(); }
@@ -89,12 +90,13 @@ export class Yard {
   // ---- every frame
   frame(dt, S) {
     const s = this.sand, z = this.plot.zone; let ticked = false; this.acc += dt * 1000;
-    if (this.flood !== null) { this.flood += dt; s.sea = Math.min(8, -3.6 + this.flood * .45); s.fury = 26; if (this.flood > 45) { this.flood = null; s.fury = 1; this.p.note('The tide took it.'); } }
-    else if (z !== 'powder' && !this.before) { const sea = (tide(this.G.t) - store.plotLevel(this.plot.y)) * SEA; s.sea = sea > -8 ? Math.min(12, sea) : null; }
+    if (this.flood !== null) { this.flood += dt; s.sea = Math.max(this.from, Math.min(9, -7 + this.flood * .5)); s.fury = 26; if (this.flood > 60) { this.flood = null; s.fury = 1; } }
+    else if (!this.before) s.sea = z === 'powder' ? null : seaAt(wade(S, this.plot));
+    s.face = this.view.rot; const goal = this.before ? s.sea / SLOPE + .5 : wade(S, this.plot); this.edge = this.edge === null ? goal : this.edge + (goal - this.edge) * Math.min(1, dt * 3);
     while (this.acc >= TICK) { this.acc -= TICK; if (this.stroke && this.o.mode === 'build' && (POURS[this.o.tool] || HOLDS[this.o.tool] && performance.now() - this.stroke.t > 280 && (this.beat = !this.beat))) this.held(); ticked = true; if (s.step(TICK)) this.dirty = this.touched = true; }
-    if (this.acc > 1000) this.acc = 0; const waves = s.sea !== null && s.sea > -WAVE - .4, now = performance.now(), c = this.c;
+    if (this.acc > 1000) this.acc = 0; const waves = s.sea !== null && s.sea > -WAVE - SLOPE / 2 - .4, now = performance.now(), c = this.c;
     if (now - (this.keptAt || 0) > 4000) { this.keptAt = now; this.keep(); this.p.time(this.before ? '' : this.left()); }
-    if (now - this.backAt > (this.o.mode === 'play' || waves ? 30 : 450)) { this.backAt = now; const b = this.back.getContext('2d'); drawBackdrop(b, S, z, this.G.life, s.sea === null ? -9 : s.sea / 2); }
+    if (now - this.backAt > (this.o.mode === 'play' || waves ? 30 : 450)) { this.backAt = now; const b = this.back.getContext('2d'); drawBackdrop(b, S, z, this.G.life, this.shore()); }
     const base = S.base[z === 'powder' ? 'powder' : z], amb = this.o.mode === 'build' ? mix(S.L.amb, [255, 255, 255], .3 * S.L.night) : S.L.amb, key = css(amb) + css(base); if (key !== this.lit) { this.lit = key; this.dirty = true; } this.view.local = base; this.view.sea = mix(S.base.shallow, S.base.sea, .35); const v = S.views[S.zonteK > .5 ? 1 : 0]; this.view.light(v.sun, S.L.night);
     if (this.dirty || waves && ticked) { this.bake(amb); this.pace(dt); } // water only moves on a tick
     c.drawImage(this.back, 0, 0); c.drawImage(this.layer, 0, 0); this.dirty = false;
@@ -104,10 +106,12 @@ export class Yard {
   // If the phone cannot keep up, draw the sand a little softer.
   pace(dt) { this.slow = (this.slow || 0) * .9 + dt * 100; if (this.slow > 90 && this.sharp > .5) { this.sharp = this.sharp > .7 ? .7 : .5; this.slow = 0; } }
   bake(amb) { // the castle on its own sheet, lit like everything around it
-    const L = this.layer.getContext('2d'), { width: w, height: h } = this.layer, v = this.view, q = this.sharp; v.amb = amb.map(k => k / 255); L.clearRect(0, 0, w, h); if (this.o.mode === 'build' && (this.sand.sea === null || this.sand.sea < -2)) v.sides(L);
+    const L = this.layer.getContext('2d'), { width: w, height: h } = this.layer, v = this.view, q = this.sharp; v.amb = amb.map(k => k / 255); L.clearRect(0, 0, w, h); if (this.o.mode === 'build' && (this.sand.sea === null || this.sand.sea < 0)) v.sides(L);
     const keep = [v.hw, v.cx, v.cy]; v.hw *= q; v.cx *= q; v.cy *= q; const pic = v.render(this.sand, Math.round(w * q), Math.round(h * q)); [v.hw, v.cx, v.cy] = keep; if (pic) L.drawImage(pic, 0, 0, w, h);
   }
-  left() { if (this.plot.zone === 'powder') return ''; const at = reaches(this.G.t, this.plot.y); return at === null ? '' : at <= this.G.t ? 'High water' : `Water in ${span(at - this.G.t)}`; }
+  // The water's edge behind the plot, at the same place across the castle as on the beach map.
+  shore() { const v = this.view, y0 = v.screen(0, 0, GROUND - .5)[1], y1 = v.screen(N - 1, N - 1, GROUND - .5)[1], y = backdropY(this.back, y0 + (y1 - y0) * this.edge); return clamp(Math.max(y, Math.min(250, backdropY(this.back, y0) - 12)), 186, 640); }
+  left() { if (this.plot.zone === 'powder') return ''; const at = reaches(this.G.t, this.plot.y - this.plot.h / 2); return at === null || at <= this.G.t ? '' : `Water in ${span(at - this.G.t)}`; }
   // Small pictures of every castle, for the beach.
-  pictures(k, S) { const v = S.views[S.zonteK > .5 ? 1 : 0]; return store.standing().map(({ plot, sand }) => thumbnail(sand, plot, k, S.base[plot.zone], v.sun, S.L.night)).filter(Boolean); }
+  pictures(k, S) { const v = S.views[S.zonteK > .5 ? 1 : 0]; return store.standing().map(({ plot, sand }) => thumbnail(sand, plot, k, S.base[plot.zone], v.sun, S.L.night, plot.zone === 'powder' ? null : seaAt(wade(S, plot)))).filter(Boolean); }
 }

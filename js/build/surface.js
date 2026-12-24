@@ -1,12 +1,12 @@
 // Draws the sand as one continuous, sunlit surface, on the graphics chip.
 // From a distance it reads as a sandcastle; close up, the single grains appear.
-import { N, TALL, GROUND, LOCAL } from './sand.js';
+import { N, TALL, GROUND, LOCAL, SLOPE } from './sand.js';
 const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler3D; precision highp sampler2D;
 uniform sampler3D solid, tint, props; uniform sampler2D pool;
-uniform vec2 centre, size; uniform float hw, zTop, sea, under, time, night, damp; uniform mat2 spin; uniform vec3 sun, local, water, amb; uniform bool beach;
+uniform vec2 centre, size; uniform float hw, zTop, sea, time, night, damp; uniform mat2 spin; uniform vec3 sun, local, water, amb; uniform bool beach;
 out vec4 col;
 const float N = ${N}., T = ${TALL}., G = ${GROUND}., FLAT = .414, UP = 1.12;
 float hash(vec3 q) { q = fract(q * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.x + q.y) * q.z); }
@@ -22,6 +22,7 @@ float shade(vec3 v, vec3 l) { // how much sun gets here
 }
 // Nearest grain in a jumbled packing: distance, and a number unique to it.
 vec4 grains(vec3 q) { vec3 i = floor(q), f = fract(q), best = vec3(0); float d = 9., id = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), c = o + .5 + (hash3(i + o) - .5) * .62 - f; float e = dot(c, c); if (e < d) { d = e; best = c; id = hash(i + o + 7.7); } } return vec4(-best, id); }
+float still(vec3 v) { return sea + (.5 - (v.x + v.y) / (2. * N - 2.)) * float(${SLOPE}); } // the sea, deeper toward the back
 void main() {
   vec2 px = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y);
   float u = (px.x - centre.x) / hw, zs = zTop + 1.5, s0 = (px.y - centre.y) / (hw * FLAT) + (N - 1.), k = UP / FLAT; // X - Y, and X + Y at a height
@@ -37,6 +38,7 @@ void main() {
     float d = off ? 0. : texture(solid, tex(plot(v))).r; if (d > .4) { hit = true; float a = t - .55, b = t; for (int j = 0; j < 5; j++) { float m = (a + b) * .5; if (dens(o + dir * m) > .4) b = m; else a = m; } t = b; v = o + dir * t; break; } t += .5;
   }
   if (!beach && hit && v.z < G - .4) ground = true;
+  float line0 = still(v), under = smoothstep(-.9, .7, line0 - G + .5);
   if (ground) { // plain beach beside the plot: only the castle's shadow falls here
     float lit = shade(v + vec3(0, 0, .3), sun), far = length(max(abs(v.xy - (N - 1.) * .5) - N * .5, 0.)); col = vec4(.16, .09, .05, 1.) * (1. - lit) * .42 * (1. - under) * (1. - smoothstep(18., 34., far)) * (1. - night * .8); return; }
   if (!hit) { col = vec4(0); return; }
@@ -59,8 +61,8 @@ void main() {
   if (flat1 > 0.) { float dark = 1. - (1. - .42 * (1. - lit) * (1. - night * .8)) * mix(.7, 1., ao) * (1. - .42 * clamp((wet - damp) * 1.6, 0., 1.)); vec4 soft = vec4(vec3(.16, .09, .05) * dark, dark); vec4 full = vec4(rgb * a, a); full = mix(full, soft * (1. - under), flat1); a = full.a; rgb = a > .001 ? full.rgb / a : rgb; }
   if (wet0 >= 0. && wet0 < t) { // standing water over the sand
     float deep = (t - wet0) * .62; vec3 w = o + dir * wet0, wp = plot(w); float r1 = noise(vec3(wp.xy * .5, time * .7)), r2 = noise(vec3(wp.yx * .9 + 9., time * .9)); vec3 wn = normalize(vec3((r1 - .5) * .5, (r2 - .5) * .5, 1.)); float spec = pow(max(dot(wn, normalize(sun - dir)), 0.), 60.);
-    float clear = exp(-deep * .55); rgb = mix(water, rgb * vec3(.72, .88, .92), clear * .85); rgb += spec * .8 + .05; rgb = mix(rgb, vec3(.93, .98, 1.), smoothstep(.5, .1, deep) * .45); a = max(a, .9 * (1. - under)); }
-  if (sea > 0. && v.z < sea + .9) { float line = sea + (noise(vec3(gp.xy * .4, time * .8)) - .5) * .8, foam = 1. - smoothstep(0., .9, abs(v.z - line)); if (v.z < line) a *= 1. - under; rgb = mix(rgb, vec3(1.), foam * under); a = max(a, foam * under); }
+    float clear = exp(-deep * .55); rgb = mix(water, rgb * vec3(.72, .88, .92), clear * .85); rgb += spec * .8 + .05; rgb = mix(rgb, vec3(.93, .98, 1.), smoothstep(.5, .1, deep) * .45); vec2 rim = min(w.xy + .5, N - .5 - w.xy); a = max(a, .9 * (1. - under) * smoothstep(0., 5., min(rim.x, rim.y) + r1 * 2. - 1.)); }
+  if (under > 0. && v.z < line0 + .9) { float line = line0 + (noise(vec3(gp.xy * .4, time * .8)) - .5) * .8, foam = 1. - smoothstep(0., .9, abs(v.z - line)); if (v.z < line) { a *= 1. - under * (.6 + .4 * smoothstep(0., 3., line - v.z)); rgb = mix(rgb, water, .45 * under); } rgb = mix(rgb, vec3(1.), foam * under); a = max(a, foam * under); }
   col = vec4(min(rgb, 1.) * amb * a, a);
 }`;
 
@@ -94,6 +96,6 @@ export class Surface {
     const g = this.g, u = this.u; if (this.cv.width !== o.w || this.cv.height !== o.h) { this.cv.width = o.w; this.cv.height = o.h; } g.viewport(0, 0, o.w, o.h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
     const half = o.hw * N * 1.75, x0 = Math.max(0, Math.floor(o.cx - half)), x1 = Math.min(o.w, Math.ceil(o.cx + half)), up = o.hw * (N * .42 + (this.hi - GROUND + 3) * 1.12), y0 = Math.max(0, Math.floor(o.cy - up)), y1 = Math.min(o.h, Math.ceil(o.cy + o.hw * N * .8)); if (x1 <= x0 || y1 <= y0) return; g.enable(g.SCISSOR_TEST); g.scissor(x0, o.h - y1, x1 - x0, y1 - y0);
     g.uniform2f(u.centre, o.cx, o.cy); g.uniform2f(u.size, o.w, o.h); g.uniform1f(u.hw, o.hw); g.uniform1f(u.zTop, this.hi); const c = [1, 0, -1, 0][o.rot], s = [0, 1, 0, -1][o.rot]; g.uniformMatrix2fv(u.spin, false, [c, -s, s, c]);
-    g.uniform3fv(u.sun, o.sun); g.uniform3fv(u.water, o.water.map(v => v / 255)); g.uniform1f(u.sea, o.sea ?? -1); g.uniform1f(u.under, o.under || 0); g.uniform1f(u.time, o.time || 0); g.uniform1f(u.night, o.night || 0); g.uniform1f(u.damp, o.damp || 0); g.uniform3fv(u.amb, o.amb || [1, 1, 1]); g.uniform1i(u.beach, o.beach ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3); g.disable(g.SCISSOR_TEST);
+    g.uniform3fv(u.sun, o.sun); g.uniform3fv(u.water, o.water.map(v => v / 255)); g.uniform1f(u.sea, o.sea ?? -99); g.uniform1f(u.time, o.time || 0); g.uniform1f(u.night, o.night || 0); g.uniform1f(u.damp, o.damp || 0); g.uniform3fv(u.amb, o.amb || [1, 1, 1]); g.uniform1i(u.beach, o.beach ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3); g.disable(g.SCISSOR_TEST);
   }
 }
