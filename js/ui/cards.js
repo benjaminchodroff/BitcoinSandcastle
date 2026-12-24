@@ -2,6 +2,7 @@
 import { BEACHES, timeIn, nextSun, nextSpin, nextTurn, moon, tide } from '../world.js';
 import { SHORE_HIGH, SHORE_LOW, PLOTS } from '../scene/layout.js';
 export const span = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
+const countdown = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`; };
 const phase = p => ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'][Math.round(p * 8) % 8];
 export const NAMES = { wet: 'Surf', semi: 'Beach', powder: 'Villa' };
 const row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
@@ -12,8 +13,8 @@ export function card(id, G) {
   const t = G.t, here = BEACHES[G.beach], other = BEACHES[G.beach === 'mamsha' ? 'zonte' : 'mamsha'];
   if (id === 'sign') {
     const turn = nextTurn(t), real = BEACHES[G.live], alt = real === BEACHES.mamsha ? BEACHES.zonte : BEACHES.mamsha;
-    const line = b => `${b.place}: ${timeIn(b, t)}`, day = b => row(`${b.name} sunrise`, timeIn(b, nextSun(b, t, 1))) + row(`${b.name} sunset`, timeIn(b, nextSun(b, t, -1)));
-    return { title: here.name, body: `<p>${line(here)}<br>${line(other)}${G.isLive ? '' : '<br>Test time'}</p><dl>${row('Next: ' + alt.name, span(nextSpin(t) - t))}${row(turn.high ? 'High tide' : 'Low tide', timeIn(here, turn.t))}${day(BEACHES.mamsha)}${day(BEACHES.zonte)}${row('Moon', phase(moon(here, t).phase))}</dl>`, action: { run: () => G.togglePeek(), text: G.peek ? `Back to ${real.name}` : `See ${other.name}` } };
+    const line = b => `${b.place}: ${timeIn(b, t)}`, day = b => row('Sunrise', timeIn(b, nextSun(b, t, 1))) + row('Sunset', timeIn(b, nextSun(b, t, -1)));
+    return { title: here.name, body: `<p>${line(here)}<br>${line(other)}${G.isLive ? '' : '<br>Test time'}</p><dl>${row('Next: ' + alt.name, countdown((G.spinAt || nextSpin(t)) - t))}${row(turn.high ? 'High tide' : 'Low tide', timeIn(here, turn.t))}${day(here)}${row('Moon', phase(moon(here, t).phase))}</dl>`, action: { run: () => G.togglePeek(), text: G.peek ? `Back to ${real.name}` : `See ${other.name}` } };
   }
   const soon = '<p class="fine">Coming soon</p>';
   if (id === 'ad') return { title: 'Rent Me', body: `<p>Your ad on both beaches.</p><dl>${row('Rent', 'monthly, in sats')}${row('Image', '1200 × 600')}${row('Changes', '4 a month')}</dl>${soon}` };

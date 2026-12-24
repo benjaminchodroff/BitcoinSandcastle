@@ -10,7 +10,7 @@ You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
 npm start              # prints an address for this computer, and one for your phone on the same Wi-Fi
-npm test               # sun, moon, tide, sign and file-size checks; no install needed
+npm test               # sun, moon, tide, sign, sand, old-castle and file-size checks; no install needed
 npm install            # once, for the browser tests
 npx playwright install chromium
 npm run test:browser   # plays the game at phone size and saves pictures to tests/shots
@@ -29,10 +29,16 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/handover.js` | The change from one beach to the other, as a short time-lapse through the night |
 | `js/scene/` | Sky, sea, sand, signs and colours, and the light on things that cross the horizon. `layout.js` says where everything sits |
 | `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `kite.js` the kid with the kite, `director.js` decides when they appear |
-| `js/build/` | Castles. `sand.js` is the physics and has no drawing in it; `tools.js`, `stencils.js` what each tool does; `view.js` draws; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves |
+| `js/build/` | Castles. `sand.js` is the physics and has no drawing in it; `tools.js` is what each tool does and `shapes.js` its letters, walls and buckets; `surface.js` draws the sand with the graphics chip, `view.js` places it and `effects.js` pours; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves |
 | `js/music.js`, `js/sound.js` | The radio: original music played live, no recordings; and when it plays |
 | `js/ui/` | Status, cards and the testing panel |
 | `tests/`, `tools/` | Tests and the local web server |
+
+## Never lose a castle
+
+Every new version must open the castles of every version before it. `tests/saves` holds castles saved by each one, and publishing stops if any of them no longer opens whole. When the saved format changes: raise `FORMAT` in `js/build/sand.js`, keep the old reader, and add a sample saved by the new format. Never edit or delete a sample.
+
+The game also keeps the original of any castle it upgrades, and leaves alone any castle it cannot read. For now castles live only in the browser that built them, so clearing its data, or a private tab, still loses them. That ends when they move to the server.
 
 ## Plots
 
