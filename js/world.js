@@ -23,16 +23,18 @@ function equatorial(lon, lat, d) {
 }
 function sunLon(d) { const g = (357.529 + .98560028 * d) * R; return 280.459 + .98564736 * d + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g); }
 
-// f: 0 when the disc has just dropped out of sight, 1 at its highest today. u: 0 rise, .5 noon, 1 set.
+// f: 0 when the disc has just dropped out of sight, 1 at its highest today. u: 0 rise, .5 noon, 1 set, and `turn` for a whole day.
 function place(loc, p, edge) {
   const c = (Math.sin(edge * R) - Math.sin(loc.lat * R) * Math.sin(p.dec * R)) / (Math.cos(loc.lat * R) * Math.cos(p.dec * R));
   const H0 = Math.acos(Math.max(-1, Math.min(1, c))) / R, top = 90 - Math.abs(loc.lat - p.dec), lo = Math.sin(edge * R);
-  return { alt: p.alt, H: p.H, u: .5 + p.H / H0 / 2, f: (Math.sin(p.alt * R) - lo) / (Math.sin(top * R) - lo) };
+  return { alt: p.alt, H: p.H, u: .5 + p.H / H0 / 2, turn: 180 / H0, f: (Math.sin(p.alt * R) - lo) / (Math.sin(top * R) - lo) };
 }
 export function sun(loc, t) {
   const d = (t - J2000) / DAY, q = equatorial(sunLon(d), 0, d);
   return place(loc, altitude(loc, d, q.ra, q.dec), -.833);
 }
+// How far through the day (sunrise to sunset) or the night (sunset to sunrise) it is.
+export function dayBar(s) { return s.u >= 0 && s.u <= 1 ? { day: true, f: s.u } : { day: false, f: (s.u > 1 ? s.u - 1 : s.u + s.turn - 1) / (s.turn - 1) }; }
 export function moon(loc, t) {
   const d = (t - J2000) / DAY, M = (134.963 + 13.064993 * d) * R, F = (93.272 + 13.22935 * d) * R;
   const lon = 218.316 + 13.176396 * d + 6.289 * Math.sin(M), q = equatorial(lon, 5.128 * Math.sin(F), d);

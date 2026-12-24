@@ -38,3 +38,9 @@ test('the volcano smokes often and erupts about twice a day', async () => {
   for (let t = D; t < D + 60 * W.DAY; t += 3e4) { const v = volcano(t); n++; if (v.smoke > .5) smoke++; if (v.fire > .5 && !was) eruptions++; was = v.fire > .5; }
   assert.ok(smoke / n > .35 && smoke / n < .65, smoke / n); assert.ok(eruptions / 60 > 1 && eruptions / 60 < 3, eruptions / 60);
 });
+test('the bar on the sign runs with the sun, then the moon, at both beaches', () => {
+  for (const loc of [mamsha, zonte]) {
+    const rise = W.nextSun(loc, D, 1), set = W.nextSun(loc, rise, -1), next = W.nextSun(loc, set, 1), at = t => W.dayBar(W.sun(loc, t)), ok = (t, day, f) => { const b = at(t); assert.equal(b.day, day); assert.ok(Math.abs(b.f - f) < .02, `${b.f} vs ${f}`); };
+    ok(rise + 6e4, true, 0); ok((rise + set) / 2, true, .5); ok(set - 6e4, true, 1); ok(set + 6e4, false, 0); ok((set + next) / 2, false, .5); ok(next - 6e4, false, 1);
+  }
+});

@@ -20,7 +20,7 @@ export function dugong(c, t, e) { // a mother and calf coming up to breathe
 export function flamingos(c, t, e) { // a long loose line
   for (let i = 0; i < 8; i++) {
     const f = Math.sin(t * .008 + i * .8) * 9; c.save(); c.translate(-i * 25, Math.abs(i - 2) * 5 + Math.sin(t * .001 + i) * 2);
-    c.strokeStyle = e.dim ? '#80647c' : '#f07f93'; c.lineCap = 'round'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(6, 0); c.quadraticCurveTo(14, 2, 21, -1); c.moveTo(-6, 0); c.lineTo(-22, 1); c.stroke();
+    c.strokeStyle = '#f07f93'; c.lineCap = 'round'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(6, 0); c.quadraticCurveTo(14, 2, 21, -1); c.moveTo(-6, 0); c.lineTo(-22, 1); c.stroke();
     P(c, '#f6a5b1', () => c.ellipse(0, 0, 7.5, 3, 0, 0, 7)); P(c, '#33272c', () => c.arc(23, -.5, 1.4, 0, 7));
     for (const [col, k, x] of [['#dc6a80', .8, 4], ['#f28a9c', 1, 0]]) { const y = -4 - f * 1.5 * k; P(c, col, () => { c.moveTo(x + 5, -1); c.quadraticCurveTo(x + 3, y * .7, x - 5, y); c.quadraticCurveTo(x - 6, y * .4, x - 5, 0); }); P(c, '#33272c', () => { c.moveTo(x + 1, y * .86); c.lineTo(x - 5, y); c.lineTo(x - 5.6, y * .5); }); } c.restore();
   }

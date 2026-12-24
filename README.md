@@ -27,8 +27,8 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/world.js` | Sun, moon, tide and which beach it is. Pure functions of time, reusable on a server |
 | `js/main.js` | Game loop, touch, camera |
 | `js/handover.js` | The change from one beach to the other, as a short time-lapse through the night |
-| `js/scene/` | Sky, sea, sand, signs and colours. `layout.js` says where everything sits |
-| `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `director.js` decides when they appear |
+| `js/scene/` | Sky, sea, sand, signs and colours, and the light on things that cross the horizon. `layout.js` says where everything sits |
+| `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `kite.js` the kid with the kite, `director.js` decides when they appear |
 | `js/music.js`, `js/sound.js` | The radio: original music played live, no recordings; and when it plays |
 | `js/ui/` | Status, cards and the testing panel |
 | `tests/`, `tools/` | Tests and the local web server |
