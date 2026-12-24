@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bitcoin Sandcastle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A beach that follows the sun between Mamsha in Abu Dhabi and Playa El Zonte in El Salvador.">
+<meta name="theme-color" content="#0b4f8f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.3.1/latin-400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.3.1/latin-500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.3.1/latin-700.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1 class="sr">Bitcoin Sandcastle</h1>
+<canvas id="beach" aria-label="A beach with sea, sand plots, a sign and a radio"></canvas>
+<nav id="things" class="sr" aria-label="Things on the beach"></nav>
+<header>
+  <span class="logo" aria-hidden="true">Bitcoin Sandcastle</span>
+  <button id="clock" aria-label="Time and testing"><span id="where"></span><span id="water"></span><span id="mode" hidden></span></button>
+</header>
+<section id="card" class="panel" hidden aria-live="polite">
+  <button id="cardClose" class="x" aria-label="Close">×</button><h2 id="cardTitle"></h2><div id="cardBody"></div><button id="cardAction" class="go" hidden></button>
+</section>
+<section id="test" class="panel" hidden>
+  <button id="testClose" class="x" aria-label="Close">×</button><h2>Testing</h2>
+  <p id="sliderText"></p><input id="slider" type="range" min="0" max="1439" step="1" aria-label="Time of day in the UAE">
+  <div class="btns"><button id="fast">Play a day in 90 seconds</button><button id="live">Back to now</button></div>
+  <h3>Mamsha</h3><div class="btns"><button id="sunrise-mamsha">Sunrise</button><button id="sunset-mamsha">Sunset</button></div>
+  <h3>Playa El Zonte</h3><div class="btns"><button id="sunrise-zonte">Sunrise</button><button id="sunset-zonte">Sunset</button></div>
+  <h3>Call a rare sighting</h3><div class="btns" id="sightings"></div>
+</section>
+<div id="turn"><p>Turn your phone sideways to see the beach</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,2 +1,40 @@
-# BitcoinSandcastle
-Bitcoin Sandcastle: a mobile beach game that follows the sun between Mamsha (UAE) and Playa El Zonte (El Salvador)
+# Bitcoin Sandcastle
+
+A mobile beach game, played sideways. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
+
+**Stage 1 (now):** the living beach. **Next:** castle building and sand physics; beachcombing, surfing and scuba; multiplayer; Lightning payments. Nothing here takes or sends money yet.
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```
+npm start              # prints an address for this computer, and one for your phone on the same Wi-Fi
+npm test               # sun, moon, tide, sign and file-size checks; no install needed
+npm install            # once, for the browser tests
+npx playwright install chromium
+npm run test:browser   # plays the game at phone size and saves pictures to tests/shots
+```
+
+Tap the clock (top right) for the testing panel: move time, jump to any sunrise or sunset, play a day in 90 seconds, or call a rare sighting. Or open `/?t=2026-12-24T17:30+04:00` for an exact time.
+
+## How the code is laid out
+
+There is no build step: the browser loads small modules directly. A test keeps each one under 32 KB, so the game grows by adding files.
+
+| File | Job |
+|---|---|
+| `js/world.js` | Sun, moon, tide and which beach it is. Pure functions of time, reusable on a server |
+| `js/main.js` | Game loop, touch, camera |
+| `js/scene/` | Sky, sea, sand, signs and colours. `layout.js` says where everything sits |
+| `js/life/` | `creatures.js` draws the visitors, `director.js` decides when they appear |
+| `js/music.js` | The radio: original music played live, no recordings |
+| `js/ui/` | Status, cards and the testing panel |
+| `tests/`, `tools/` | Tests and the local web server |
+
+## What is real
+
+- **Sun and moon:** calculated for each beach. The sign turns when Mamsha's sun is 6° below the horizon, so its whole sunrise and sunset are seen. The sun always rises on the left and sets over the sea on the right, whatever way the real beach faces.
+- **Tide:** fitted to published tables for Abu Dhabi and La Libertad (December 2026 to January 2027), usually within about 10 minutes then, and up to about 30 minutes in other months checked. Around each spin the two tides ease into each other over two hours. For play only, never for navigation or swimming.
+
+Fonts: Caveat Brush and Figtree (SIL Open Font License), loaded from jsDelivr. Without a connection the game falls back to system fonts.

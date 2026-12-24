@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as W from '../js/world.js';
+const { mamsha, zonte } = W.BEACHES, near = (t, iso, min) => assert.ok(Math.abs(t - Date.parse(iso)) < min * 6e4, `${new Date(t).toISOString()} vs ${iso}`);
+const D = Date.parse('2026-12-23T20:00Z'); // midnight in the UAE
+
+test('sunrise and sunset', () => {
+  near(W.nextSun(mamsha, D, 1), '2026-12-24T07:03+04:00', 3);
+  near(W.nextSun(mamsha, D, -1), '2026-12-24T17:40+04:00', 3);
+  near(W.nextSun(zonte, D + 12 * W.HOUR, 1), '2026-12-24T06:17-06:00', 3);
+  near(W.nextSun(zonte, D + 12 * W.HOUR, -1), '2026-12-24T17:37-06:00', 3);
+});
+test('full moon on 24 December 2026', () => assert.ok(W.moon(mamsha, D).lit > .99));
+test('Mamsha sunrise, Mamsha sunset and El Zonte sunset are on screen every day of the year', () => {
+  for (let i = 0; i < 366; i++) {
+    const t = D + i * W.DAY;
+    for (const [loc, dir] of [[mamsha, 1], [mamsha, -1], [zonte, -1]]) {
+      const e = W.nextSun(loc, t, dir);
+      for (const m of [-15, 0, 15]) assert.equal(W.beachAt(e + m * 6e4), loc.id, new Date(e).toISOString() + m);
+    }
+  }
+});
+test('two spins a day', () => {
+  let n = 0, b = W.beachAt(D);
+  for (let t = D; t < D + 30 * W.DAY; t += 3e5) { const c = W.beachAt(t); if (c !== b) n++; b = c; }
+  assert.equal(n, 60);
+});
+test('tides match published tables', () => {
+  const near2 = (id, iso, h) => assert.ok(Math.abs(W.tideHeight(id, Date.parse(iso)) - h) < .08, `${iso} ${W.tideHeight(id, Date.parse(iso))} vs ${h}`);
+  near2('mamsha', '2026-12-25T13:20+04:00', 1.93); near2('mamsha', '2026-12-25T20:42+04:00', -.14); near2('mamsha', '2026-07-16T08:45+04:00', -.08);
+  near2('zonte', '2026-12-25T03:01-06:00', 2.34); near2('zonte', '2026-12-25T09:28-06:00', -.04); near2('zonte', '2025-12-19T01:56-06:00', 1.94);
+});
+test('the blended tide never jumps', () => {
+  for (let t = D; t < D + 60 * W.DAY; t += 3e5) assert.ok(Math.abs(W.tide(t + 3e5) - W.tide(t)) < .05, new Date(t).toISOString());
+});

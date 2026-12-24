@@ -1,0 +1,29 @@
+// Everything that is not on the canvas: status line, cards, testing panel.
+import { BEACHES, timeIn, nextTurn, DAY, HOUR } from '../world.js';
+import { CAST } from '../life/director.js';
+import { PROPS } from '../scene/props.js';
+import { card } from './cards.js';
+const $ = id => document.getElementById(id);
+export function setupUI(G) {
+  let open = null;
+  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; const b = $('cardAction'); b.hidden = !k.action; if (k.action) { b.textContent = k.action.text; b.onclick = () => { G.togglePeek(); hide(); }; } $('card').hidden = false; $('test').hidden = true; };
+  const hide = () => { open = null; $('card').hidden = true; };
+  $('cardClose').onclick = hide;
+  for (const p of PROPS) { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => G.tap(p.id); $('things').append(b); } // for keyboards and screen readers
+  // testing panel
+  $('clock').onclick = () => { const p = $('test'); p.hidden = !p.hidden; hide(); };
+  $('testClose').onclick = () => { $('test').hidden = true; };
+  const dayStart = t => Math.floor((t + 4 * HOUR) / DAY) * DAY - 4 * HOUR;
+  $('slider').oninput = e => { G.setTime(dayStart(G.t) + e.target.value * 6e4); };
+  $('live').onclick = () => G.goLive(); $('fast').onclick = () => G.setFast(!G.fast);
+  for (const k of ['sunrise-mamsha', 'sunset-mamsha', 'sunrise-zonte', 'sunset-zonte']) $(k).onclick = () => G.jump(k);
+  for (const k in CAST) if (CAST[k].rare) { const b = document.createElement('button'); b.textContent = k === 'squid' ? 'giant squid' : k; b.onclick = () => G.life.call(k, G.S); $('sightings').append(b); }
+  let last = 0;
+  return { show, hide, get open() { return open; }, refresh() {
+    if (performance.now() - last < 250) return; last = performance.now();
+    const b = BEACHES[G.beach], n = nextTurn(G.t);
+    $('where').textContent = `${b.name} ${timeIn(b, G.t)}`; $('water').textContent = `${n.high ? 'Tide rising, high' : 'Tide falling, low'} at ${timeIn(b, n.t)}`;
+    $('mode').textContent = G.isLive ? '' : G.fast ? 'Fast' : 'Test time'; $('mode').hidden = G.isLive;
+    if (!$('test').hidden) { $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `${timeIn(BEACHES.mamsha, G.t)} in the UAE, ${timeIn(BEACHES.zonte, G.t)} in El Salvador`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day in 90 seconds'; }
+  } };
+}
