@@ -65,10 +65,11 @@ function frame(ms) {
   G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles });
   G.life.update(G.S, dt);
   if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
-  if (!G.castles || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S.base); }
+  if (!G.castles || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
   c.setTransform(G.k, 0, 0, G.k, 0, 0); drawScene(c, G.S, G.life); G.ui.refresh();
   requestAnimationFrame(frame);
 }
+navigator.storage?.persist?.().catch?.(() => {}); // ask the browser not to tidy castles away
 window.game = G; // handy in the browser console, and used by the browser tests
 G.hit = hit; G.sun = sun;
 Promise.race([document.fonts.load('30px "Caveat Brush"'), new Promise(r => setTimeout(r, 1500))]).finally(() => { requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; });
