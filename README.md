@@ -2,7 +2,7 @@
 
 A mobile beach game, best played sideways. Upright phones get a taller beach to swipe along. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
 
-**Stage 1 (now):** the living beach. **Next:** castle building and sand physics; beachcombing, surfing and scuba; multiplayer; Lightning payments. Nothing here takes or sends money yet.
+**Done:** the living beach; castle building and sand physics. **Next:** beachcombing, surfing and scuba; multiplayer; Lightning payments. Nothing here takes or sends money yet.
 
 ## Run it on your computer
 
@@ -16,7 +16,7 @@ npx playwright install chromium
 npm run test:browser   # plays the game at phone size and saves pictures to tests/shots
 ```
 
-Tap the clock (top right) for the testing panel: move time, jump to any sunrise or sunset, watch the next beach change, play a day in 90 seconds, or call a rare sighting. Or open `/?t=2026-12-24T17:30+04:00` for an exact time.
+Tap the beach sign, then Testing: move time, jump to any sunrise or sunset, watch the next beach change, play a day in 90 seconds, or call a rare sighting. Or open `/?t=2026-12-24T17:30+04:00` for an exact time.
 
 ## How the code is laid out
 
@@ -29,6 +29,7 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/handover.js` | The change from one beach to the other, as a short time-lapse through the night |
 | `js/scene/` | Sky, sea, sand, signs and colours, and the light on things that cross the horizon. `layout.js` says where everything sits |
 | `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `kite.js` the kid with the kite, `director.js` decides when they appear |
+| `js/build/` | Castles. `sand.js` is the physics and has no drawing in it; `tools.js`, `stencils.js` what each tool does; `view.js` draws; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves |
 | `js/music.js`, `js/sound.js` | The radio: original music played live, no recordings; and when it plays |
 | `js/ui/` | Status, cards and the testing panel |
 | `tests/`, `tools/` | Tests and the local web server |
