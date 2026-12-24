@@ -48,5 +48,5 @@ const COLOUR = ['', 'Yellow', 'White', 'Red', 'Black', 'Beach'], WET = ['Dry', '
 export const wetName = w => WET[Math.round(w * 4)];
 export function describe(s, { x, y, z }) {
   const i = at(x, y, z), pack = s.pack[i]; s.weigh();
-  return { title: `${COLOUR[s.mat[i]]} sand`, rows: [['Wetness', wetName(s.wet[i])], ['Grain', s.coarse[i] ? 'Coarse' : 'Fine'], ['Packed', pack === DRIP ? 'Dripped' : ['Loose', 'Firm', 'Hard'][pack]], ['Layer', z >= GROUND ? `${(z - GROUND >> 1) + 1}` : 'Beach'], ['Layers above', `${Math.ceil(s.load[i] / 2)}`], ['State', s.crack[i] > 0 ? 'Cracking' : 'Holding']] };
+  return { title: `${COLOUR[s.mat[i]]} sand`, rows: [['Wetness', wetName(s.wet[i])], ['Grain', s.coarse[i] ? 'Coarse' : 'Fine'], ['Packed', pack === DRIP ? 'Dripped' : ['Loose', 'Firm', 'Hard'][pack]], ['Layer', z >= GROUND ? `${(z - GROUND >> 1) + 1}` : 'Beach'], ['Carries', `${Math.ceil(s.load[i] / 2)} layers`], ['State', s.crack[i] > 0 ? 'Cracking' : 'Holding']] };
 }
