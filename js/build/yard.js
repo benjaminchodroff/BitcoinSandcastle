@@ -10,7 +10,8 @@ import { drawBackdrop, backdropY } from '../scene/scene.js';
 import { css, mix, clamp } from '../scene/palette.js';
 import { FREE, HITS, isDry, due, kindFor, visitor, hitsBy, stamp, CLEAR } from './free.js';
 import { drawLit } from '../life/walkers.js';
-import { reaches, span, NAMES } from '../ui/cards.js';
+import { close as closePay } from '../pay/pay.js';
+import { reaches, span, bid, NAMES } from '../ui/cards.js';
 const TICK = 100;
 const wade = (S, p) => (S.shore - p.y + p.h / 2) / p.h; // where the water's edge crosses a plot on the beach map: 0 its back corner, 1 its front
 const seaAt = u => u < -.8 ? null : Math.min(12, (u - .5) * SLOPE);
@@ -19,15 +20,16 @@ const POURS = { drip: 1, water: 1 }, HOLDS = { shovel: 1, pat: 1 };
 export class Yard {
   constructor(G) {
     this.G = G; this.view = new View(); this.o = { tool: 'sand', mat: 1, coarse: 0, wet: .5, size: 2, stencil: 'Wall', bucket: 'Castle', turn: 0, standing: false, rot: 0, layer: 1, mode: 'build', zone: 'powder' };
-    this.p = panel(this.o, { close: () => this.leave(), more: () => this.x.open(), photo: () => this.x.photo(), undo: () => this.undo(), clear: () => { this.mark(); const s = new Sand(this.plot.zone); this.sand = s; this.done(); this.free = false; this.fit(); }, turn: () => this.turn(1), left: () => this.turn(3), fit: () => { this.free = false; this.fit(); }, in: () => this.zoomBy(1.3), out: () => this.zoomBy(1 / 1.3), mode: m => this.mode(m), tide: () => this.testTide(), rescue: () => { const s = store.rescue(this.plot); if (s) { this.mark(); this.sand = s; this.done(); this.free = false; this.fit(); } this.p.note(''); }, changed: () => { this.dirty = true; } });
+    this.p = panel(this.o, { close: () => this.leave(), more: () => this.x.open(), bid: () => bid(this.plot), photo: () => this.x.photo(), undo: () => this.undo(), clear: () => { this.mark(); const s = new Sand(this.plot.zone); this.sand = s; this.done(); this.free = false; this.fit(); }, turn: () => this.turn(1), left: () => this.turn(3), fit: () => { this.free = false; this.fit(); }, in: () => this.zoomBy(1.3), out: () => this.zoomBy(1 / 1.3), mode: m => this.mode(m), tide: () => this.testTide(), rescue: () => { const s = store.rescue(this.plot); if (s) { this.mark(); this.sand = s; this.done(); this.free = false; this.fit(); } this.p.note(''); }, changed: () => { this.dirty = true; } });
     this.cv = this.p.canvas; this.c = this.cv.getContext('2d', { alpha: false }); this.layer = document.createElement('canvas'); this.back = document.createElement('canvas'); this.fingers = new Map(); this.fx = []; this.sharp = 1; this.x = extras(this, this.p.root); this.input();
     addEventListener('pagehide', () => this.keep()); document.addEventListener('visibilitychange', () => document.hidden && this.keep()); addEventListener('resize', () => this.fit());
   }
   get open() { return !!this.plot; }
-  enter(plot) {
-    this.plot = plot; this.o.zone = plot.zone; let d = store.load(plot); this.locked = !!d?.locked; if (d && !d.locked && store.floodedBetween(plot, d.t, Date.now())) { store.wash(plot); d = null; } this.sand = d && !d.locked ? d.sand : new Sand(plot.zone, 1 + (Math.random() * 1e6 | 0));
+  // look: just to see the castle, close up.
+  enter(plot, look) {
+    this.o.testing = this.G.testing;    this.plot = plot; this.o.zone = plot.zone; let d = store.load(plot); this.locked = !!d?.locked; if (d && !d.locked && store.floodedBetween(plot, d.t, Date.now())) { store.wash(plot); d = null; } this.sand = d && !d.locked ? d.sand : new Sand(plot.zone, 1 + (Math.random() * 1e6 | 0));
     this.finished = d?.f || 0; this.name = d?.name || ''; this.o.done = !!this.finished; this.due = plot.zone === 'path' && d && !d.locked ? due(plot, d) : Infinity; this.hits = 0; this.sure = 0; if (this.due < Date.now() - CLEAR) { store.clear(plot); this.enter(plot); return; } // someone was here while nobody looked
-    this.p.tide(this.testName()); this.past = []; this.flood = null; this.edge = null; this.acc = 0; this.zoom = 1; this.px = this.py = 0; this.view.rot = this.o.rot = 0; this.free = false; this.o.layer = 1; this.backAt = 0; this.p.title(this.name || this.label0()); this.p.root.hidden = false; this.p.note(canDraw() ? '' : 'This browser cannot draw castles. Please update it.'); if (this.locked) this.p.note('This castle was made with a newer version. Please refresh the page. It is safe, and nothing you do here will change it.', 20000); if (canDraw() && !d && plot.zone === 'semi' && store.hasLost(plot)) this.p.note('The tide took your last castle. <button data-act="rescue">Bring it back</button>', 12000); this.mode(this.finished ? 'play' : 'build'); this.p.show(); this.label();
+    this.p.tide(this.testName()); this.past = []; this.flood = null; this.edge = null; this.acc = 0; this.zoom = 1; this.px = this.py = 0; this.view.rot = this.o.rot = 0; this.free = false; this.o.layer = 1; this.backAt = 0; this.p.title(this.name || this.label0()); this.p.root.hidden = false; this.p.note(canDraw() ? '' : 'This browser cannot draw castles. Please update it.'); if (this.locked) this.p.note('This castle was made with a newer version. Please refresh the page. It is safe, and nothing you do here will change it.', 20000); if (canDraw() && !d && plot.zone === 'semi' && store.hasLost(plot)) this.p.note('The tide took your last castle. <button data-act="rescue">Bring it back</button>', 12000); this.grow = look ? 0 : 1; this.mode(this.finished || look ? 'play' : 'build'); this.p.show(); this.label();
   }
   label0() { return `${NAMES[this.plot.zone]} #${this.plot.n}`; }
   mine() { return !this.finished && !this.locked; } // may it still be changed?
@@ -40,7 +42,7 @@ export class Yard {
   ends() { return FREE[this.plot.zone] && !this.finished && !this.locked && (this.before || this.sand).count() > 0; }
   label() { this.p.leave(!this.ends() ? 'Done' : this.sure > performance.now() ? 'Sure?' : 'Finish'); }
   leave() { if (this.ends()) { if (this.sure < performance.now()) { this.sure = performance.now() + 4000; this.label(); return; } if (this.before) this.testTide(); this.finished = Date.now(); this.touched = true; } this.close(); }
-  close() { this.x.close(); if (this.before) this.testTide(); this.keep(); this.p.note(''); this.stopStroke(); this.plot = null; this.p.root.hidden = true; this.G.castles = null; }
+  close() { this.x.close(); closePay(); if (this.before) this.testTide(); this.keep(); this.p.note(''); this.stopStroke(); this.plot = null; this.p.root.hidden = true; this.G.castles = null; }
   keep() { if (this.plot && this.touched && !this.before && !this.locked && !this.hits) { if (!store.save(this.plot, this.sand, this.finished, this.name)) this.p.note('This phone is not letting the game save.'); if (this.plot.zone === 'path') this.due = this.sand.count() ? due(this.plot, { f: this.finished, t: Date.now() }) : Infinity; this.touched = false; } }
   // A practice run: the castle is safe, and comes back at a touch.
   testTide() {
@@ -57,7 +59,14 @@ export class Yard {
     if (!this.free) { // stand back far enough to see the whole castle, top to bottom
       const h = this.sand.height(); this.zoom = Math.min(1, room.h / ((2 * N * FLAT + (h + 3) * UP) * base)); this.px = 0; this.py = (N * FLAT + .5) * base * d * (1 - this.zoom);
     }
+    if (!this.free && !build) this.closeUp(room, base * d, d);
     this.mid = room.y + room.h / 2; this.view.hw = base * d * this.zoom; this.view.cx = (room.x + room.w / 2) * d + this.px; this.view.cy = (room.y + room.h) * d - (N * FLAT + .5) * base * d + this.py - (build ? 0 : h * .03 * d); this.d = d; this.dirty = true; this.backAt = 0;
+  }
+
+  // In Play the view closes in on the castle itself, however small it is on its plot.
+  closeUp(room, unit, d) {
+    let l = 99, r = -99, t = 99, b = -99; const s = this.sand; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const z = s.top(x, y); if (z < GROUND) continue; const u = x - y, v = (x + y - N + 1) * FLAT; l = Math.min(l, u - 1); r = Math.max(r, u + 1); t = Math.min(t, v - (z - GROUND + 1.5) * UP); b = Math.max(b, v + 1); } if (r < l) return;
+    const hw = Math.min(room.w * d * .8 / (r - l), (room.h - 40) * d * .8 / (b - t), unit * 2.4); this.zoom = hw / unit; this.px = -(l + r) / 2 * hw; const cy = (room.y + room.h) * d - (N * FLAT + .5) * unit - innerHeight * .03 * d; this.py = (room.y + room.h * .53) * d - (t + b) / 2 * hw - cy;
   }
 
   // ---- fingers: one works the tool, two move and zoom
@@ -104,10 +113,11 @@ export class Yard {
 
   // ---- every frame
   frame(dt, S) {
+    if (this.grow < 1) { this.grow = Math.min(1, this.grow + dt / .5); this.fit(); const e = 1 - (1 - this.grow) ** 3, k = .3 + .7 * e, v = this.view, mx = innerWidth * this.d / 2, my = innerHeight * this.d * .62; v.cx = mx + (v.cx - mx) * k; v.cy = my + (v.cy - my) * k; v.hw *= k; } // walk up to it
     const s = this.sand, z = this.plot.zone; let ticked = false; this.acc += dt * 1000;
     if (this.flood !== null) { this.flood += dt; s.sea = Math.max(this.from, Math.min(9, -7 + this.flood * .5)); s.fury = 26; if (this.flood > 60) { this.flood = null; s.fury = 1; } }
     else if (!this.before) s.sea = isDry(z) ? null : seaAt(wade(S, this.plot));
-    s.face = this.view.rot; const goal = this.before && this.flood !== null ? s.sea / SLOPE + .5 : wade(S, this.plot); this.edge = this.edge === null ? goal : this.edge + (goal - this.edge) * Math.min(1, dt * 3);
+    s.face = this.view.rot; const goal = this.before && this.flood !== null ? s.sea / SLOPE + .5 : wade(S, this.plot); this.edge = this.edge === null ? goal : this.edge + (goal - this.edge) * Math.min(1, dt * 3); this.up = (this.up || 0) + (this.runUp() - (this.up || 0)) * Math.min(1, dt * 7);
     this.visit(s); while (this.acc >= TICK) { this.acc -= TICK; if (this.stroke && this.o.mode === 'build' && (POURS[this.o.tool] || HOLDS[this.o.tool] && performance.now() - this.stroke.t > 280 && (this.beat = !this.beat))) this.held(); ticked = true; if (s.step(TICK)) this.dirty = this.touched = true; }
     if (this.acc > 1000) this.acc = 0; const waves = s.sea !== null && s.sea > -WAVE - SLOPE / 2 - .4, now = performance.now(), c = this.c;
     if (now - (this.keptAt || 0) > 4000) { this.keptAt = now; this.keep(); this.p.time(this.before ? '' : this.left()); } this.label();
@@ -134,7 +144,9 @@ export class Yard {
     const keep = [v.hw, v.cx, v.cy]; v.hw *= q; v.cx *= q; v.cy *= q; const pic = v.render(this.sand, Math.round(w * q), Math.round(h * q)); [v.hw, v.cx, v.cy] = keep; if (pic) L.drawImage(pic, 0, 0, w, h);
   }
   // The water's edge behind the plot, at the same place across the castle as on the beach map.
-  shore(v = this.view, cv = this.back) { const y0 = v.screen(0, 0, GROUND - .5)[1], y1 = v.screen(N - 1, N - 1, GROUND - .5)[1], y = backdropY(cv, y0 + (y1 - y0) * this.edge); return clamp(Math.max(y, Math.min(250, backdropY(cv, y0) - 12)), 186, 640); }
+  // Each wave runs up from there and slides back, all along the beach at once.
+  runUp() { const s = this.sand; if (s.sea === null) return 0; let far = this.edge; for (let d = 0; d < 1.6; d += .04) { const k = (s.now / 5200 % 1) * 1.7 - d; if (k >= 0 && s.sea + (.5 - d) * SLOPE + WAVE * Math.exp(-k * 2.6) * (1 - .3 * d) > -.3) far = Math.max(far, d); } return far - this.edge; }
+  shore(v = this.view, cv = this.back) { const y0 = v.screen(0, 0, GROUND - .5)[1], y1 = v.screen(N - 1, N - 1, GROUND - .5)[1], y = backdropY(cv, y0 + (y1 - y0) * (this.edge + (this.up || 0))); return clamp(Math.max(y, Math.min(250, backdropY(cv, y0) - 12)), 186, 640); }
   left() { if (this.plot.zone === 'path') return this.finished && this.due > Date.now() ? `Stands for ${span(this.due - Date.now())}` : ''; if (this.plot.zone === 'powder') return ''; const at = reaches(this.G.t, this.plot.y - this.plot.h / 2); return at === null || at <= this.G.t ? '' : `Water in ${span(at - this.G.t)}`; }
   // Small pictures of every castle, for the beach.
   pictures(k, S) { const v = S.views[S.zonteK > .5 ? 1 : 0]; const all = store.standing(); this.guests = all.filter(g => g.at < Infinity); this.stage = undefined; return all.map(({ plot, sand }) => thumbnail(sand, plot, k, S.base[plot.zone], v.sun, S.L.night, isDry(plot.zone) ? null : seaAt(wade(S, plot)))).filter(Boolean); }

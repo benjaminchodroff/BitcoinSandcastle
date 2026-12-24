@@ -1,5 +1,6 @@
 // What each thing says when tapped.
 import { BEACHES, timeIn, nextSun, nextSpin, nextTurn, moon, tide } from '../world.js';
+import { ask } from '../pay/pay.js';
 import { load } from '../build/store.js';
 import { due, isDry, FREE } from '../build/free.js';
 import { SHORE_HIGH, SHORE_LOW, PLOTS } from '../scene/layout.js';
@@ -11,6 +12,8 @@ const row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
 // When does the water next reach a plot at height y? Null if not within two days.
 export function reaches(t, y) { const lv = (y - SHORE_LOW) / (SHORE_HIGH - SHORE_LOW); for (let s = t; s < t + 48 * 36e5; s += 6e5) if (tide(s) >= lv) return s; return null; }
 
+export const bid = plot => ask({ what: `Bid for Villa #${plot.n}`, note: 'The highest bid owns it.', sats: 1, bid: true });
+
 export function card(id, G) {
   const t = G.t, here = BEACHES[G.beach], other = BEACHES[G.beach === 'mamsha' ? 'zonte' : 'mamsha'];
   if (id === 'sign') {
@@ -18,13 +21,13 @@ export function card(id, G) {
     const line = b => `${b.place}: ${timeIn(b, t)}`, day = b => row('Sunrise', timeIn(b, nextSun(b, t, 1))) + row('Sunset', timeIn(b, nextSun(b, t, -1)));
     return { title: here.name, body: `<p>${line(here)}<br>${line(other)}${G.isLive ? '' : '<br>Test time'}</p><dl>${row('Next: ' + alt.name, countdown((G.spinAt || nextSpin(t)) - t))}${row(turn.high ? 'High tide' : 'Low tide', timeIn(here, turn.t))}${day(here)}${row('Moon', phase(moon(here, t).phase))}</dl>`, action: { run: () => G.togglePeek(), text: G.peek ? `Back to ${real.name}` : `See ${other.name}` } };
   }
-  const soon = '<p class="fine">Coming soon</p>';
-  if (id === 'ad') return { title: 'Rent Me', body: `<p>Your ad on both beaches.</p><dl>${row('Rent', 'monthly, in sats')}${row('Image', '1200 × 600')}${row('Changes', '4 a month')}</dl>${soon}` };
-  if (id === 'surf') return { title: 'Surfing', body: `<dl>${row('Price', 'from 10 sats')}${row('Time', '10 min')}${row('Surfers', '10 max')}</dl>${soon}` };
-  if (id === 'dive') return { title: 'Scuba', body: `<dl>${row('Price', 'from 10 sats')}${row('Air', '10 min')}</dl><p>Watch out for the squid.</p>${soon}` };
+  if (id === 'ad') return { title: 'Rent Me', body: `<p>Your ad on both beaches.</p><dl>${row('Rent', 'monthly, in sats')}${row('Image', '1200 × 600')}${row('Changes', '4 a month')}</dl>`, pay: { text: 'Rent it', run: () => ask({ what: 'Rent the board', note: 'One month, on both beaches.' }) } };
+  if (id === 'surf') return { title: 'Surfing', body: `<dl>${row('Price', 'from 10 sats')}${row('Time', '10 min')}${row('Surfers', '10 max')}</dl>`, pay: { text: 'Surf', run: () => ask({ what: 'Surfing', note: '10 minutes on the waves.', sats: 10 }) } };
+  if (id === 'comb') return { title: 'Walk the beach', body: '<p>Look for shells, critters and sea glass, and pick up some rubbish. Take the metal detector for coins and gold.</p><p class="fine">Free. New things wash up every hour.</p>', action: { text: 'Walk', run: () => G.walk.enter() } };
+  if (id === 'dive') return { title: 'Scuba', body: `<dl>${row('Price', 'from 10 sats')}${row('Air', '10 min')}</dl><p>Watch out for the squid.</p>`, pay: { text: 'Dive', run: () => ask({ what: 'Scuba', note: '10 minutes of air.', sats: 10 }) } };
   if (id.startsWith?.('plot:')) {
     const [, zone, n] = id.split(':');
     const text = { wet: 'Free. Gone when the waves come.', semi: 'From 1 sat. Lasts until high tide.', path: 'Free. Stands for half an hour, until someone comes along.', powder: 'Highest bid owns it. Stays dry.' }[zone], plot = PLOTS.find(p => p.zone === zone && p.n === +n), d = load(plot), done = !!d?.f, at = isDry(zone) ? null : reaches(t, plot.y - plot.h / 2);
-    return { title: d?.name || `${NAMES[zone]} #${n}`, body: `${d?.name ? `<p>${NAMES[zone]} #${n}</p>` : ''}<p>${done ? 'Finished. Nobody can change it.' : text}</p>${done && zone === 'path' ? `<dl>${row('Stands for', countdown(due(plot, d) - Date.now()))}</dl>` : isDry(zone) ? '' : `<dl>${row('Water in', at === null ? '2 days+' : at <= t ? 'Here now' : span(at - t))}</dl>`}<p class="fine">${done ? '' : FREE[zone] ? 'Once you finish, it cannot be changed. ' : 'Free while we test. '}Saved on this phone only.</p>`, action: { text: done ? 'Look' : 'Build', run: () => G.yard.enter(plot) } };
+    return { title: d?.name || `${NAMES[zone]} #${n}`, body: `${d?.name ? `<p>${NAMES[zone]} #${n}</p>` : ''}<p>${done ? 'Finished. Nobody can change it.' : text}</p>${done && zone === 'path' ? `<dl>${row('Stands for', countdown(due(plot, d) - Date.now()))}</dl>` : isDry(zone) ? '' : `<dl>${row('Water in', at === null ? '2 days+' : at <= t ? 'Here now' : span(at - t))}</dl>`}${FREE[zone] && !done ? '<p class="fine">Once you finish, it cannot be changed.</p>' : ''}`, action: { text: done ? 'Look' : 'Build', run: () => G.yard.enter(plot) }, pay: zone === 'semi' ? { text: 'Rent', run: () => ask({ what: `${NAMES[zone]} #${n}`, note: 'Yours until high tide.', sats: 1 }) } : zone === 'powder' ? { text: 'Bid', run: () => bid(plot) } : null };
   }
 }

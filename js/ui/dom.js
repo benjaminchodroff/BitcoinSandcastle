@@ -3,10 +3,11 @@ import { BEACHES, timeIn, nextSpin, DAY, HOUR } from '../world.js';
 import { CAST } from '../life/director.js';
 import { PROPS } from '../scene/props.js';
 import { card } from './cards.js';
+import { BOLT, close as closePay } from '../pay/pay.js';
 const $ = id => document.getElementById(id);
 export function setupUI(G) {
   let open = null;
-  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; $('cardTest').hidden = id !== 'sign'; const b = $('cardAction'); b.hidden = !k.action; if (k.action) { b.textContent = k.action.text; b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('turn').hidden = true; $('test').hidden = true; };
+  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; $('cardTest').hidden = id !== 'sign' || !G.testing; const q = $('cardPay'); q.hidden = !k.pay; if (k.pay) { q.innerHTML = `${BOLT} ${k.pay.text}`; q.onclick = () => { hide(); k.pay.run(); }; } closePay(); const b = $('cardAction'); b.hidden = !k.action; if (k.action) { b.textContent = k.action.text; b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('turn').hidden = true; $('test').hidden = true; };
   const hide = () => { open = null; $('card').hidden = true; };
   $('cardClose').onclick = hide;
   for (const p of PROPS) { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => G.tap(p.id); $('things').append(b); } // for keyboards and screen readers
@@ -19,6 +20,7 @@ export function setupUI(G) {
   for (const k of ['sunrise-mamsha', 'sunset-mamsha', 'sunrise-zonte', 'sunset-zonte']) $(k).onclick = () => G.jump(k);
   for (const k in CAST) if (CAST[k].rare) { const b = document.createElement('button'); b.textContent = k === 'squid' ? 'giant squid' : k; b.dataset.at = CAST[k].at || ''; b.onclick = () => G.life.call(k, G.S); $('sightings').append(b); }
   { const b = document.createElement('button'); b.textContent = 'volcano'; b.dataset.at = 'zonte'; b.onclick = () => G.erupt(); $('sightings').append(b); }
+  { const b = document.createElement('button'); b.textContent = 'hidden sats'; b.onclick = () => { $('test').hidden = true; G.walk.test = true; G.walk.enter(); }; $('sightings').append(b); }
   $('handover').onclick = () => { const s = nextSpin(G.t); G.setTime(s - 5000); G.peek = false; G.fast = false; };
   // Upright phones get a hint. It goes after a while, when tapped, or when the phone is turned.
   const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'), hint = $('turn'); let hintTimer;

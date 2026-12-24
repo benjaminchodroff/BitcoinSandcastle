@@ -8,6 +8,7 @@ import { Sound } from './sound.js';
 import { Handover, REAL, PEEK, QUICK } from './handover.js';
 import { setupUI } from './ui/dom.js';
 import { Yard } from './build/yard.js';
+import { Walk } from './comb/walk.js';
 
 const cv = document.getElementById('beach'), c = cv.getContext('2d', { alpha: false }), q = new URLSearchParams(location.search);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -22,12 +23,13 @@ const G = {
     const [what, id] = k.split('-'), start = Math.floor((this.t + 4 * HOUR) / DAY) * DAY - 4 * HOUR; this.fast = false;
     const e = nextSun(BEACHES[id], start, what === 'sunrise' ? 1 : -1); this.setTime(e - (what === 'sunrise' ? -2 : 4) * 6e4); this.t = Date.now() + this.offset; this.peek = beachAt(this.t) !== id;
   },
-  tap(id) { if (id === 'radio') this.sound.toggle(); else this.ui.show(id); },
+  testing: q.has('test') || q.has('t'), // ?test at the end of the address shows the testing buttons
+  tap(id) { const p = id.startsWith('plot:') && PLOTS.find(p => id.startsWith(`plot:${p.zone}:${p.n}:`)); if (id === 'radio') this.sound.toggle(); else if (p && this.castles?.some(k => k.plot === p)) { this.ui.hide(); this.yard.enter(p, true); } else this.ui.show(id); },
 };
 G.t = Date.now() + G.offset; G.live = beachAt(G.t); if (q.has('peek')) G.peek = true;
 const shown = () => G.peek ? (G.live === 'mamsha' ? 'zonte' : 'mamsha') : G.live;
 G.turn = new Handover(shown()); G.radio.tune(G.beach);
-G.ui = setupUI(G); G.yard = new Yard(G); G.castles = null;
+G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.castles = null;
 
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
@@ -48,7 +50,7 @@ cv.addEventListener('pointerup', e => {
 });
 export function hit(x, y) {
   const p = PROPS.find(p => x >= p.x + p.hit[0] && x <= p.x + p.hit[0] + p.hit[2] && y >= p.y + p.hit[1] && y <= p.y + p.hit[1] + p.hit[3]); if (p) return p.id;
-  const s = PLOTS.find(p => plotFree(G.S, p) && inDiamond(p, x, y)); return s && `plot:${s.zone}:${s.n}:${s.y}`;
+  const k = [...G.castles || []].reverse().find(({ plot: q, h }) => plotFree(G.S, q) && y > q.y + q.h / 2 + 8 - h && y < q.y + q.h / 2 && Math.abs(x - q.x) < q.w * .42), s = PLOTS.find(p => plotFree(G.S, p) && inDiamond(p, x, y)) || k?.plot; return s && `plot:${s.zone}:${s.n}:${s.y}`;
 }
 
 let prev = performance.now();
@@ -64,6 +66,7 @@ function frame(ms) {
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
   G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
   G.life.update(G.S, dt);
+  if (G.walk.open) { G.walk.frame(dt, G.S); requestAnimationFrame(frame); return; }
   if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
   if (G.yard.changed()) G.castles = null;
   if (!G.castles || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
