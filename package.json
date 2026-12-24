@@ -6,7 +6,10 @@
     "start": "node tools/serve.mjs",
     "test": "node --test",
     "test:browser": "node tests/browser.mjs",
-    "test:all": "npm test && npm run test:browser"
+    "test:all": "npm test && npm run test:browser",
+    "check": "node tools/check-castle.mjs"
   },
-  "devDependencies": { "playwright": "^1.50.0" }
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
 }

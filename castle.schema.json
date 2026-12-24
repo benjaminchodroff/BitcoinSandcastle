@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://benjaminchodroff.github.io/BitcoinSandcastle/castle.schema.json",
+  "title": "Bitcoin Sandcastle file, version 1",
+  "description": "CASTLE-FORMAT.md explains every field, and the rules a schema cannot express.",
+  "type": "object",
+  "required": ["format", "version", "size", "kinds", "cells"],
+  "properties": {
+    "format": { "const": "bitcoin-sandcastle" },
+    "version": { "const": 1 },
+    "name": { "type": "string", "maxLength": 24, "pattern": "^$|^[\\p{L}\\p{M}\\p{N}]+( [\\p{L}\\p{M}\\p{N}]+)*$" },
+    "size": { "const": [48, 48, 56] },
+    "kinds": {
+      "type": "array", "minItems": 1, "maxItems": 400,
+      "items": {
+        "type": "object", "required": ["colour"],
+        "properties": {
+          "colour": { "enum": ["yellow", "white", "red", "black", "beach"] },
+          "grain": { "enum": ["fine", "coarse"], "default": "fine" },
+          "wet": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+          "packed": { "enum": ["loose", "firm", "hard", "drip"], "default": "firm" }
+        }
+      }
+    },
+    "cells": { "$ref": "#/$defs/runs", "description": "The sand above the beach. At most 129024 cells." },
+    "below": { "$ref": "#/$defs/runs", "description": "The 8 layers of beach under the plot. If present, exactly 18432 cells." }
+  },
+  "$defs": {
+    "runs": { "type": "array", "items": { "type": "array", "prefixItems": [{ "type": "integer", "minimum": 1 }, { "type": "integer", "minimum": 0 }], "minItems": 2, "maxItems": 2 } }
+  }
+}
