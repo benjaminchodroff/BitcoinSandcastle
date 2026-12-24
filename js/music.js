@@ -47,7 +47,7 @@ export class Radio {
   // Must be called from a tap: phones do not allow sound before one.
   start() {
     if (!this.ctx) this.setup(new (window.AudioContext || window.webkitAudioContext)());
-    this.ctx.resume(); this.on = true; this.fade(.55, .6);
+    this.ctx.resume().catch(() => {}); this.on = true; this.fade(.55, .6);
     if (!this.timer) { this.next = this.ctx.currentTime + .15; this.bar = 0; this.timer = setInterval(() => this.pump(this.ctx.currentTime + .6), 150); }
   }
   stop() {
@@ -55,6 +55,9 @@ export class Radio {
     this.fade(0, .25); clearInterval(this.timer); this.timer = null;
     setTimeout(() => { if (!this.on) this.ctx.suspend(); }, 400);
   }
+  get playing() { return this.on && this.ctx.state === 'running'; }
+  sleep() { this.on = false; clearInterval(this.timer); this.timer = null; if (this.ctx) { this.master.gain.cancelScheduledValues(0); this.master.gain.value = 0; this.ctx.suspend().catch(() => {}); } } // straight away, when the player leaves
+  reset() { this.sleep(); this.ctx?.close().catch(() => {}); this.ctx = null; }
   fade(v, s) { const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); }
   tune(id) {
     if (id === this.beach) return; this.beach = id; if (!this.ctx) return;
