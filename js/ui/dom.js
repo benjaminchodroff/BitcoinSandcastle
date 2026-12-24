@@ -1,17 +1,17 @@
-// Everything that is not on the canvas: status line, cards, testing panel.
-import { BEACHES, timeIn, nextTurn, nextSpin, DAY, HOUR } from '../world.js';
+// Everything that is not on the canvas: cards, testing panel.
+import { BEACHES, timeIn, nextSpin, DAY, HOUR } from '../world.js';
 import { CAST } from '../life/director.js';
 import { PROPS } from '../scene/props.js';
 import { card } from './cards.js';
 const $ = id => document.getElementById(id);
 export function setupUI(G) {
   let open = null;
-  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; const b = $('cardAction'); b.hidden = !k.action; if (k.action) { b.textContent = k.action.text; b.onclick = () => { G.togglePeek(); hide(); }; } $('card').hidden = false; $('turn').hidden = true; $('test').hidden = true; };
+  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; $('cardTest').hidden = id !== 'sign'; const b = $('cardAction'); b.hidden = !k.action; if (k.action) { b.textContent = k.action.text; b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('turn').hidden = true; $('test').hidden = true; };
   const hide = () => { open = null; $('card').hidden = true; };
   $('cardClose').onclick = hide;
   for (const p of PROPS) { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => G.tap(p.id); $('things').append(b); } // for keyboards and screen readers
   // testing panel
-  $('clock').onclick = () => { const p = $('test'); p.hidden = !p.hidden; hide(); };
+  $('cardTest').onclick = () => { hide(); $('test').hidden = false; };
   $('testClose').onclick = () => { $('test').hidden = true; };
   const dayStart = t => Math.floor((t + 4 * HOUR) / DAY) * DAY - 4 * HOUR;
   $('slider').oninput = e => { G.setTime(dayStart(G.t) + e.target.value * 6e4); };
@@ -27,9 +27,6 @@ export function setupUI(G) {
   let last = 0;
   return { show, hide, get open() { return open; }, refresh() {
     if (performance.now() - last < 250) return; last = performance.now();
-    const b = BEACHES[G.beach], n = nextTurn(G.t);
-    $('where').textContent = `${b.name} ${timeIn(b, G.t)}`; $('water').textContent = `${n.high ? 'High' : 'Low'} tide ${timeIn(b, n.t)}`;
-    $('mode').textContent = G.isLive ? '' : G.fast ? 'Fast' : 'Test time'; $('mode').hidden = G.isLive;
     if (!$('test').hidden) { for (const x of $('sightings').children) x.hidden = !!x.dataset.at && x.dataset.at !== G.beach; $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `UAE: ${timeIn(BEACHES.mamsha, G.t)}   El Salvador: ${timeIn(BEACHES.zonte, G.t)}`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day'; }
   } };
 }

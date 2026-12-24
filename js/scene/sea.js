@@ -3,9 +3,10 @@ import { css, mix, clamp, smooth } from './palette.js';
 import { onScreen } from './sky.js';
 export const WAVES = 6, PERIOD = 27000;
 // One set of rolling waves. p runs from 0 (far out) to 1 (up the sand); it breaks around .72.
+const far = shore => Math.min(220, HZ + (shore - HZ) * .47); // where waves first show
 export function wave(S, i) {
   const p = ((S.now / PERIOD + i / WAVES) % 1 + 1) % 1, shore = S.shore;
-  return { i, p, y: 220 + (shore + 7 - 220) * Math.pow(p, .92), id: Math.floor(S.now / PERIOD + i / WAVES) * WAVES + i };
+  return { i, p, y: far(shore) + (shore + 7 - far(shore)) * Math.pow(p, .92), id: Math.floor(S.now / PERIOD + i / WAVES) * WAVES + i };
 }
 export const crest = (w, x) => w.y + (Math.sin(x * .0085 + w.i * 2.1) * 7 + Math.sin(x * .023 + w.i) * 2.5) * (.4 + w.p * .7);
 

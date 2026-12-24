@@ -11,10 +11,13 @@ export function drawSand(c, S) {
   const B = S.base, wob = (x, k) => Math.sin(x * .009 + k) * 5 + Math.sin(x * .027 + k * 3) * 2;
   c.fillStyle = css(B.powder); c.fillRect(0, HZ + 100, W, H);
   const band = (y, col, k, a = 1) => { c.fillStyle = css(col, a); c.beginPath(); c.moveTo(0, HZ + 100); c.lineTo(W, HZ + 100); for (let x = W; x >= 0; x -= 20) c.lineTo(x, y + wob(x, k)); c.fill(); };
-  band(POWDER + 5, mix(B.semi, B.powder, .5), 1); band(POWDER - 1, B.semi, 1.2);
-  band(Math.max(SEMI, S.shore + 14) + 5, mix(B.semi, B.wet, .5), 3); band(Math.max(SEMI, S.shore + 14) - 1, B.wet, 3.1);
+  if (S.plain) { c.fillStyle = css(B[S.plain]); c.fillRect(0, HZ + 50, W, H); band(S.shore + 20, mix(B[S.plain], B.wet, .5), 3); band(S.shore + 13, B.wet, 3.1); }
+  else {
+    band(POWDER + 5, mix(B.semi, B.powder, .5), 1); band(POWDER - 1, B.semi, 1.2);
+    band(Math.max(SEMI, S.shore + 14) + 5, mix(B.semi, B.wet, .5), 3); band(Math.max(SEMI, S.shore + 14) - 1, B.wet, 3.1);
+  }
   const sheen = c.createLinearGradient(0, S.shore, 0, S.shore + 26); sheen.addColorStop(0, css(mix(S.L.low, [255, 255, 255], .3), .45)); sheen.addColorStop(1, css(S.L.low, 0)); c.fillStyle = sheen; c.fillRect(0, S.shore - 14, W, 40);
-  for (const b of S.views) if (b.a > .01) { c.globalAlpha = b.a; c.fillStyle = c.createPattern(speckle(b.id), 'repeat'); c.fillRect(0, SEMI - 70, W, H); }
+  for (const b of S.views) if (b.a > .01) { c.globalAlpha = b.a; c.fillStyle = c.createPattern(speckle(b.id), 'repeat'); c.fillRect(0, S.plain ? S.shore : SEMI - 70, W, H); }
   c.globalAlpha = 1; c.strokeStyle = css(mix(B.powder, B.wet, .35), .35); c.lineWidth = 1.5; // wind ripples in the powder
   for (let i = 0; i < 26; i++) { const x = (i * 263) % W, y = POWDER + 16 + (i * 41) % 80; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 22, y - 4, x + 48, y + 1); c.stroke(); }
 }

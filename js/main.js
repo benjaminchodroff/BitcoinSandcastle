@@ -7,6 +7,7 @@ import { Director } from './life/director.js';
 import { Sound } from './sound.js';
 import { Handover, REAL, PEEK, QUICK } from './handover.js';
 import { setupUI } from './ui/dom.js';
+import { Yard } from './build/yard.js';
 
 const cv = document.getElementById('beach'), c = cv.getContext('2d', { alpha: false }), q = new URLSearchParams(location.search);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -26,7 +27,7 @@ const G = {
 G.t = Date.now() + G.offset; G.live = beachAt(G.t); if (q.has('peek')) G.peek = true;
 const shown = () => G.peek ? (G.live === 'mamsha' ? 'zonte' : 'mamsha') : G.live;
 G.turn = new Handover(shown()); G.radio.tune(G.beach);
-G.ui = setupUI(G);
+G.ui = setupUI(G); G.yard = new Yard(G); G.castles = null;
 
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
@@ -61,8 +62,11 @@ function frame(ms) {
   else if (!T.busy && to !== T.id) { T.start(to, G.t, G.fast ? QUICK : G.peeked ? PEEK : REAL); G.peeked = false; }
   const times = T.update(dt, G.t); G.radio.tune(T.id);
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
-  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id });
-  G.life.update(G.S, dt); c.setTransform(G.k, 0, 0, G.k, 0, 0); drawScene(c, G.S, G.life); G.ui.refresh();
+  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles });
+  G.life.update(G.S, dt);
+  if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
+  if (!G.castles || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S.base); }
+  c.setTransform(G.k, 0, 0, G.k, 0, 0); drawScene(c, G.S, G.life); G.ui.refresh();
   requestAnimationFrame(frame);
 }
 window.game = G; // handy in the browser console, and used by the browser tests

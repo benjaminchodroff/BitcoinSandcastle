@@ -5,8 +5,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: non
 button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action: manipulation; } :focus-visible { outline: 3px solid #ffc83d; outline-offset: 2px; }
 .sr:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 nav.sr:focus-within { position: fixed; left: var(--l); bottom: 12px; z-index: 3; display: flex; gap: 6px; } nav button { padding: 8px 12px; border-radius: 8px; background: var(--paper); }
-header { position: fixed; top: max(10px, env(safe-area-inset-top)); left: var(--l); right: var(--r); display: flex; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
-#clock { pointer-events: auto; min-height: 44px; padding: 5px 13px; border-radius: 12px; background: rgba(16, 28, 60, .58); color: #fff; text-align: right; display: grid; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; } #where { font-weight: 700; font-size: 14px; } #mode { color: #ffd76b; }
+.plain { width: 100%; min-height: 40px; margin-top: 4px; background: none; color: #6c5f63; font-size: 13px; }
 .panel { position: fixed; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: var(--r); width: min(330px, 60vw); max-height: calc(100% - 20px); overflow: auto; padding: 16px 18px; background: var(--paper); border-radius: 14px; box-shadow: 0 10px 34px rgba(20, 15, 40, .35); -webkit-overflow-scrolling: touch; }
 .panel h2 { font: 27px/1.1 "Caveat Brush", cursive; padding-right: 40px; margin-bottom: 8px; } .panel h3 { font-size: 13px; font-weight: 700; margin: 12px 0 5px; } .panel p { margin: 6px 0; } .fine { font-size: 13px; color: #6c5f63; }
 .x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; background: none; font-size: 26px; line-height: 1; }
@@ -17,4 +16,19 @@ dl { display: grid; grid-template-columns: 1fr auto; margin: 8px 0; font-variant
 #turn svg { flex: none; color: #ffd76b; }
 @media (orientation: portrait) and (max-width: 700px) {
   .panel { top: auto; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; max-height: 62%; }
+}
+
+#yard { position: fixed; inset: 0; z-index: 3; } #castle { touch-action: none; }
+#yard button, #yard select { min-height: 40px; border-radius: 10px; background: var(--paper); color: var(--ink); } #yard button[aria-pressed=true] { background: #12395a; color: #fff; }
+#yardTop { position: absolute; top: max(8px, env(safe-area-inset-top)); left: var(--l); right: var(--r); display: flex; align-items: center; gap: 10px; pointer-events: none; } #yardTop > * { pointer-events: auto; }
+#yardTop > button { padding: 0 16px; font-weight: 700; } #yardTop h2 { font-size: 16px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(10,25,60,.7); white-space: nowrap; } #yardTop .seg { margin-left: auto; width: 150px; } #yardTime { position: absolute; top: 46px; right: 0; color: #fff; font-size: 13px; text-shadow: 0 1px 4px rgba(10,25,60,.8); font-variant-numeric: tabular-nums; }
+.seg { display: flex; background: var(--paper); border-radius: 10px; } .seg button { flex: 1; min-width: 0; padding: 0 4px; font-size: 14px; } .step span { flex: 2; text-align: center; align-self: center; font-size: 13px; white-space: nowrap; }
+#tools { position: absolute; left: var(--l); top: 54px; bottom: 8px; display: grid; grid-template-columns: 50px 50px; grid-auto-rows: 1fr; gap: 5px; max-height: 330px; } #tools button { display: grid; place-items: center; align-content: center; padding: 2px 0; font-size: 11px; line-height: 1.1; } #tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } #tools .do { background: #e9e2d2; }
+#options { position: absolute; right: var(--r); top: 70px; width: 126px; display: grid; gap: 8px; } #options label { display: grid; background: var(--paper); border-radius: 10px; padding: 6px 10px 2px; font-size: 13px; } #options select { border: 0; font: inherit; font-weight: 700; width: 100%; }
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; } #yard .sw button { background: var(--c); min-height: 44px; border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); } #yard .sw button[aria-pressed=true] { background: var(--c); box-shadow: 0 0 0 3px #12395a, inset 0 0 0 2px #fff; }
+#tideTest { position: absolute; right: var(--r); bottom: 14px; padding: 0 14px; } #note { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); min-width: 210px; padding: 10px 14px; border-radius: 12px; background: var(--paper); box-shadow: 0 6px 20px rgba(20,15,40,.3); pointer-events: none; font-size: 13px; }
+@media (orientation: portrait) {
+  #tools { top: auto; left: 8px; right: 8px; bottom: max(10px, env(safe-area-inset-bottom)); grid-template-columns: repeat(6, 1fr); grid-auto-rows: 50px; max-height: none; }
+  #options { top: auto; left: 8px; right: 8px; width: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 113px); display: flex; flex-wrap: wrap; } #options > * { flex: 1 1 40%; } #yardTop h2 { font-size: 15px; }
+  #note { bottom: 240px; }
 }

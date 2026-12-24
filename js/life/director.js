@@ -65,7 +65,7 @@ export class Director {
     e.x += e.dir * 42 * dt; e.p = w.p; e.y = crest(w, e.x) + 5; if (w.p > e.falls) e.wiped = .001; return w.p < .8 && e.x > -40 && e.x < W + 40;
   }
   draw(c, S, layer) {
-    const list = this.all.filter(e => { const d = CAST[e.kind], l = d.sky ? 'sky' : d.shore ? 'shore' : 'sea'; return l === layer && e.y !== undefined && e.x > S.cam - 100 && e.x < S.cam + S.vw + 560; }).sort((a, b) => a.y - b.y);
+    const list = this.all.filter(e => { const d = CAST[e.kind], l = d.sky ? 'sky' : d.shore ? 'shore' : 'sea'; return l === layer && e.y !== undefined && !(S.plain && l === 'sea' && (e.kind === 'surfer' || e.y > S.shore - 16)) && e.x > S.cam - 100 && e.x < S.cam + S.vw + 560; }).sort((a, b) => a.y - b.y);
     for (const e of list) {
       const d = CAST[e.kind], s = d.size || depth(e.y) * (d.shore ? 1 : 1.25);       c.save(); c.globalAlpha = (d.at ? here(S, d.at) : 1) * (d.day ? daylight(S) : 1); c.translate(e.x, e.y); c.scale(s * (e.dir < 0 ? -1 : 1), s); if (layer === 'sky') e.tint = css(S.L.amb); draw[e.kind](c, S.now, e); c.restore();
     }

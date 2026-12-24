@@ -11,27 +11,38 @@ import { PROPS, drawPlanting, drawLights } from './props.js';
 
 // t: game time. now: animation clock. zonteK: 0 Mamsha, 1 El Zonte, between while the sign turns.
 // times: what each beach's sky shows, which runs ahead of or behind t during a handover.
-export function makeState({ t, times, now, zonteK, cam, vw, music, spin, spinFrom, volcano, beach }) {
+export function makeState({ t, times, now, zonteK, cam, vw, music, spin, spinFrom, volcano, beach, castles }) {
   const views = [['mamsha', 1 - zonteK], ['zonte', zonteK]].map(([id, a]) => ({ id, a, sun: sun(BEACHES[id], times[id]), moon: moon(BEACHES[id], times[id]) }));
   const [m, z] = views.map(v => light(v.sun.alt)), L = {};
   for (const k of ['top', 'mid', 'low', 'amb']) L[k] = mix(m[k], z[k], zonteK);
   L.night = m.night + (z.night - m.night) * zonteK;
-  const S = { t, now, zonteK, cam, vw, music, spin, spinFrom, volcano, views, bar: dayBar(views.find(v => v.id === beach).sun), L, base: blendBase(zonteK), tide: tide(t) };
+  const S = { castles, t, now, zonteK, cam, vw, music, spin, spinFrom, volcano, views, bar: dayBar(views.find(v => v.id === beach).sun), L, base: blendBase(zonteK), tide: tide(t) };
   S.shore = shoreAt(S.tide);
   const v = views[zonteK > .5 ? 1 : 0], p = onScreen(S, v.sun, 17);
   S.lamp = { k: clamp((v.sun.alt + 1) / 8), dx: (vw / 2 - p.x) / vw * 2 * clamp(1.6 / Math.max(.15, Math.tan(Math.max(1, v.sun.alt) * Math.PI / 180)), .2, 3) };
   return S;
 }
+const drawCastles = (c, S, want) => { for (const k of S.castles || []) if (want(k.plot.zone) && k.plot.y > S.shore) c.drawImage(k.img, k.x, k.y, k.w, k.h); };
 export function drawScene(c, S, life) {
   drawSky(c, S); drawFar(c, S);
   c.save(); c.translate(-S.cam, 0);
   life.draw(c, S, 'sky');
   c.save(); c.beginPath(); c.rect(0, HZ, W, H); c.clip(); drawSand(c, S); drawWetTrace(c, S); drawSea(c, S); drawEdgeFoam(c, S); drawPlots(c, S); c.restore();
   acrossHorizon(c, S, x => life.draw(x, S, 'sea')); drawKite(c, S); drawPlanting(c, S);
+  drawCastles(c, S, z => z !== 'powder');
   for (const p of PROPS) { if (p.x < S.cam - 120 || p.x > S.cam + S.vw + 120) continue; c.save(); c.translate(p.x, p.y); c.scale(p.s, p.s); p.draw(c, S); c.restore(); }
-  life.draw(c, S, 'shore');
+  life.draw(c, S, 'shore'); drawCastles(c, S, z => z === 'powder');
   c.restore();
   c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = css(S.L.amb); c.fillRect(0, HZ, S.vw, H - HZ); c.restore();
   drawGlitter(c, S);
   c.save(); c.translate(-S.cam, 0); drawLights(c, S); c.restore();
+}
+// The sea and sky behind one open plot: closer in, with nothing but sand in front. sea: water over the plot, in layers.
+const CLOSE = 1.27;
+export function drawBackdrop(c, S0, zone, life, sea) {
+  const k = c.canvas.height / H * CLOSE, vw = c.canvas.width / k, S = { ...S0, vw, cam: Math.max(0, (W - vw) / 2), plain: zone, shore: 262 + 265 * clamp((sea + 2.4) / 2.7) };
+  c.setTransform(k, 0, 0, k, 0, (45 - HZ * CLOSE) * c.canvas.height / H);
+  drawSky(c, S); drawFar(c, S); c.save(); c.translate(-S.cam, 0); life.draw(c, S, 'sky');
+  c.save(); c.beginPath(); c.rect(0, HZ, W, H); c.clip(); drawSand(c, S); drawSea(c, S); drawEdgeFoam(c, S); c.restore(); acrossHorizon(c, S, x => life.draw(x, S, 'sea')); c.restore();
+  c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = css(S.L.amb); c.fillRect(0, HZ, vw, H); c.restore(); drawGlitter(c, S); c.setTransform(1, 0, 0, 1, 0, 0);
 }

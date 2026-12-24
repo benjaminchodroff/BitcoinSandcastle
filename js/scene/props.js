@@ -14,30 +14,40 @@ export function shadow(c, S, x, y, w, h) { // falls away from the sun
   const dx = clamp(L.dx * h, -90, 90); c.fillStyle = `rgba(30,20,40,${.24 * L.k})`;
   c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2 + dx, y + 9); c.lineTo(x - w / 2 + dx, y + 9); c.fill();
 }
-const wood = (c, x, y, w, h, base = '#a8733f') => {
-  c.fillStyle = base; box(c, x, y, w, h, 3); c.fill(); c.strokeStyle = 'rgba(60,30,10,.35)'; c.lineWidth = 1;
-  for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(x + 3, y + h * i / 3); c.lineTo(x + w - 3, y + h * i / 3 + 1); c.stroke(); }
-  c.fillStyle = 'rgba(255,235,200,.25)'; c.fillRect(x + 2, y + 1, w - 4, 2);
+const FACE = { // each side of the beach sign: the stone, the inlaid letters, the names
+  mamsha: { stone: ['#fbf8f1', '#e6dfd0'], vein: 'rgba(176,160,130,.35)', ink: '#12395a', name: 'Mamsha', place: 'Abu Dhabi', size: 31, gap: 1.6 },
+  zonte: { stone: ['#4a474b', '#2b292d'], vein: 'rgba(150,146,152,.22)', ink: '#f6efe0', name: 'Playa El Zonte', place: 'El Salvador', size: 20.5, gap: .5 },
 };
-function sign(c, S) {
-  shadow(c, S, 0, 0, 120, 90);
-  c.fillStyle = '#7b4f2a'; c.fillRect(-5, -104, 10, 106); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(1, -104, 4, 106);
-  const k = Math.cos(S.spin), z = k >= 0 === (S.spinFrom === 'mamsha'), back = z ? 'mamsha' : 'zonte';
-  c.save(); c.scale(Math.max(.04, Math.abs(k)), 1);
-  wood(c, -86, -98, 172, 58, k >= 0 ? '#b8824a' : '#ad7842');
-  c.fillStyle = '#fff6df'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  if (back === 'mamsha') { c.font = '36px "Caveat Brush"'; c.fillText('Mamsha', 0, -73); c.font = '16px "Caveat Brush"'; c.fillText('Abu Dhabi', 0, -50); }
-  else { c.font = '29px "Caveat Brush"'; c.fillText('Playa El Zonte', 0, -73); c.font = '16px "Caveat Brush"'; c.fillText('El Salvador', 0, -50); }
-  c.restore();
-  // the rail: the sun crosses from sunrise to sunset, then the moon through the night
-  c.strokeStyle = '#5d3b1e'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-40, -26); c.lineTo(40, -26); c.stroke();
-  const x = -40 + 80 * S.bar.f; c.beginPath(); c.arc(x, -26, 7, 0, 7); c.fillStyle = S.bar.day ? '#ffc83d' : '#33405f'; c.fill(); c.strokeStyle = S.bar.day ? '#e08a1e' : '#202a44'; c.lineWidth = 1.5; c.stroke();
+function spaced(c, text, x, y, gap) { let w = -gap; for (const ch of text) w += c.measureText(ch).width + gap; c.textAlign = 'left'; let u = x - w / 2; for (const ch of text) { c.fillText(ch, u, y); u += c.measureText(ch).width + gap; } }
+function letters(c, F) { c.fillStyle = F.ink; c.textBaseline = 'middle'; c.font = `700 ${F.size}px Figtree, system-ui, sans-serif`; spaced(c, F.name, 0, -75, F.gap); c.font = '500 11.5px Figtree, system-ui, sans-serif'; spaced(c, F.place, 0, -52, 1.1); }
+const facing = S => Math.cos(S.spin) >= 0 ? S.spinFrom : S.spinFrom === 'mamsha' ? 'zonte' : 'mamsha';
+const steel = (c, x, y, w, h) => { const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#f1f3f4'); g.addColorStop(.45, '#c3cace'); g.addColorStop(1, '#858f97'); c.fillStyle = g; c.fillRect(x, y, w, h); };
+function sign(c, S) { // a slab of stone in a thin steel edge, turning on one post
+  shadow(c, S, 0, 0, 120, 90); steel(c, -3.5, -102, 7, 103); c.fillStyle = '#7d868d'; box(c, -13, -2, 26, 4, 1.5); c.fill();
+  const F = FACE[facing(S)], k = Math.max(.03, Math.abs(Math.cos(S.spin))); c.save(); c.scale(k, 1);
+  c.fillStyle = '#c9d0d4'; box(c, -87, -99, 174, 62, 3); c.fill(); const g = c.createLinearGradient(-80, -99, 60, -37); g.addColorStop(0, F.stone[0]); g.addColorStop(1, F.stone[1]); c.fillStyle = g; box(c, -85, -97, 170, 58, 2); c.fill();
+  c.save(); c.clip(); c.strokeStyle = F.vein; c.lineWidth = 1; for (const [x, y, w] of [[-90, -84, 120], [-30, -44, 130], [10, -92, 90], [-84, -58, 60]]) { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + w * .3, y - 7, x + w * .6, y + 8, x + w, y - 2); c.stroke(); } c.restore();
+  letters(c, F); c.restore(); track(c, S);
 }
+function track(c, S) { // a slim light line: the sun crosses from sunrise to sunset, then the moon through the night
+  c.lineCap = 'round'; c.strokeStyle = '#8e989f'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-44, -25); c.lineTo(44, -25); c.stroke(); const x = -44 + 88 * S.bar.f;
+  c.strokeStyle = S.bar.day ? '#ffd676' : '#b9cdf5'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-44, -25); c.lineTo(x, -25); c.stroke();
+  c.fillStyle = S.bar.day ? '#ffc02e' : '#26324d'; c.beginPath(); c.arc(x, -25, 6.2, 0, 7); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.stroke();
+}
+// A slim glass-fronted light box on steel legs. The art window is 2:1, the same shape as the 1200 x 600 picture.
+export const ART = { x: -56, y: -92, w: 112, h: 56 };
 function adBoard(c, S) {
-  shadow(c, S, 0, 0, 110, 80); c.fillStyle = '#7b4f2a';
-  for (const x of [-44, 38]) { c.beginPath(); c.moveTo(x, -92); c.lineTo(x + 3.5, -98); c.lineTo(x + 7, -92); c.lineTo(x + 7, 0); c.lineTo(x + 3.5, 5); c.lineTo(x, 0); c.fill(); }
-  wood(c, -62, -88, 124, 62, '#c49a63'); c.fillStyle = '#b9322c'; c.font = '35px "Caveat Brush"'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.save(); c.rotate(-.03); c.fillText('Rent Me', 1, -57); c.restore();
+  shadow(c, S, 0, 0, 122, 80);
+  for (const x of [-40, 36]) { steel(c, x, -34, 4, 35); c.fillStyle = '#7d868d'; box(c, x - 5, -1, 14, 3, 1); c.fill(); }
+  const f = c.createLinearGradient(0, -98, 0, -30); f.addColorStop(0, '#fbfcfc'); f.addColorStop(.5, '#d5dbdf'); f.addColorStop(1, '#a9b2b9'); // brushed steel case
+  c.fillStyle = f; box(c, -61, -97, 122, 66, 4); c.fill(); c.strokeStyle = 'rgba(70,84,95,.55)'; c.lineWidth = .8; c.stroke();
+  artPanel(c); 
+  c.save(); box(c, ART.x, ART.y, ART.w, ART.h, 1.5); c.clip(); c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(-34, -92); c.lineTo(-8, -92); c.lineTo(-38, -36); c.lineTo(-64, -36); c.fill(); c.beginPath(); c.moveTo(0, -92); c.lineTo(7, -92); c.lineTo(-23, -36); c.lineTo(-30, -36); c.fill(); c.restore(); // light on the glass
+  c.strokeStyle = 'rgba(40,52,62,.5)'; c.lineWidth = 1; box(c, ART.x, ART.y, ART.w, ART.h, 1.5); c.stroke();
+}
+function artPanel(c) { // the renter's picture goes here
+  const g = c.createLinearGradient(ART.x, ART.y, ART.x + ART.w, ART.y + ART.h); g.addColorStop(0, '#0f3d5e'); g.addColorStop(1, '#1b7f95'); c.fillStyle = g; box(c, ART.x, ART.y, ART.w, ART.h, 1.5); c.fill();
+  c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 23px Figtree, system-ui, sans-serif'; c.fillText('Rent Me', 0, -63);
 }
 function surfboards(c, S) {
   shadow(c, S, 0, 0, 40, 80);
@@ -85,10 +95,12 @@ export function drawLights(c, S) { // after dark, over the tint
   if (S.L.night < .05) return; c.save(); c.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, rgb = '255,165,70') => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
   const at = id => PROPS.find(p => p.id === id), night = S.L.night, s = at('sign'), a = at('ad'), r = at('radio');
+  c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, night * 1.5); c.translate(a.x, a.y); c.scale(a.s, a.s); artPanel(c); c.restore(); // the box is lit from inside
   if (!S.bar.day) { // the moon on the rail glows, so it can be read in the dark
-    const x = s.x + (-40 + 80 * S.bar.f) * s.s, y = s.y - 26 * s.s; glow(x, y, 15, .5 * night, '190,210,255');
+    const x = s.x + (-44 + 88 * S.bar.f) * s.s, y = s.y - 25 * s.s; glow(x, y, 15, .5 * night, '190,210,255');
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = night; c.fillStyle = '#f4f1e2'; c.beginPath(); c.arc(x, y, 4.6, -1.9, 1.9 + .6); c.arc(x - 2.6, y - .6, 4.2, 1.5, -1.3, true); c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
   }
-  glow(s.x, s.y - 50, 130, .24 * night); glow(a.x, a.y - 46, 95, .2 * night); if (S.music) glow(r.x + 13, r.y - 20, 36, .5 * night);
+  { const F = FACE[facing(S)], k = Math.max(.03, Math.abs(Math.cos(S.spin))); glow(s.x, s.y - 54, 125, .2 * night, '255,214,160'); // washed by hidden lights, so the name reads after dark
+    c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, night * 1.4); c.translate(s.x, s.y); c.scale(s.s * k, s.s); const g = c.createLinearGradient(0, -97, 0, -39); g.addColorStop(0, F === FACE.mamsha ? '#cfc3ac' : '#353338'); g.addColorStop(1, F === FACE.mamsha ? '#fff3dc' : '#6a5f58'); c.fillStyle = g; box(c, -85, -97, 170, 58, 2); c.fill(); letters(c, F); c.restore(); } glow(a.x, a.y - 51, 100, .22 * night, '190,225,255'); if (S.music) glow(r.x + 13, r.y - 20, 36, .5 * night);
   c.restore();
 }

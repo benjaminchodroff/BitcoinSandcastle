@@ -1,8 +1,9 @@
 // What each thing says when tapped.
 import { BEACHES, timeIn, nextSun, nextSpin, nextTurn, moon, tide } from '../world.js';
-import { SHORE_HIGH, SHORE_LOW } from '../scene/layout.js';
-const span = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
+import { SHORE_HIGH, SHORE_LOW, PLOTS } from '../scene/layout.js';
+export const span = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`; };
 const phase = p => ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'][Math.round(p * 8) % 8];
+export const NAMES = { wet: 'Surf', semi: 'Beach', powder: 'Villa' };
 const row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
 // When does the water next reach a plot at height y? Null if not within two days.
 export function reaches(t, y) { const lv = (y - SHORE_LOW) / (SHORE_HIGH - SHORE_LOW); for (let s = t; s < t + 48 * 36e5; s += 6e5) if (tide(s) >= lv) return s; return null; }
@@ -12,7 +13,7 @@ export function card(id, G) {
   if (id === 'sign') {
     const turn = nextTurn(t), real = BEACHES[G.live], alt = real === BEACHES.mamsha ? BEACHES.zonte : BEACHES.mamsha;
     const line = b => `${b.place}: ${timeIn(b, t)}`, day = b => row(`${b.name} sunrise`, timeIn(b, nextSun(b, t, 1))) + row(`${b.name} sunset`, timeIn(b, nextSun(b, t, -1)));
-    return { title: here.name, body: `<p>${line(here)}<br>${line(other)}</p><dl>${row('Next: ' + alt.name, span(nextSpin(t) - t))}${row(turn.high ? 'High tide' : 'Low tide', timeIn(here, turn.t))}${day(BEACHES.mamsha)}${day(BEACHES.zonte)}${row('Moon', phase(moon(here, t).phase))}</dl>`, action: { id: 'peek', text: G.peek ? `Back to ${real.name}` : `See ${other.name}` } };
+    return { title: here.name, body: `<p>${line(here)}<br>${line(other)}${G.isLive ? '' : '<br>Test time'}</p><dl>${row('Next: ' + alt.name, span(nextSpin(t) - t))}${row(turn.high ? 'High tide' : 'Low tide', timeIn(here, turn.t))}${day(BEACHES.mamsha)}${day(BEACHES.zonte)}${row('Moon', phase(moon(here, t).phase))}</dl>`, action: { run: () => G.togglePeek(), text: G.peek ? `Back to ${real.name}` : `See ${other.name}` } };
   }
   const soon = '<p class="fine">Coming soon</p>';
   if (id === 'ad') return { title: 'Rent Me', body: `<p>Your ad on both beaches.</p><dl>${row('Rent', 'monthly, in sats')}${row('Image', '1200 × 600')}${row('Changes', '4 a month')}</dl>${soon}` };
@@ -20,7 +21,7 @@ export function card(id, G) {
   if (id === 'dive') return { title: 'Scuba', body: `<dl>${row('Price', 'from 10 sats')}${row('Air', '10 min')}</dl><p>Watch out for the squid.</p>${soon}` };
   if (id.startsWith?.('plot:')) {
     const [, zone, n, y] = id.split(':'), at = zone === 'powder' ? null : reaches(t, +y);
-    const [name, text] = { wet: ['Surf', 'Free. Gone when the waves come.'], semi: ['Beach', 'From 1 sat. Lasts until high tide.'], powder: ['Villa', 'Highest bid owns it. Stays dry.'] }[zone];
-    return { title: `${name} #${n}`, body: `<p>${text}</p>${zone === 'powder' ? '' : `<dl>${row('Water in', at ? span(at - t) : '2 days+')}</dl>`}<p class="fine">Coming soon</p>` };
+    const text = { wet: 'Free. Gone when the waves come.', semi: 'From 1 sat. Lasts until high tide.', powder: 'Highest bid owns it. Stays dry.' }[zone], plot = PLOTS.find(p => p.zone === zone && p.n === +n);
+    return { title: `${NAMES[zone]} #${n}`, body: `<p>${text}</p>${zone === 'powder' ? '' : `<dl>${row('Water in', at ? span(at - t) : '2 days+')}</dl>`}<p class="fine">Free while we test. Saved on this phone only.</p>`, action: { text: 'Build', run: () => G.yard.enter(plot) } };
   }
 }
