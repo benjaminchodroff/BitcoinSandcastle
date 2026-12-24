@@ -1,4 +1,5 @@
-// Where everything sits. The world is wider than the screen; drag to look along the beach.
+// Where everything sits. Plot numbers are part of how castles are saved: add new plots at the end of a row, and never renumber old ones.
+// The world is wider than the screen; drag to look along the beach.
 export const W = 1800, H = 540, HZ = 150;           // world width, height, horizon
 export const SHORE_LOW = 300, SHORE_HIGH = 402;     // waterline at the lowest and highest tide
 export const SEMI = 352, POWDER = 407;              // where each band of sand begins
@@ -14,6 +15,8 @@ const semi = SEMI_RUNS.flatMap(([x, n]) => Array.from({ length: n }, (_, i) => x
 export const PLOTS = [
   ...Array.from({ length: 15 }, (_, i) => ({ zone: 'wet', n: i + 1, x: 125 + i * 111, y: 331, w: 62, h: 25 })),
   ...semi.map((x, i) => ({ zone: 'semi', n: i + 1, x, y: 379, w: 80, h: 33 })),
+  // the Path: free, dry, in the gaps between the signs and gear
+  ...[158, 244, 330, 416, 502, 698, 784, 1296, 1382, 1468, 1554, 1640].map((x, i) => ({ zone: 'path', n: i + 1, x, y: 427, w: 76, h: 30 })),
   // two staggered rows. Every row stops well before the ends of the beach, clear of a phone's notch
   ...Array.from({ length: 12 }, (_, i) => ({ zone: 'powder', n: i + 1, x: 152 + i * 136, y: 479, w: 116, h: 48 })),
   ...Array.from({ length: 11 }, (_, i) => ({ zone: 'powder', n: i + 13, x: 220 + i * 136, y: 510, w: 116, h: 48 })),

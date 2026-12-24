@@ -62,9 +62,10 @@ function frame(ms) {
   else if (!T.busy && to !== T.id) { T.start(to, G.t, G.fast ? QUICK : G.peeked ? PEEK : REAL); G.peeked = false; }
   const times = T.update(dt, G.t); G.radio.tune(T.id);
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
-  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles });
+  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
   G.life.update(G.S, dt);
   if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
+  if (G.yard.changed()) G.castles = null;
   if (!G.castles || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
   c.setTransform(G.k, 0, 0, G.k, 0, 0); drawScene(c, G.S, G.life); G.ui.refresh();
   requestAnimationFrame(frame);

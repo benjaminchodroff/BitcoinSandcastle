@@ -28,8 +28,8 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/main.js` | Game loop, touch, camera |
 | `js/handover.js` | The change from one beach to the other, as a short time-lapse through the night |
 | `js/scene/` | Sky, sea, sand, signs and colours, and the light on things that cross the horizon. `layout.js` says where everything sits |
-| `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `kite.js` the kid with the kite, `director.js` decides when they appear |
-| `js/build/` | Castles. `sand.js` is the physics and has no drawing in it; `tools.js` is what each tool does and `shapes.js` its letters, walls and buckets; `surface.js` draws the sand with the graphics chip, `view.js` places it and `effects.js` pours; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves |
+| `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `kite.js` the kid with the kite, `walkers.js` who comes along the Path, `director.js` decides when they appear |
+| `js/build/` | Castles. `sand.js` is the physics and has no drawing in it; `tools.js` is what each tool does and `shapes.js` its letters, walls and buckets; `surface.js` draws the sand with the graphics chip, `view.js` places it and `effects.js` pours; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves; `free.js` has the rules of the free plots |
 | `js/music.js`, `js/sound.js` | The radio: original music played live, no recordings; and when it plays |
 | `js/ui/` | Status, cards and the testing panel |
 | `tests/`, `tools/` | Tests and the local web server |
@@ -45,8 +45,11 @@ The game also keeps the original of any castle it upgrades, and leaves alone any
 | Name | In the code | Sand | How you get it |
 |---|---|---|---|
 | **Villa** | `powder` | Dry powder, never flooded | Highest bid |
+| **Path** | `path` | Dry, between the signs | Free. Stands 30 minutes, then a kid (by day) or a cat or dog (by night) knocks it down |
 | **Beach** | `semi` | Semi-wet, until high tide | From 1 sat |
-| **Surf** | `wet` | Wet, by the waves | Free |
+| **Surf** | `wet` | Wet, by the waves | Free, until the tide |
+
+Nobody owns a castle on the Path or the Surf, so once it is finished it cannot be changed, even by its builder. The rules are in `js/build/free.js`.
 
 ## What is real
 

@@ -27,7 +27,7 @@ export function setupUI(G) {
   let last = 0;
   return { show, hide, get open() { return open; }, refresh() {
     if (performance.now() - last < 250) return; last = performance.now();
-    if (open === 'sign') { const k = card(open, G); if (k.body !== $('cardBody').innerHTML) { $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; $('cardAction').textContent = k.action.text; } } // the countdown runs
+    if (open === 'sign' || open?.startsWith?.('plot:path')) { const k = card(open, G); if (k.body !== $('cardBody').innerHTML) { $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; $('cardAction').textContent = k.action.text; } } // the countdown runs
     if (!$('test').hidden) { for (const x of $('sightings').children) x.hidden = !!x.dataset.at && x.dataset.at !== G.beach; $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `UAE: ${timeIn(BEACHES.mamsha, G.t)}   El Salvador: ${timeIn(BEACHES.zonte, G.t)}`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day'; }
   } };
 }
