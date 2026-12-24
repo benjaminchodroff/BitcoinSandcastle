@@ -16,11 +16,12 @@ This describes the whole game in plain words: first what is live today, then wha
 6. [Water and the tide](#6-water-and-the-tide)
 7. [Visitors on the Path](#7-visitors-on-the-path)
 8. [Names, Polaroids and files](#8-names-polaroids-and-files)
-9. [The living beach](#9-the-living-beach)
-10. [Saving, and never losing a castle](#10-saving-and-never-losing-a-castle)
-11. [Planned](#11-planned)
-12. [Open questions](#12-open-questions)
-13. [Rules for changing the game](#13-rules-for-changing-the-game)
+9. [Walking the beach](#9-walking-the-beach)
+10. [The living beach](#10-the-living-beach)
+11. [Saving, and never losing a castle](#11-saving-and-never-losing-a-castle)
+12. [Planned](#12-planned)
+13. [Open questions](#13-open-questions)
+14. [Rules for changing the game](#14-rules-for-changing-the-game)
 
 ---
 
@@ -44,13 +45,18 @@ Nothing takes or sends money yet, and nothing is shared between players yet.
 | Behind it | City skyline, far left | A volcano, drawn after Izalco |
 | Radio | Oud and hand drum | Marimba, bass and guiro |
 
-**When it changes.** The sign spins when the sun at Mamsha is 6° below the horizon, evening and morning. So Mamsha's whole sunset and sunrise are always seen. The change takes 32 seconds: the old beach runs on into full dark, the sign spins, and the new beach runs from its own night up to its present moment. The light never jumps.
+**When it changes.** The sign spins when the sun at Mamsha is 6° below the horizon, evening and morning. So the whole evening and dawn at Mamsha are always seen. The change takes 32 seconds: the old beach runs on into full dark, the sign spins, and the new beach runs from its own night up to its present moment. The light never jumps.
 
-**The sign.** Tapping it shows the local times, a live countdown to the next change, the next high or low tide, sunrise and sunset at the beach being shown, and the phase of the moon. It can also show the other beach for a look. "Testing" opens a panel that moves the clock.
+**The sign.** Tapping it shows the local times, a live countdown to the next change, the next high or low tide, sunrise and sunset at the beach being shown, and the phase of the moon. It can also show the other beach for a look.
 
 **One set of plots.** Both beaches show the same plots and the same castles. Only the scenery, light and sand colour change.
 
-**Sun and moon** are calculated for each beach. The sun always rises on the left and sets on the right, over the sea, whichever way the real beach faces.
+**Sun and moon** are calculated for each beach, and stand where they really are. The whole length of the beach takes in half the horizon, 180 degrees, with straight out to sea in the middle. So the sun keeps its place in the sky as you look along the beach, and when it is behind the beach you do not see it, only its light.
+
+- **Mamsha** looks north-northwest (about 335°). For most of the day the sun is behind you. In summer it sets over the sea, to the left. In December it sets in line with the shore, at the far left end.
+- **El Zonte** looks south-southwest (about 205°). The sun is over the sea for much of the day, and sets over the sea, to the right, all year.
+
+The directions are taken from the line of the shore, to within about ten degrees.
 
 ## 3. The plots
 
@@ -63,7 +69,11 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 | **Path** | `path` | 12 | Damp | 30 minutes after it is finished | Free |
 | **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
 
-A plot is called by its name and number, such as "Villa #5". Today every plot is free.
+A plot is called by its name and number, such as "Villa #5". Until payments open, every plot can be built on without paying.
+
+**Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and Polaroid. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
+
+**The pay buttons** are in place on Villas (Bid), Beach plots (Rent), surfing, scuba and the "Rent Me" board. They open a sheet with the amount and "Pay with Lightning", which says that payments are not open yet. Nothing is charged. `js/pay/pay.js` is the one place to connect them.
 
 **Free plots: Path and Surf.** Nobody signs in there, so nobody can prove a castle is theirs.
 
@@ -104,7 +114,7 @@ The sand moves in steps of a tenth of a second. The full rules are in `js/build/
 - **Grip.** Half wet sand (0.5) holds best. Dry sand has no grip and runs into a low heap. Quarter wet stands, but cracks under a heavy load. Soaked sand runs. Coarse grains grip less but carry more.
 - **Packing.** Sand is loose, firm (from a bucket or stencil), hard (patted) or dripped. Harder sand grips and carries more. Dripped spires are delicate: when one breaks, everything above it topples.
 - **Load.** Every grain's weight goes down, and sideways through an overhang to whatever holds it up. So a wide slab puts all its weight on a narrow neck. Each grain can carry only so much. With too much, it cracks, then gives way at an open side and weakens its neighbours. Cracks can be seen before a wall goes.
-- **Overhangs.** How far sand can stick out depends on its grip and how thick it is there: twice as thick reaches about 1.4 times as far, and never more than 8 cells. An arch held at both ends reaches about two and a half times as far.
+- **Overhangs.** How far sand can stick out depends on its grip and how thick it is there: twice as thick reaches about 1.4 times as far, and never more than 8 cells. An arch held at both ends reaches about two and a half times as far. Slender shapes from a stencil, such as the bar of a letter or the top of a gate, always hold when they are half wet.
 - **Breaking.** An overhang that is too long cracks at its root, and about half a second later it goes. Half wet sand snaps into chunks that tumble outwards. The drier it is, the smaller the pieces, down to sand that simply crumbles into a heap.
 - **Needles** one or two grains wide do not stand, unless they were dripped.
 - **Wetness spreads.** Water above half wet trickles down and out, so soaked sand laid on dry sand evens out, and may wash some of the dry sand away. Sand close to the water table draws water up.
@@ -122,7 +132,7 @@ The sand moves in steps of a tenth of a second. The full rules are in `js/build/
 
 The Path and the Villas are never reached by the tide.
 
-**Test high tide**, in Play on the Beach and the Surf, brings the sea in at once. "Stop" brings the castle back exactly as it was.
+**One wave at a time.** Each wave runs up the whole beach and slides back, and touches the castle where it reaches it.
 
 ## 7. Visitors on the Path
 
@@ -131,7 +141,6 @@ The Path and the Villas are never reached by the tide.
 - They walk in from the nearer end of the beach, trample the castle in a little under three seconds, and walk on.
 - The heap stays for a minute after they arrive. Then the plot is clear and free.
 - It all follows from the time alone, so nothing needs to be running for it to happen, and every phone will see the same visit.
-- **Test visitor**, in Play, sends one now. "Stop" brings the castle back.
 
 ## 8. Names, Polaroids and files
 
@@ -142,17 +151,39 @@ Tap the castle's name at the top, or **More** in Build.
 - **Export** writes the castle to a file. **Import** puts a castle from a file on the open plot, in place of what is there; Undo brings that back.
 - **Other tools** may make castle files. The format is published in [CASTLE-FORMAT.md](CASTLE-FORMAT.md), with a schema, an example and a checker. A file that breaks any rule is refused with the reason, and nothing changes. An accepted castle still has to stand up: the sand obeys the same physics.
 
-## 9. The living beach
+## 9. Walking the beach
+
+Tap the bucket and metal detector on the beach. You see the sand from above, with yourself in the middle.
+
+- **Moving.** Hold a finger where you want to go, or tap a spot. Tap something to walk over and pick it up. Arrow keys work too. By night you carry a torch.
+- **On the sand** lie 84 things at a time, most of the shells near the water's edge.
+- **Under the sand** lie 34 more. Take the metal detector: it beeps faster and higher, and its rings grow, the closer it is. Press Dig when it is right on top.
+- **Critters** are seen, not taken. They run off when you come close.
+- **Rubbish** counts as cleaned up.
+- **Every hour** the beach is laid out afresh, the same for everybody at that beach. What you have already picked up does not come back until then.
+- **Finds** shows everything you have found, with how many of each. It is kept on the phone.
+
+| Group | What there is |
+|---|---|
+| Shells | Scallop, cockle, auger, and the rarer cowrie |
+| From the sea | Sand dollar, starfish, driftwood, smooth stone, gull feather, and sea glass: green, blue and, rarest, red |
+| Critters | Hermit crab, ghost crab, and at El Zonte, now and then, a baby sea turtle on its way to the sea |
+| Rubbish | Soda can, plastic bottle, bottle cap, plastic bag, can ring |
+| Buried | Old coin, silver coin, rusty key, and rarely a lost ring or a gold coin |
+
+**Hidden sats** are part of the plan below. Until payments work there are none on the beach. 
+
+## 10. The living beach
 
 - **At sea and in the air:** gulls, clouds, sailboats, windsurfers, surfers and jet skis, and now and then dolphins, turtles, sharks, an advertising plane and, very rarely, a giant squid.
 - **Only at Mamsha:** dhows, flamingos and dugongs. **Only at El Zonte:** pelicans, fishing boats, and humpback whales from November to March.
 - **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton. The volcano smokes, and sometimes erupts; that part is invented.
 - **On the sand:** crabs, a kid with a kite by day, and footprints along the Path.
 - **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers.
-- **The "Rent Me" board, the surfboards and the dive flag** open a card about what is coming.
+- **The bucket and metal detector** start a walk. **The "Rent Me" board, the surfboards and the dive flag** open a card about what is coming.
 - Signs and gear stand in the gaps, so that nothing covers a plot.
 
-## 10. Saving, and never losing a castle
+## 11. Saving, and never losing a castle
 
 Castles are kept only in the browser that built them, for now. Clearing its data, or using a private tab, loses them. Export keeps a copy.
 
@@ -168,7 +199,7 @@ A castle is only lost in the ways the game means it to be: the tide, a visitor o
 
 # Planned
 
-## 11. Planned
+## 12. Planned
 
 None of this is built yet. Details may change.
 
@@ -193,22 +224,33 @@ None of this is built yet. Details may change.
 
 **Scuba.** Priced like surfing. See fish and other sea life, and collect treasure. Stay away from the giant squid. If it attacks, you have a knife.
 
-**Beachcombing.** Walk along looking down, and pick up shells, sand dollars, hermit crabs, sea glass, sticks, rocks and rubbish. A metal detector finds common coins and, rarely, gold. Finds can decorate a castle.
+**Hidden sats.** Real bitcoin to find with the metal detector.
+
+- **2% of all sats the game receives** goes into a pool for this. The pool is what came in, times 2%, less what was found and what is buried now. It can never give more than it has. With no income there is nothing to find.
+- **Spread out.** Once an hour the server may bury some, at random hours, places and amounts. On average about a fourteenth of the pool goes out each day, in roughly six finds a day when there is enough, and fewer, smaller ones when there is not. The rules are in `js/comb/pool.js`.
+- **Only the server knows** where sats are buried, how many, and who dug where. The phone asks it for the detector's signal and to dig. It is never told a place in advance, so looking inside the game does not help.
+- **A person must be there.** After digging up sats, the finder passes a captcha, checked by the server, before anything is paid. The picture check in the game today only shows how it will feel.
+- **Paid by Lightning** to the finder's wallet, once per find. A find that is not claimed within a day goes back into the pool.
+- **Limits** on how often one player, wallet or network can win keep it fair. Walking is always free, and paying for anything never improves the chances.
+- Finds can also decorate a castle.
 
 **The advertising board.** Rented by the month, in sats. The renter's picture is 1200 × 600 and can be changed up to 4 times a month.
 
-## 12. Open questions
+## 13. Open questions
 
 - May one person hold several Path plots at once, or one each?
 - Does paid surfing close after dark, while night diving stays open?
 - Is each advert looked at by a person before it goes up?
 - How are castle names checked once strangers can see them?
 - May anyone export a castle that somebody else built?
+- Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the first real payout.
 
-## 13. Rules for changing the game
+## 14. Rules for changing the game
+
+**Testing.** Add `?test` to the address to see the testing buttons: moving the clock, "Test high tide", "Test visitor", calling animals, and burying pretend sats. Players never see them. A test never costs a castle: "Stop" brings it back.
 
 - Change this page together with the game. Move things from Planned to Live when they are published.
-- Never break a saved castle or a castle file (section 10 and CASTLE-FORMAT.md).
+- Never break a saved castle or a castle file (section 11 and CASTLE-FORMAT.md).
 - Never renumber plots: a castle is saved under its plot's name and number.
 - Keep the wording in the game short and plain.
 - Keep every module under 32 KB, with no build step.

@@ -44,3 +44,6 @@ test('the bar on the sign runs with the sun, then the moon, at both beaches', ()
     ok(rise + 6e4, true, 0); ok((rise + set) / 2, true, .5); ok(set - 6e4, true, 1); ok(set + 6e4, false, 0); ok((set + next) / 2, false, .5); ok(next - 6e4, false, 1);
   }
 });
+test('the sun stands where it really is, seen from each beach', () => { const dir = (loc, day, up) => W.sun(loc, W.nextSun(loc, Date.parse(day), up)), is = (a, b) => assert.ok(Math.abs(a - b) < 2, `${a} ${b}`);
+  is(dir(mamsha, '2026-12-24T00:00+04:00', 1).az, 115); is(dir(mamsha, '2026-12-24T00:00+04:00', -1).az, 245); is(dir(mamsha, '2026-06-21T00:00+04:00', -1).az, 296); is(dir(zonte, '2026-12-24T00:00-06:00', -1).az, 246); is(dir(zonte, '2026-06-21T00:00-06:00', -1).az, 294);
+  assert.ok(Math.abs(dir(mamsha, '2026-12-24T00:00+04:00', 1).rel) > 90); assert.ok(dir(mamsha, '2026-06-21T00:00+04:00', -1).rel < 0); for (let d = 0; d < 365; d += 5) { const r = W.sun(zonte, W.nextSun(zonte, D + d * W.DAY, -1)).rel; assert.ok(r > 0 && r < 91, r); } }); // Mamsha: sunrise is behind you in winter, summer sunsets are over the sea to the left. El Zonte: every sunset is over the sea, to the right
