@@ -28,10 +28,18 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/main.js` | Game loop, touch, camera |
 | `js/handover.js` | The change from one beach to the other, as a short time-lapse through the night |
 | `js/scene/` | Sky, sea, sand, signs and colours. `layout.js` says where everything sits |
-| `js/life/` | `creatures.js` draws the visitors, `director.js` decides when they appear |
+| `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `director.js` decides when they appear |
 | `js/music.js`, `js/sound.js` | The radio: original music played live, no recordings; and when it plays |
 | `js/ui/` | Status, cards and the testing panel |
 | `tests/`, `tools/` | Tests and the local web server |
+
+## Plots
+
+| Name | In the code | Sand | How you get it |
+|---|---|---|---|
+| **Villa** | `powder` | Dry powder, never flooded | Highest bid |
+| **Beach** | `semi` | Semi-wet, until high tide | From 1 sat |
+| **Surf** | `wet` | Wet, by the waves | Free |
 
 ## What is real
 
