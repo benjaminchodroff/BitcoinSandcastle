@@ -26,10 +26,8 @@ export function drawPlots(c, S) {
     const a = clamp((p.y - S.shore) / 14), d = o => { c.beginPath(); c.moveTo(p.x, p.y - p.h / 2 + o); c.lineTo(p.x + p.w / 2, p.y + o); c.lineTo(p.x, p.y + p.h / 2 + o); c.lineTo(p.x - p.w / 2, p.y + o); c.closePath(); };
     c.globalAlpha = a; d(0); c.fillStyle = `rgba(255,255,255,${.1 + .02 * dark})`; c.fill();
     c.lineWidth = 1.6; c.strokeStyle = dark > .5 ? 'rgba(20,16,16,.45)' : 'rgba(120,85,40,.32)'; d(1.2); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.4)'; d(0); c.stroke();
-    if (p.zone === 'powder') { // corner stakes and rope
-      const k = [[0, -.5], [.5, 0], [0, .5], [-.5, 0]].map(([x, y]) => [p.x + x * p.w, p.y + y * p.h]);
-      c.strokeStyle = dark > .5 ? '#e9dcc0' : '#b08a55'; c.lineWidth = 1.3; c.beginPath(); k.forEach(([x, y], i) => { const [u, v] = k[(i + 1) % 4]; c.moveTo(x, y - 9); c.quadraticCurveTo((x + u) / 2, (y + v) / 2 - 4, u, v - 9); }); c.stroke();
-      c.fillStyle = '#8a5b32'; for (const [x, y] of k) c.fillRect(x - 1.5, y - 12, 3, 13);
+    if (p.zone === 'powder') { // one small peg at the front corner marks a plot for sale
+      c.fillStyle = '#8a5b32'; c.fillRect(p.x - 1.5, p.y + p.h / 2 - 9, 3, 11);
     }
     c.globalAlpha = 1;
   }

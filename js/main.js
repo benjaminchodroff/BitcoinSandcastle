@@ -12,7 +12,7 @@ const cv = document.getElementById('beach'), c = cv.getContext('2d', { alpha: fa
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const SPIN_MS = 3200;
 const G = {
-  offset: q.get('t') ? Date.parse(q.get('t')) - Date.now() : 0, fast: false, peek: false, t: 0, cam: 0, vw: 1168, now: 0,
+  offset: q.get('t') ? Date.parse(q.get('t')) - Date.now() : 0, fast: false, peek: false, t: 0, cam: 0, vw: 1168, now: 0, glide: 0,
   life: new Director(), radio: new Radio(), wantMusic: store.get('music') !== 'off', turn: 1, spinFrom: 'mamsha', from: 0, to: 0,
   get isLive() { return !this.offset && !this.fast; },
   setTime(t) { this.offset = t - Date.now(); }, goLive() { this.offset = 0; this.fast = false; this.peek = false; }, setFast(v) { this.fast = v; },
@@ -39,11 +39,11 @@ addEventListener('resize', resize); resize();
 
 // Drag to look along the beach, tap to touch things.
 let drag = null;
-cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cam: G.cam, moved: false }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 8) drag.moved = true; if (drag.moved) { G.cam = drag.cam - dx * cv.height / innerHeight / G.k; clampCam(); } });
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cam: G.cam, moved: false }; drag.lx = e.clientX; drag.lt = e.timeStamp; G.glide = 0; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 8) drag.moved = true; if (drag.moved) { const k = cv.height / innerHeight / G.k, dt = Math.max(1, e.timeStamp - drag.lt); G.glide = .6 * -(e.clientX - drag.lx) * k / dt * 1000 + .4 * G.glide; drag.lx = e.clientX; drag.lt = e.timeStamp; G.cam = drag.cam - dx * k; clampCam(); } });
 cv.addEventListener('pointercancel', () => { drag = null; });
 cv.addEventListener('pointerup', e => {
-  if (!drag) return; const d = drag; drag = null; if (d.moved) return;
+  if (!drag) return; const d = drag; drag = null; if (d.moved) { if (e.timeStamp - d.lt > 80) G.glide = 0; return; }
   const k = cv.height / innerHeight / G.k, id = hit(G.cam + e.clientX * k, e.clientY * k); if (id) G.tap(id); else G.ui.hide();
   if (id !== 'radio') firstSound();
 });
@@ -58,6 +58,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { G.p
 let prev = performance.now();
 function frame(ms) {
   const dt = Math.min(.1, (ms - prev) / 1000); prev = ms; G.now += dt * 1000;
+  if (!drag && Math.abs(G.glide) > 4) { G.cam += G.glide * dt; G.glide *= Math.exp(-3.2 * dt); clampCam(); } // the beach keeps sliding after a flick
   if (G.fast) G.offset += dt * DAY / 90;
   G.t = Date.now() + G.offset; G.live = beachAt(G.t);
   const b = shown(); if (b !== G.beach) { G.spinFrom = G.beach; G.from = G.k01 ?? G.to; G.to = b === 'zonte' ? 1 : 0; G.beach = b; G.turn = 0; G.radio.tune(b); }

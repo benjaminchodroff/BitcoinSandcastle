@@ -1,6 +1,6 @@
 # Bitcoin Sandcastle
 
-A mobile beach game, played sideways. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
+A mobile beach game, best played sideways. Upright phones get a taller beach to swipe along. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
 
 **Stage 1 (now):** the living beach. **Next:** castle building and sand physics; beachcombing, surfing and scuba; multiplayer; Lightning payments. Nothing here takes or sends money yet.
 

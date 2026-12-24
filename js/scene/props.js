@@ -3,12 +3,11 @@ import { clamp } from './palette.js';
 const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 // The fixed things on the beach. `hit` is [left, top, width, height] around x,y.
 export const PROPS = [
-  { id: 'ad1', x: 300, y: 470, hit: [-66, -98, 132, 104], label: 'Advert board, left', draw: adBoard },
-  { id: 'surf', x: 560, y: 468, hit: [-34, -92, 68, 100], label: 'Surfboard', draw: surfboards },
-  { id: 'radio', x: 700, y: 474, hit: [-34, -44, 68, 56], label: 'Radio', draw: radio },
-  { id: 'sign', x: 850, y: 474, hit: [-90, -112, 180, 122], label: 'Beach sign', draw: sign },
-  { id: 'dive', x: 1090, y: 470, hit: [-36, -84, 72, 92], label: 'Dive flag and tank', draw: dive },
-  { id: 'ad2', x: 1370, y: 470, hit: [-66, -98, 132, 104], label: 'Advert board, right', draw: adBoard },
+  { id: 'ad', x: 400, y: 446, hit: [-66, -98, 132, 104], label: 'Advert board', draw: adBoard },
+  { id: 'surf', x: 625, y: 446, hit: [-34, -92, 68, 100], label: 'Surfboard', draw: surfboards },
+  { id: 'sign', x: 850, y: 446, hit: [-90, -112, 180, 122], label: 'Beach sign', draw: sign },
+  { id: 'radio', x: 1040, y: 446, hit: [-34, -44, 68, 56], label: 'Radio', draw: radio },
+  { id: 'dive', x: 1250, y: 446, hit: [-36, -84, 72, 92], label: 'Dive flag and tank', draw: dive },
 ];
 export function shadow(c, S, x, y, w, h) { // falls away from the sun
   const L = S.lamp; if (L.k < .03) return;
@@ -66,12 +65,12 @@ function radio(c, S) {
   if (S.music) for (let i = 0; i < 3; i++) { const q = (S.now * .00035 + i / 3) % 1; c.globalAlpha = Math.sin(q * Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#7a2f26'; c.lineWidth = 2.5; c.font = '700 20px Figtree, sans-serif'; c.textAlign = 'center'; const x = -4 + i * 9 + Math.sin(q * 6 + i) * 8, y = -40 - q * 44; c.strokeText('♪♫♪'[i], x, y); c.fillText('♪♫♪'[i], x, y); c.globalAlpha = 1; }
 }
 
-// Scenery that changes with the beach.
+// Scenery that changes with the beach: just a palm at each end, to keep the sand clear.
 export function drawPlanting(c, S) {
-  for (const b of S.views) { if (b.a < .01) continue; c.save(); c.globalAlpha = b.a;
-    if (b.id === 'mamsha') { for (const [x, y, s] of [[40, 474, 1.05], [168, 462, .85], [1530, 463, .9], [1655, 476, 1.1]]) palm(c, S, x, y, s, '#3f8a4a', false); for (const x of [450, 980, 1240]) lamp(c, S, x, 466); umbrella(c, S, 1190, 474, '#f4f0e6', '#2a9db0'); umbrella(c, S, 420, 476, '#f4f0e6', '#e9a23b'); }
-    else { rocks(c, 1560, 452); rocks(c, 70, 455); for (const [x, y, s] of [[34, 474, 1.15], [150, 460, .9], [1600, 470, 1.15]]) palm(c, S, x, y, s, '#2f8f3c', true); hut(c, S, 1230, 472); lantern(c, 985, 468); lantern(c, 445, 468); }
-    c.restore(); }
+  for (const b of S.views) {
+    if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; const z = b.id === 'zonte', green = z ? '#2f8f3c' : '#3f8a4a';
+    palm(c, S, 52, 440, 1, green, z); palm(c, S, 1652, 440, 1.05, green, z); c.restore();
+  }
 }
 function palm(c, S, x, y, s, green, coco) {
   c.save(); c.translate(x, y); shadow(c, S, 0, 0, 16, 90); c.scale(s, s); const sw = Math.sin(S.now * .0009 + x) * 3;
@@ -81,23 +80,11 @@ function palm(c, S, x, y, s, green, coco) {
   for (let i = 0; i < 9; i++) { const a = -Math.PI * (.02 + i * .12), l = 46 + (i % 3) * 5, ex = Math.cos(a) * l, ey = Math.sin(a) * l * .7 + 22; c.fillStyle = i % 2 ? green : coco ? '#247531' : '#33753e'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(ex * .55, ey - 34, ex, ey); c.quadraticCurveTo(ex * .5, ey - 19, 0, 0); c.fill(); }
   c.fillStyle = coco ? '#6b4526' : '#c9752d'; for (const [a, b] of [[-5, 4], [4, 5], [0, 8]]) { c.beginPath(); c.arc(a, b, coco ? 4.5 : 3, 0, 7); c.fill(); } c.restore();
 }
-const lamp = (c, S, x, y) => { c.save(); c.translate(x, y); shadow(c, S, 0, 0, 6, 80); c.fillStyle = '#4e5963'; c.fillRect(-2, -84, 4, 85); c.fillRect(-2, -86, 18, 3); c.fillStyle = '#fff1c4'; c.fillRect(8, -83, 9, 3); c.restore(); };
-const lantern = (c, x, y) => { c.fillStyle = '#74502d'; c.fillRect(x - 2, y - 50, 4, 52); c.fillRect(x - 2, y - 50, 16, 3); c.fillStyle = '#ffcf70'; c.beginPath(); c.ellipse(x + 13, y - 40, 5, 7, 0, 0, 7); c.fill(); };
-function umbrella(c, S, x, y, a, b) {
-  c.save(); c.translate(x, y); shadow(c, S, 0, 0, 60, 50); c.fillStyle = '#e8e2d4'; c.fillRect(-1.5, -58, 3, 59);
-  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? a : b; c.beginPath(); c.moveTo(0, -66); c.quadraticCurveTo(-40 + i * 13.3, -60, -40 + i * 13.3, -40); c.lineTo(-40 + (i + 1) * 13.3, -40); c.quadraticCurveTo(-40 + (i + 1) * 13.3, -60, 0, -66); c.fill(); }
-  c.fillStyle = b; c.beginPath(); c.moveTo(14, -2); c.lineTo(46, -7); c.lineTo(56, -18); c.lineTo(60, -16); c.lineTo(50, -1); c.lineTo(18, 5); c.fill(); c.restore();
-}
-function hut(c, S, x, y) {
-  c.save(); c.translate(x, y); shadow(c, S, 0, 0, 84, 60); c.fillStyle = '#7c5632'; for (const k of [-38, 34]) c.fillRect(k, -50, 5, 51); c.fillRect(-38, -20, 77, 5); c.fillStyle = '#d8b06a'; c.beginPath(); c.moveTo(-56, -42); c.quadraticCurveTo(-20, -60, 0, -86); c.quadraticCurveTo(20, -60, 56, -42); c.fill();
-  c.strokeStyle = 'rgba(110,75,30,.45)'; c.lineWidth = 1.5; for (let i = -5; i <= 5; i++) { c.beginPath(); c.moveTo(i * 2, -78); c.quadraticCurveTo(i * 5, -58, i * 10, -43); c.stroke(); } c.restore();
-}
-function rocks(c, x, y) { for (const [a, b, w, h] of [[-46, 4, 60, 28], [0, 0, 78, 42], [44, 7, 50, 22]]) { c.fillStyle = '#3c3839'; c.beginPath(); c.moveTo(x + a - w / 2, y + b); c.lineTo(x + a - w * .3, y + b - h * .8); c.lineTo(x + a + w * .1, y + b - h); c.lineTo(x + a + w * .42, y + b - h * .5); c.lineTo(x + a + w / 2, y + b); c.fill(); c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.moveTo(x + a - w * .3, y + b - h * .8); c.lineTo(x + a + w * .1, y + b - h); c.lineTo(x + a, y + b - h * .55); c.fill(); } }
 
 export function drawLights(c, S) { // after dark, over the tint
   if (S.L.night < .05) return; c.save(); c.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, rgb = '255,165,70') => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
-  for (const b of S.views) { const k = b.a * S.L.night; if (k < .02) continue; if (b.id === 'mamsha') for (const x of [450, 980, 1240]) { glow(x + 12, 384, 26, .8 * k); glow(x + 12, 462, 90, .2 * k); } else for (const [x, y] of [[998, 428], [458, 428], [1230, 432]]) { const f = .9 + .1 * Math.sin(S.now * .01 + x); glow(x, y, 20, .9 * k * f); glow(x, y + 30, 100, .2 * k * f); } }
-  glow(850, 405, 120, .13 * S.L.night); if (S.music) glow(715, 450, 34, .5 * S.L.night); glow(300, 412, 85, .12 * S.L.night); glow(1370, 412, 85, .12 * S.L.night);
+  const at = id => PROPS.find(p => p.id === id), night = S.L.night, s = at('sign'), a = at('ad'), r = at('radio');
+  glow(s.x, s.y - 62, 150, .24 * night); glow(a.x, a.y - 58, 105, .2 * night); if (S.music) glow(r.x + 15, r.y - 24, 40, .5 * night);
   c.restore();
 }

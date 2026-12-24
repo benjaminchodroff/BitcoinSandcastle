@@ -17,7 +17,7 @@ export const CAST = {
   shark: { every: 280, max: 1, speed: 20, y: [200, 235], rare: 1 },
   squid: { every: 2400, max: 1, life: 14, y: [196, 206], rare: 1 },
   surfer: { every: 14, max: 4, day: 1 },
-  crab: { every: 30, max: 3, speed: 16, y: [477, 484], start: 2, shore: 1 },
+  crab: { every: 90, max: 1, speed: 16, y: [451, 455], start: 1, shore: 1 },
 };
 const pick = a => a[Math.random() * a.length | 0], span = ([a, b]) => a + Math.random() * (b - a);
 export class Director {

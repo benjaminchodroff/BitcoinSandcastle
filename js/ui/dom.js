@@ -6,7 +6,7 @@ import { card } from './cards.js';
 const $ = id => document.getElementById(id);
 export function setupUI(G) {
   let open = null;
-  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; const b = $('cardAction'); b.hidden = !k.action; if (k.action) { b.textContent = k.action.text; b.onclick = () => { G.togglePeek(); hide(); }; } $('card').hidden = false; $('test').hidden = true; };
+  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; const b = $('cardAction'); b.hidden = !k.action; if (k.action) { b.textContent = k.action.text; b.onclick = () => { G.togglePeek(); hide(); }; } $('card').hidden = false; $('turn').hidden = true; $('test').hidden = true; };
   const hide = () => { open = null; $('card').hidden = true; };
   $('cardClose').onclick = hide;
   for (const p of PROPS) { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => G.tap(p.id); $('things').append(b); } // for keyboards and screen readers
@@ -18,6 +18,10 @@ export function setupUI(G) {
   $('live').onclick = () => G.goLive(); $('fast').onclick = () => G.setFast(!G.fast);
   for (const k of ['sunrise-mamsha', 'sunset-mamsha', 'sunrise-zonte', 'sunset-zonte']) $(k).onclick = () => G.jump(k);
   for (const k in CAST) if (CAST[k].rare) { const b = document.createElement('button'); b.textContent = k === 'squid' ? 'giant squid' : k; b.onclick = () => G.life.call(k, G.S); $('sightings').append(b); }
+  // Upright phones get a hint. It goes after a while, when tapped, or when the phone is turned.
+  const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'), hint = $('turn'); let hintTimer;
+  const showHint = () => { clearTimeout(hintTimer); hint.hidden = !upright.matches; hintTimer = setTimeout(() => { hint.hidden = true; }, 12000); };
+  hint.onclick = () => { hint.hidden = true; }; upright.addEventListener('change', showHint); showHint();
   let last = 0;
   return { show, hide, get open() { return open; }, refresh() {
     if (performance.now() - last < 250) return; last = performance.now();

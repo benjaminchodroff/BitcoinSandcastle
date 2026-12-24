@@ -47,9 +47,9 @@ export function drawFar(c, S) {
     if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; c.translate(x0, 0);
     if (b.id === 'mamsha') {
       c.fillStyle = tint([120, 150, 175], .45);
-      const T = [[40, 34, 22], [66, 58, 14], [84, 44, 20], [112, 76, 13], [129, 52, 22], [158, 88, 15], [178, 66, 18], [202, 40, 30], [240, 56, 14], [262, 30, 34], [1165, 30, 26], [1196, 50, 16], [1218, 70, 15], [1240, 42, 24], [1270, 60, 14], [1290, 34, 30], [1330, 52, 16], [1352, 76, 14], [1372, 40, 26]];
+      const T = [[40, 34, 22], [66, 58, 14], [84, 44, 20], [112, 76, 13], [129, 52, 22], [158, 88, 15], [178, 66, 18], [202, 40, 30], [240, 56, 14], [262, 30, 34]];
       T.forEach(([x, h, w], i) => { c.beginPath(); if (i % 3 === 1) { c.moveTo(x, HZ); c.lineTo(x, HZ - h + 8); c.quadraticCurveTo(x + w * .2, HZ - h - 6, x + w, HZ - h + 14); c.lineTo(x + w, HZ); } else if (i % 3 === 2) c.ellipse(x + w / 2, HZ, w / 2, h, 0, Math.PI, 0); else c.rect(x, HZ - h, w, h); c.fill(); });
-      c.fillRect(20, HZ - 6, 300, 6); c.fillRect(1140, HZ - 5, 400, 5);
+      c.fillRect(20, HZ - 6, 300, 6);
       if (S.L.night > .1) { c.globalAlpha = b.a * S.L.night; c.fillStyle = '#ffd98a'; T.forEach(([x, h, w], i) => { for (let y = 8; y < h - 12; y += 7) for (let q = 3; q < w - 3; q += 5) if ((i * 7 + y * 3 + q * 5) % 11 < 4) c.fillRect(x + q, HZ - y, 1.7, 2); }); }
     } else {
       c.fillStyle = tint([95, 125, 135], .5); c.beginPath(); c.moveTo(440, HZ); c.lineTo(590, HZ - 62); c.lineTo(606, HZ - 58); c.lineTo(622, HZ - 63); c.lineTo(810, HZ); c.fill();
