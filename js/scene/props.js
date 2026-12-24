@@ -29,9 +29,9 @@ function sign(c, S) {
   if (back === 'mamsha') { c.font = '36px "Caveat Brush"'; c.fillText('Mamsha', 0, -73); c.font = '16px "Caveat Brush"'; c.fillText('Abu Dhabi', 0, -50); }
   else { c.font = '29px "Caveat Brush"'; c.fillText('Playa El Zonte', 0, -73); c.font = '16px "Caveat Brush"'; c.fillText('El Salvador', 0, -50); }
   c.restore();
-  // little sun on a rail: how long until the next spin
-  c.strokeStyle = '#5d3b1e'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-40, -28); c.lineTo(40, -28); c.stroke();
-  c.fillStyle = '#ffc83d'; c.beginPath(); c.arc(-40 + 80 * S.spinProgress, -28, 5.5, 0, 7); c.fill(); c.strokeStyle = '#e08a1e'; c.lineWidth = 1.5; c.stroke();
+  // the rail: the sun crosses from sunrise to sunset, then the moon through the night
+  c.strokeStyle = '#5d3b1e'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-40, -26); c.lineTo(40, -26); c.stroke();
+  const x = -40 + 80 * S.bar.f; c.beginPath(); c.arc(x, -26, 7, 0, 7); c.fillStyle = S.bar.day ? '#ffc83d' : '#33405f'; c.fill(); c.strokeStyle = S.bar.day ? '#e08a1e' : '#202a44'; c.lineWidth = 1.5; c.stroke();
 }
 function adBoard(c, S) {
   shadow(c, S, 0, 0, 110, 80); c.fillStyle = '#7b4f2a';
@@ -65,11 +65,11 @@ function radio(c, S) {
   if (S.music) for (let i = 0; i < 3; i++) { const q = (S.now * .00035 + i / 3) % 1; c.globalAlpha = Math.sin(q * Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#7a2f26'; c.lineWidth = 2.5; c.font = '700 20px Figtree, sans-serif'; c.textAlign = 'center'; const x = -4 + i * 9 + Math.sin(q * 6 + i) * 8, y = -40 - q * 44; c.strokeText('♪♫♪'[i], x, y); c.fillText('♪♫♪'[i], x, y); c.globalAlpha = 1; }
 }
 
-// Scenery that changes with the beach: just a palm at each end, to keep the sand clear.
+// Scenery that changes with the beach: just palms at each end, to keep the sand clear.
 export function drawPlanting(c, S) {
   for (const b of S.views) {
     if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; const z = b.id === 'zonte', green = z ? '#2f8f3c' : '#3f8a4a';
-    palm(c, S, 20, LINE, .62, green, z); palm(c, S, 1684, LINE, .62, green, z); c.restore();
+    palm(c, S, 8, LINE - 6, 1.25, green, z); palm(c, S, 46, LINE + 4, 1.7, green, z); palm(c, S, 1792, LINE - 6, 1.35, green, z); palm(c, S, 1752, LINE + 4, 1.6, green, z); c.restore();
   }
 }
 function palm(c, S, x, y, s, green, coco) {
@@ -85,6 +85,10 @@ export function drawLights(c, S) { // after dark, over the tint
   if (S.L.night < .05) return; c.save(); c.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, rgb = '255,165,70') => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
   const at = id => PROPS.find(p => p.id === id), night = S.L.night, s = at('sign'), a = at('ad'), r = at('radio');
+  if (!S.bar.day) { // the moon on the rail glows, so it can be read in the dark
+    const x = s.x + (-40 + 80 * S.bar.f) * s.s, y = s.y - 26 * s.s; glow(x, y, 15, .5 * night, '190,210,255');
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = night; c.fillStyle = '#f4f1e2'; c.beginPath(); c.arc(x, y, 4.6, -1.9, 1.9 + .6); c.arc(x - 2.6, y - .6, 4.2, 1.5, -1.3, true); c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
+  }
   glow(s.x, s.y - 50, 130, .24 * night); glow(a.x, a.y - 46, 95, .2 * night); if (S.music) glow(r.x + 13, r.y - 20, 36, .5 * night);
   c.restore();
 }

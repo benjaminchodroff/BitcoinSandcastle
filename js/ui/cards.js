@@ -16,11 +16,11 @@ export function card(id, G) {
   }
   const soon = '<p class="fine">Coming soon</p>';
   if (id === 'ad') return { title: 'Rent Me', body: `<p>Your ad on both beaches.</p><dl>${row('Rent', 'monthly, in sats')}${row('Image', '1200 × 600')}${row('Changes', '4 a month')}</dl>${soon}` };
-  if (id === 'surf') return { title: 'Surf', body: `<dl>${row('Price', 'from 10 sats')}${row('Time', '10 min')}${row('Surfers', '10 max')}</dl>${soon}` };
+  if (id === 'surf') return { title: 'Surfing', body: `<dl>${row('Price', 'from 10 sats')}${row('Time', '10 min')}${row('Surfers', '10 max')}</dl>${soon}` };
   if (id === 'dive') return { title: 'Scuba', body: `<dl>${row('Price', 'from 10 sats')}${row('Air', '10 min')}</dl><p>Watch out for the squid.</p>${soon}` };
   if (id.startsWith?.('plot:')) {
     const [, zone, n, y] = id.split(':'), at = zone === 'powder' ? null : reaches(t, +y);
-    const [name, text] = { wet: ['Wet sand', 'Free. Gone when the waves come.'], semi: ['Semi-wet sand', 'From 1 sat. Lasts until high tide.'], powder: ['Powder sand', 'Highest bid owns it. Stays dry.'] }[zone];
+    const [name, text] = { wet: ['Surf', 'Free. Gone when the waves come.'], semi: ['Beach', 'From 1 sat. Lasts until high tide.'], powder: ['Villa', 'Highest bid owns it. Stays dry.'] }[zone];
     return { title: `${name} #${n}`, body: `<p>${text}</p>${zone === 'powder' ? '' : `<dl>${row('Water in', at ? span(at - t) : '2 days+')}</dl>`}<p class="fine">Coming soon</p>` };
   }
 }

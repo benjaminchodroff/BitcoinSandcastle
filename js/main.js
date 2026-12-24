@@ -1,4 +1,4 @@
-import { beachAt, nextSpin, nextSun, sun, BEACHES, DAY, HOUR, SPIN_ALT } from './world.js';
+import { beachAt, nextSpin, nextSun, sun, BEACHES, DAY, HOUR } from './world.js';
 import { W, H, PLOTS, inDiamond } from './scene/layout.js';
 import { makeState, drawScene } from './scene/scene.js';
 import { plotFree } from './scene/sand.js';
@@ -60,12 +60,11 @@ function frame(ms) {
   if (G.cut) { if (to !== T.id || T.busy) T.snap(to); G.cut = false; }           // testing: moved the clock
   else if (!T.busy && to !== T.id) { T.start(to, G.t, G.fast ? QUICK : G.peeked ? PEEK : REAL); G.peeked = false; }
   const times = T.update(dt, G.t); G.radio.tune(T.id);
-  if (!G.spinAt || G.t > G.spinAt || G.t < G.spinPrev || !G.isLive) { G.spinAt = nextSpin(G.t); G.spinPrev = lastSpin(G.t); }
-  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, spinProgress: (G.t - G.spinPrev) / (G.spinAt - G.spinPrev) });
+  if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
+  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id });
   G.life.update(G.S, dt); c.setTransform(G.k, 0, 0, G.k, 0, 0); drawScene(c, G.S, G.life); G.ui.refresh();
   requestAnimationFrame(frame);
 }
-const lastSpin = t => nextSun(BEACHES.mamsha, t - DAY, beachAt(t) === 'mamsha' ? 1 : -1, SPIN_ALT);
 window.game = G; // handy in the browser console, and used by the browser tests
 G.hit = hit; G.sun = sun;
 Promise.race([document.fonts.load('30px "Caveat Brush"'), new Promise(r => setTimeout(r, 1500))]).finally(() => { requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; });

@@ -43,7 +43,7 @@ function drawMoon(c, S, b) {
 // Far shore of each beach, tinted by the light of the hour.
 export function drawFar(c, S) {
   const tint = (col, haze = .3) => css(mix(col.map((v, i) => v * S.L.amb[i] / 255), S.L.low, haze));
-  const x0 = -S.cam * .55;
+  const x0 = 28 - S.cam * .55;
   for (const b of S.views) {
     if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; c.translate(x0, 0);
     if (b.id === 'mamsha') {
@@ -54,9 +54,9 @@ export function drawFar(c, S) {
       if (S.L.night > .1) { c.globalAlpha = b.a * S.L.night; c.fillStyle = '#ffd98a'; T.forEach(([x, h, w], i) => { for (let y = 8; y < h - 12; y += 7) for (let q = 3; q < w - 3; q += 5) if ((i * 7 + y * 3 + q * 5) % 11 < 4) c.fillRect(x + q, HZ - y, 1.7, 2); }); }
     } else {
 drawVolcano(c, S, tint);
-      c.fillStyle = tint([62, 120, 72], .18); c.beginPath(); c.moveTo(1140, HZ); c.bezierCurveTo(1180, HZ - 40, 1210, HZ - 36, 1240, HZ - 74); c.bezierCurveTo(1290, HZ - 104, 1360, HZ - 80, 1500, HZ - 96); c.lineTo(1500, HZ); c.fill();
-      c.beginPath(); c.moveTo(-60, HZ - 50); c.bezierCurveTo(60, HZ - 74, 120, HZ - 30, 230, HZ); c.lineTo(-60, HZ); c.fill();
-      c.fillStyle = tint([92, 78, 70], .12); c.beginPath(); c.moveTo(1143, HZ); c.lineTo(1180, HZ - 17); c.lineTo(1250, HZ - 15); c.lineTo(1300, HZ - 24); c.lineTo(1500, HZ - 20); c.lineTo(1500, HZ); c.fill();
+      c.fillStyle = tint([62, 120, 72], .18); c.beginPath(); c.moveTo(1140, HZ); c.bezierCurveTo(1180, HZ - 40, 1210, HZ - 36, 1240, HZ - 74); c.bezierCurveTo(1290, HZ - 104, 1360, HZ - 80, 1700, HZ - 96); c.lineTo(1700, HZ); c.fill();
+      c.beginPath(); c.moveTo(-90, HZ - 50); c.bezierCurveTo(60, HZ - 74, 120, HZ - 30, 230, HZ); c.lineTo(-90, HZ); c.fill();
+      c.fillStyle = tint([92, 78, 70], .12); c.beginPath(); c.moveTo(1143, HZ); c.lineTo(1180, HZ - 17); c.lineTo(1250, HZ - 15); c.lineTo(1300, HZ - 24); c.lineTo(1700, HZ - 20); c.lineTo(1700, HZ); c.fill();
       if (S.L.night > .1) { c.globalAlpha = b.a * S.L.night; c.fillStyle = '#ffc56e'; for (let i = 0; i < 12; i++) c.fillRect(1235 + i * 19, HZ - 34 - (i * 13 % 22), 2, 2); }
     }
     c.restore();
