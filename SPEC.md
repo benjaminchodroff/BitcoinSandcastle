@@ -33,7 +33,7 @@ A beach on your phone, where you build sandcastles out of grains of sand that be
 
 It runs in the browser with nothing to install, and can be added to the Home Screen. It is best with the phone sideways. An upright phone shows a taller beach to swipe along, and a hint to turn the phone that goes away after 20 seconds.
 
-Nothing takes or sends money yet, and nothing is shared between players yet.
+Everybody shares the free plots: what is built on the Path and the Surf is seen by all. Nothing takes or sends money yet.
 
 ## 2. The two beaches
 
@@ -69,7 +69,7 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 | **Path** | `path` | 12 | Damp | 30 minutes after it is finished | Free |
 | **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
 
-A plot is called by its name and number, such as "Villa #5". Until payments open, every plot can be built on without paying.
+A plot is called by its name and number, such as "Villa #5". Until payments open, every plot can be built on without paying, but castles on Villas and Beach plots are seen only on the phone that made them.
 
 **Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and Polaroid. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
@@ -80,6 +80,10 @@ A plot is called by its name and number, such as "Villa #5". Until payments open
 - When there is sand on the plot, "Done" reads "Finish". It asks "Sure?" and needs a second tap within 4 seconds.
 - A finished castle cannot be changed, renamed or replaced by anyone, including its builder. Anyone may look at it.
 - Until it is finished, the builder can close the game and carry on later on the same phone.
+- Whoever puts down the first sand has the plot. Others can watch the castle grow, a few seconds behind, but not touch it.
+- While it is quiet, one person may hold several plots. Once half the plots of a kind are taken, it is one each. A whole network, such as a home, may then have up to 5.
+
+**Playing together.** One server keeps the castles on the free plots for everyone (`server/`). Tapping the beach sign shows how many people are here. There are no accounts: the phone holds a random key that proves an unfinished castle is its own. If the server cannot be reached, building goes on, and what was built goes up when it is back.
 
 ## 4. Building
 
@@ -185,13 +189,15 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 
 ## 11. Saving, and never losing a castle
 
-Castles are kept only in the browser that built them, for now. Clearing its data, or using a private tab, loses them. Export keeps a copy.
+Your own castles are kept in the browser that built them, and those on the free plots on the server too. Clearing the browser's data, or using a private tab, loses Villa and Beach castles. Export keeps a copy.
 
 **Nobody may lose a castle to a new version of the game.** So:
 
 - Every new version opens the castles and castle files of every version before it. Samples of each are kept in `tests/saves` and `tests/castles`, and publishing stops if one no longer opens whole.
 - When an old castle is upgraded, its original is kept beside it.
 - A castle that this version cannot read is left alone, never overwritten.
+- If somebody else had the plot first, or the castle was taken down, yours is kept on the phone. **My kept castle**, under More, puts it on another plot.
+- The server also keeps the last 1,000 castles that are over.
 
 A castle is only lost in the ways the game means it to be: the tide, a visitor on the Path, Clear or Import by its builder, and later, losing a Villa to a higher bid.
 
@@ -202,8 +208,6 @@ A castle is only lost in the ways the game means it to be: the tide, a visitor o
 ## 12. Planned
 
 None of this is built yet. Details may change.
-
-**Playing together.** One beach for everyone, kept by a Cloudflare Worker. The rules above for free plots then hold for all players.
 
 **Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Payments go to the owner's BTCPay Server. If it is down:
 
@@ -238,11 +242,10 @@ None of this is built yet. Details may change.
 
 ## 13. Open questions
 
-- May one person hold several Path plots at once, or one each?
 - Does paid surfing close after dark, while night diving stays open?
 - Is each advert looked at by a person before it goes up?
-- How are castle names checked once strangers can see them?
-- May anyone export a castle that somebody else built?
+- How are castle names checked, now that strangers can see them? Today they are letters and digits only, and the owner of the beach can take a castle down by hand (`server/README.md`).
+- May anyone export a castle that somebody else built? Today they cannot; they can take a Polaroid.
 - Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the first real payout.
 
 ## 14. Rules for changing the game
