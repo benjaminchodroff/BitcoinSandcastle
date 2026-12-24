@@ -25,7 +25,7 @@ export function edge(S, x) { // where the water meets the sand, with the swash r
 }
 function drawWave(c, S, w) {
   const vis = smooth(w.p * 6) * smooth((1 - w.p) * 9), h = 3 + 22 * smooth(w.p / .7) * (1 - smooth((w.p - .72) / .25)), brk = smooth((w.p - .5) / .16);
-  const x0 = Math.max(0, S.cam - 30), x1 = Math.min(W, S.cam + S.vw + 30), line = (dy, rev) => { if (rev) for (let x = x1; x >= x0; x -= 7) c.lineTo(x, crest(w, x) + dy(x)); else for (let x = x0; x <= x1; x += 7) c.lineTo(x, crest(w, x) + dy(x)); };
+  const x0 = Math.floor((S.cam - 40) / 20) * 20, x1 = x0 + Math.ceil((S.vw + 100) / 140) * 140, line = (dy, rev) => { if (rev) for (let x = x1; x >= x0; x -= 7) c.lineTo(x, crest(w, x) + dy(x)); else for (let x = x0; x <= x1; x += 7) c.lineTo(x, crest(w, x) + dy(x)); };
   c.save(); c.beginPath(); c.moveTo(x0, HZ); c.lineTo(x1, HZ); for (let x = x1; x >= x0; x -= 20) c.lineTo(x, edge(S, x)); c.clip();
   const B = S.base; c.globalAlpha = vis;
   c.fillStyle = css(mix(B.sea, B.deep, .45), .55); c.beginPath(); line(() => 0); line(() => h, true); c.fill();          // the dark face
@@ -41,7 +41,7 @@ function drawWave(c, S, w) {
   c.restore();
 }
 export function drawEdgeFoam(c, S) {
-  for (const [dy, a, lw] of [[0, .85, 2.6], [-6, .35, 1.4]]) { c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = lw; c.beginPath(); for (let x = 0; x <= W; x += 12) c.lineTo(x, edge(S, x) + dy + Math.sin(x * .13 + S.now * .001) * 1.3); c.stroke(); }
+  for (const [dy, a, lw] of [[0, .85, 2.6], [-6, .35, 1.4]]) { c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = lw; c.beginPath(); for (let x = -12; x <= W + 12; x += 12) c.lineTo(x, edge(S, x) + dy + Math.sin(x * .13 + S.now * .001) * 1.3); c.stroke(); }
 }
 // The path of sun or moon light on the water, drawn in screen space after the light tint.
 export function drawGlitter(c, S) {

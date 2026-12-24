@@ -1,5 +1,6 @@
 import { W, HZ } from './layout.js';
 import { css, mix, clamp } from './palette.js';
+import { drawVolcano } from './volcano.js';
 const stars = Array.from({ length: 130 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: ((i * 0.7548777) % 1) * .9, r: .5 + (i * .37 % 1) * .9, s: i * 1.7 }));
 
 export function drawSky(c, S) {
@@ -52,7 +53,7 @@ export function drawFar(c, S) {
       c.fillRect(20, HZ - 6, 300, 6);
       if (S.L.night > .1) { c.globalAlpha = b.a * S.L.night; c.fillStyle = '#ffd98a'; T.forEach(([x, h, w], i) => { for (let y = 8; y < h - 12; y += 7) for (let q = 3; q < w - 3; q += 5) if ((i * 7 + y * 3 + q * 5) % 11 < 4) c.fillRect(x + q, HZ - y, 1.7, 2); }); }
     } else {
-      c.fillStyle = tint([95, 125, 135], .5); c.beginPath(); c.moveTo(440, HZ); c.lineTo(590, HZ - 62); c.lineTo(606, HZ - 58); c.lineTo(622, HZ - 63); c.lineTo(810, HZ); c.fill();
+drawVolcano(c, S, tint);
       c.fillStyle = tint([62, 120, 72], .18); c.beginPath(); c.moveTo(1140, HZ); c.bezierCurveTo(1180, HZ - 40, 1210, HZ - 36, 1240, HZ - 74); c.bezierCurveTo(1290, HZ - 104, 1360, HZ - 80, 1500, HZ - 96); c.lineTo(1500, HZ); c.fill();
       c.beginPath(); c.moveTo(-60, HZ - 50); c.bezierCurveTo(60, HZ - 74, 120, HZ - 30, 230, HZ); c.lineTo(-60, HZ); c.fill();
       c.fillStyle = tint([92, 78, 70], .12); c.beginPath(); c.moveTo(1143, HZ); c.lineTo(1180, HZ - 17); c.lineTo(1250, HZ - 15); c.lineTo(1300, HZ - 24); c.lineTo(1500, HZ - 20); c.lineTo(1500, HZ); c.fill();

@@ -1,14 +1,14 @@
-import { W, H } from './layout.js';
+import { LINE, PLACES } from './layout.js';
 import { clamp } from './palette.js';
 const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
-// The fixed things on the beach. `hit` is [left, top, width, height] around x,y.
+// The fixed things on the beach. s: size. hit: [left, top, width, height] of the touch area around x,y.
 export const PROPS = [
-  { id: 'ad', x: 400, y: 446, hit: [-66, -98, 132, 104], label: 'Advert board', draw: adBoard },
-  { id: 'surf', x: 625, y: 446, hit: [-34, -92, 68, 100], label: 'Surfboard', draw: surfboards },
-  { id: 'sign', x: 850, y: 446, hit: [-90, -112, 180, 122], label: 'Beach sign', draw: sign },
-  { id: 'radio', x: 1040, y: 446, hit: [-34, -44, 68, 56], label: 'Radio', draw: radio },
-  { id: 'dive', x: 1250, y: 446, hit: [-36, -84, 72, 92], label: 'Dive flag and tank', draw: dive },
-];
+  { id: 'ad', s: .8, hit: [-52, -80, 104, 86], label: 'Advert board', draw: adBoard },
+  { id: 'sign', s: .8, hit: [-71, -84, 142, 90], label: 'Beach sign', draw: sign },
+  { id: 'radio', s: .85, hit: [-32, -48, 64, 56], label: 'Radio', draw: radio },
+  { id: 'dive', s: .76, hit: [-26, -66, 53, 74], label: 'Dive flag and tank', draw: dive },
+  { id: 'surf', s: .76, hit: [-26, -70, 57, 78], label: 'Surfboard', draw: surfboards },
+].map(p => ({ ...p, x: PLACES[p.id], y: LINE }));
 export function shadow(c, S, x, y, w, h) { // falls away from the sun
   const L = S.lamp; if (L.k < .03) return;
   const dx = clamp(L.dx * h, -90, 90); c.fillStyle = `rgba(30,20,40,${.24 * L.k})`;
@@ -26,8 +26,8 @@ function sign(c, S) {
   c.save(); c.scale(Math.max(.04, Math.abs(k)), 1);
   wood(c, -86, -98, 172, 58, k >= 0 ? '#b8824a' : '#ad7842');
   c.fillStyle = '#fff6df'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  if (back === 'mamsha') { c.font = '36px "Caveat Brush"'; c.fillText('Mamsha', 0, -73); c.font = '13px "Caveat Brush"'; c.fillText('Abu Dhabi', 0, -50); }
-  else { c.font = '29px "Caveat Brush"'; c.fillText('Playa El Zonte', 0, -73); c.font = '13px "Caveat Brush"'; c.fillText('El Salvador', 0, -50); }
+  if (back === 'mamsha') { c.font = '36px "Caveat Brush"'; c.fillText('Mamsha', 0, -73); c.font = '16px "Caveat Brush"'; c.fillText('Abu Dhabi', 0, -50); }
+  else { c.font = '29px "Caveat Brush"'; c.fillText('Playa El Zonte', 0, -73); c.font = '16px "Caveat Brush"'; c.fillText('El Salvador', 0, -50); }
   c.restore();
   // little sun on a rail: how long until the next spin
   c.strokeStyle = '#5d3b1e'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-40, -28); c.lineTo(40, -28); c.stroke();
@@ -69,7 +69,7 @@ function radio(c, S) {
 export function drawPlanting(c, S) {
   for (const b of S.views) {
     if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; const z = b.id === 'zonte', green = z ? '#2f8f3c' : '#3f8a4a';
-    palm(c, S, 52, 440, 1, green, z); palm(c, S, 1652, 440, 1.05, green, z); c.restore();
+    palm(c, S, 20, LINE, .62, green, z); palm(c, S, 1684, LINE, .62, green, z); c.restore();
   }
 }
 function palm(c, S, x, y, s, green, coco) {
@@ -85,6 +85,6 @@ export function drawLights(c, S) { // after dark, over the tint
   if (S.L.night < .05) return; c.save(); c.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, rgb = '255,165,70') => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
   const at = id => PROPS.find(p => p.id === id), night = S.L.night, s = at('sign'), a = at('ad'), r = at('radio');
-  glow(s.x, s.y - 62, 150, .24 * night); glow(a.x, a.y - 58, 105, .2 * night); if (S.music) glow(r.x + 15, r.y - 24, 40, .5 * night);
+  glow(s.x, s.y - 50, 130, .24 * night); glow(a.x, a.y - 46, 95, .2 * night); if (S.music) glow(r.x + 13, r.y - 20, 36, .5 * night);
   c.restore();
 }

@@ -1,5 +1,5 @@
 // Everything that is not on the canvas: status line, cards, testing panel.
-import { BEACHES, timeIn, nextTurn, DAY, HOUR } from '../world.js';
+import { BEACHES, timeIn, nextTurn, nextSpin, DAY, HOUR } from '../world.js';
 import { CAST } from '../life/director.js';
 import { PROPS } from '../scene/props.js';
 import { card } from './cards.js';
@@ -18,6 +18,8 @@ export function setupUI(G) {
   $('live').onclick = () => G.goLive(); $('fast').onclick = () => G.setFast(!G.fast);
   for (const k of ['sunrise-mamsha', 'sunset-mamsha', 'sunrise-zonte', 'sunset-zonte']) $(k).onclick = () => G.jump(k);
   for (const k in CAST) if (CAST[k].rare) { const b = document.createElement('button'); b.textContent = k === 'squid' ? 'giant squid' : k; b.onclick = () => G.life.call(k, G.S); $('sightings').append(b); }
+  { const b = document.createElement('button'); b.textContent = 'volcano'; b.onclick = () => G.erupt(); $('sightings').append(b); }
+  $('handover').onclick = () => { const s = nextSpin(G.t); G.setTime(s - 5000); G.peek = false; G.fast = false; };
   // Upright phones get a hint. It goes after a while, when tapped, or when the phone is turned.
   const upright = matchMedia('(orientation: portrait) and (max-width: 700px)'), hint = $('turn'); let hintTimer;
   const showHint = () => { clearTimeout(hintTimer); hint.hidden = !upright.matches; hintTimer = setTimeout(() => { hint.hidden = true; }, 12000); };
@@ -26,8 +28,8 @@ export function setupUI(G) {
   return { show, hide, get open() { return open; }, refresh() {
     if (performance.now() - last < 250) return; last = performance.now();
     const b = BEACHES[G.beach], n = nextTurn(G.t);
-    $('where').textContent = `${b.name} ${timeIn(b, G.t)}`; $('water').textContent = `${n.high ? 'Tide rising, high' : 'Tide falling, low'} at ${timeIn(b, n.t)}`;
+    $('where').textContent = `${b.name} ${timeIn(b, G.t)}`; $('water').textContent = `${n.high ? 'High' : 'Low'} tide ${timeIn(b, n.t)}`;
     $('mode').textContent = G.isLive ? '' : G.fast ? 'Fast' : 'Test time'; $('mode').hidden = G.isLive;
-    if (!$('test').hidden) { $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `${timeIn(BEACHES.mamsha, G.t)} in the UAE, ${timeIn(BEACHES.zonte, G.t)} in El Salvador`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day in 90 seconds'; }
+    if (!$('test').hidden) { $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `UAE: ${timeIn(BEACHES.mamsha, G.t)}   El Salvador: ${timeIn(BEACHES.zonte, G.t)}`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day'; }
   } };
 }

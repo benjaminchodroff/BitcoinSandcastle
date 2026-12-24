@@ -1,7 +1,7 @@
 // Sun, moon, tide and the "which beach is it?" schedule. Pure functions of time (ms since epoch).
 export const BEACHES = {
-  mamsha: { id: 'mamsha', name: 'Mamsha', country: 'Abu Dhabi, UAE', lat: 24.54, lon: 54.40, tz: 'Asia/Dubai' },
-  zonte: { id: 'zonte', name: 'Playa El Zonte', country: 'El Salvador', lat: 13.49, lon: -89.44, tz: 'America/El_Salvador' },
+  mamsha: { id: 'mamsha', name: 'Mamsha', place: 'UAE', lat: 24.54, lon: 54.40, tz: 'Asia/Dubai' },
+  zonte: { id: 'zonte', name: 'Playa El Zonte', place: 'El Salvador', lat: 13.49, lon: -89.44, tz: 'America/El_Salvador' },
 };
 export const HOUR = 36e5, DAY = 864e5;
 const R = Math.PI / 180, J2000 = Date.UTC(2000, 0, 1, 12);
