@@ -1,0 +1,214 @@
+# Bitcoin Sandcastle: what it is and how it works
+
+This describes the whole game in plain words: first what is live today, then what is planned. If the code and this page disagree, one of them has a bug. `tests/spec.test.mjs` checks the numbers that matter most.
+
+- Play: https://benjaminchodroff.github.io/BitcoinSandcastle/
+- Castle files for other tools: [CASTLE-FORMAT.md](CASTLE-FORMAT.md)
+- Running and changing the code: [README.md](README.md)
+
+## Contents
+
+1. [The idea](#1-the-idea)
+2. [The two beaches](#2-the-two-beaches)
+3. [The plots](#3-the-plots)
+4. [Building](#4-building)
+5. [How sand behaves](#5-how-sand-behaves)
+6. [Water and the tide](#6-water-and-the-tide)
+7. [Visitors on the Path](#7-visitors-on-the-path)
+8. [Names, Polaroids and files](#8-names-polaroids-and-files)
+9. [The living beach](#9-the-living-beach)
+10. [Saving, and never losing a castle](#10-saving-and-never-losing-a-castle)
+11. [Planned](#11-planned)
+12. [Open questions](#12-open-questions)
+13. [Rules for changing the game](#13-rules-for-changing-the-game)
+
+---
+
+# Live today
+
+## 1. The idea
+
+A beach on your phone, where you build sandcastles out of grains of sand that behave like sand. The sun, the moon and the tide are the real ones. Where you build decides how long a castle lasts.
+
+It runs in the browser with nothing to install, and can be added to the Home Screen. It is best with the phone sideways. An upright phone shows a taller beach to swipe along, and a hint to turn the phone that goes away after 20 seconds.
+
+Nothing takes or sends money yet, and nothing is shared between players yet.
+
+## 2. The two beaches
+
+| | Mamsha | Playa El Zonte |
+|---|---|---|
+| Where | Abu Dhabi, UAE | El Salvador (Bitcoin Beach) |
+| Shown | By day in the UAE | After dark in the UAE |
+| Sand | Pale | Black, volcanic |
+| Behind it | City skyline, far left | A volcano, drawn after Izalco |
+| Radio | Oud and hand drum | Marimba, bass and guiro |
+
+**When it changes.** The sign spins when the sun at Mamsha is 6° below the horizon, evening and morning. So Mamsha's whole sunset and sunrise are always seen. The change takes 32 seconds: the old beach runs on into full dark, the sign spins, and the new beach runs from its own night up to its present moment. The light never jumps.
+
+**The sign.** Tapping it shows the local times, a live countdown to the next change, the next high or low tide, sunrise and sunset at the beach being shown, and the phase of the moon. It can also show the other beach for a look. "Testing" opens a panel that moves the clock.
+
+**One set of plots.** Both beaches show the same plots and the same castles. Only the scenery, light and sand colour change.
+
+**Sun and moon** are calculated for each beach. The sun always rises on the left and sets on the right, over the sea, whichever way the real beach faces.
+
+## 3. The plots
+
+The beach is 1,800 units wide; a phone shows part of it. From the sea to the front:
+
+| Name | In the code | How many | Sand | Lasts | Price (planned) |
+|---|---|---|---|---|---|
+| **Surf** | `wet` | 15 | Wet | Until the waves take it | Free |
+| **Beach** | `semi` | 14 | Half wet | Until high tide | From 1 sat |
+| **Path** | `path` | 12 | Damp | 30 minutes after it is finished | Free |
+| **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
+
+A plot is called by its name and number, such as "Villa #5". Today every plot is free.
+
+**Free plots: Path and Surf.** Nobody signs in there, so nobody can prove a castle is theirs.
+
+- When there is sand on the plot, "Done" reads "Finish". It asks "Sure?" and needs a second tap within 4 seconds.
+- A finished castle cannot be changed, renamed or replaced by anyone, including its builder. Anyone may look at it.
+- Until it is finished, the builder can close the game and carry on later on the same phone.
+
+## 4. Building
+
+Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change.
+
+**The grid.** A plot is 48 by 48 cells and 56 cells high, on 8 layers of beach you can dig into. Each cell holds one grain or nothing. A painted layer is two cells thick, so there are 28 layers, numbered from 1 at the bottom. The chosen layer is also the height sand is dropped from.
+
+**The sand.** Colour: yellow, white, red or black. Grain: fine or coarse. Wetness: dry, quarter, half, three-quarters or soaked.
+
+| Tool | What it does |
+|---|---|
+| Sand | Paints one layer. Over sand that is already there, it changes it to the sand in hand |
+| Bucket | Turns out a Castle, Round or Square bucket |
+| Stencil | Wall, Gate, Stairs, Block, Cone, the letters A to Z and the digits 0 to 9. Turns in eighths, lies flat or stands |
+| Drip | Pours wet sand on one spot for as long as you hold, and grows a spire |
+| Shovel | Digs from the top down, to just below the water |
+| Knife | Scoops from the side, for doors, windows and tunnels |
+| Pat | Flattens and packs. Breaks a thin roof |
+| Water | Pours for as long as you hold. Runs downhill, makes puddles, sinks in |
+| Look | Tells you about one grain: colour, wetness, grain, packing, layer, load, and whether it is cracking |
+
+Bucket, Stencil, Sand and the others that have a size come in S, M and L. Holding a bucket or stencil in place shows where it will land; it is set down when you let go.
+
+**Moving around.** Buttons or a two-finger twist turn the castle in quarters, and the sides are marked Front, Right, Back and Left. Two fingers or − and + zoom. Fit shows the whole castle. Undo goes back up to 15 steps.
+
+**How it looks.** From a distance the sand is one smooth, sunlit surface with shadows. Zoom in and the single grains appear.
+
+## 5. How sand behaves
+
+The sand moves in steps of a tenth of a second. The full rules are in `js/build/sand.js` and `js/build/loads.js`; this is what they add up to.
+
+- **Grip.** Half wet sand (0.5) holds best. Dry sand has no grip and runs into a low heap. Quarter wet stands, but cracks under a heavy load. Soaked sand runs. Coarse grains grip less but carry more.
+- **Packing.** Sand is loose, firm (from a bucket or stencil), hard (patted) or dripped. Harder sand grips and carries more. Dripped spires are delicate: when one breaks, everything above it topples.
+- **Load.** Every grain's weight goes down, and sideways through an overhang to whatever holds it up. So a wide slab puts all its weight on a narrow neck. Each grain can carry only so much. With too much, it cracks, then gives way at an open side and weakens its neighbours. Cracks can be seen before a wall goes.
+- **Overhangs.** How far sand can stick out depends on its grip and how thick it is there: twice as thick reaches about 1.4 times as far, and never more than 8 cells. An arch held at both ends reaches about two and a half times as far.
+- **Breaking.** An overhang that is too long cracks at its root, and about half a second later it goes. Half wet sand snaps into chunks that tumble outwards. The drier it is, the smaller the pieces, down to sand that simply crumbles into a heap.
+- **Needles** one or two grains wide do not stand, unless they were dripped.
+- **Wetness spreads.** Water above half wet trickles down and out, so soaked sand laid on dry sand evens out, and may wash some of the dry sand away. Sand close to the water table draws water up.
+- **Digging** reaches water sooner near the sea: the water table is higher on the Surf than on the Villas.
+
+## 6. Water and the tide
+
+**The tide is real.** It is calculated from harmonic constants fitted to published tables for Abu Dhabi and La Libertad, and scaled so that each beach uses its own full range. For an hour either side of a change of beach, the two tides ease into each other. It is for play only, never for navigation or swimming.
+
+**One waterline.** The water's edge crosses a castle at the same place on the beach, in Build and in Play.
+
+**What water does.** Water at the foot of a castle takes away its hold. The side facing the sea goes first: it cracks, a piece breaks loose, and it runs down into a wet slope. Towers sink into a mound, and waves carry the mound away. With the tide halfway across the plot, a medium bucket loses about half its height in a little over a minute.
+
+**While nobody is watching**, a castle is not worn down bit by bit. When the tide has gone past a plot since the castle was last open, the castle is gone.
+
+The Path and the Villas are never reached by the tide.
+
+**Test high tide**, in Play on the Beach and the Surf, brings the sea in at once. "Stop" brings the castle back exactly as it was.
+
+## 7. Visitors on the Path
+
+- Half an hour after a Path castle is finished, someone comes along. If it was never finished, the half hour runs from the last change.
+- **By day** it is a kid with a bucket. **By night**, a cat or a dog. Day and night are those of the beach being shown.
+- They walk in from the nearer end of the beach, trample the castle in a little under three seconds, and walk on.
+- The heap stays for a minute after they arrive. Then the plot is clear and free.
+- It all follows from the time alone, so nothing needs to be running for it to happen, and every phone will see the same visit.
+- **Test visitor**, in Play, sends one now. "Stop" brings the castle back.
+
+## 8. Names, Polaroids and files
+
+Tap the castle's name at the top, or **More** in Build.
+
+- **Name.** Letters and digits of any language, with spaces, up to 24 characters. Anything else is left out. It is shown when someone taps the plot. A finished castle's name cannot be changed.
+- **Polaroid.** A picture of the castle as it stands, at this moment's light and tide, in a white frame with its name, the beach and the date. A PNG, 1160 × 1400, to download, or to share where the phone allows it. Polaroids are made on the phone and not sent anywhere.
+- **Export** writes the castle to a file. **Import** puts a castle from a file on the open plot, in place of what is there; Undo brings that back.
+- **Other tools** may make castle files. The format is published in [CASTLE-FORMAT.md](CASTLE-FORMAT.md), with a schema, an example and a checker. A file that breaks any rule is refused with the reason, and nothing changes. An accepted castle still has to stand up: the sand obeys the same physics.
+
+## 9. The living beach
+
+- **At sea and in the air:** gulls, clouds, sailboats, windsurfers, surfers and jet skis, and now and then dolphins, turtles, sharks, an advertising plane and, very rarely, a giant squid.
+- **Only at Mamsha:** dhows, flamingos and dugongs. **Only at El Zonte:** pelicans, fishing boats, and humpback whales from November to March.
+- **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton. The volcano smokes, and sometimes erupts; that part is invented.
+- **On the sand:** crabs, a kid with a kite by day, and footprints along the Path.
+- **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers.
+- **The "Rent Me" board, the surfboards and the dive flag** open a card about what is coming.
+- Signs and gear stand in the gaps, so that nothing covers a plot.
+
+## 10. Saving, and never losing a castle
+
+Castles are kept only in the browser that built them, for now. Clearing its data, or using a private tab, loses them. Export keeps a copy.
+
+**Nobody may lose a castle to a new version of the game.** So:
+
+- Every new version opens the castles and castle files of every version before it. Samples of each are kept in `tests/saves` and `tests/castles`, and publishing stops if one no longer opens whole.
+- When an old castle is upgraded, its original is kept beside it.
+- A castle that this version cannot read is left alone, never overwritten.
+
+A castle is only lost in the ways the game means it to be: the tide, a visitor on the Path, Clear or Import by its builder, and later, losing a Villa to a higher bid.
+
+---
+
+# Planned
+
+## 11. Planned
+
+None of this is built yet. Details may change.
+
+**Playing together.** One beach for everyone, kept by a Cloudflare Worker. The rules above for free plots then hold for all players.
+
+**Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Payments go to the owner's BTCPay Server. If it is down:
+
+- free plots, surfing and scuba are open to all at no charge
+- Villas stay as they are
+- the beach shows a "lifeguard off duty" sign, with a stormy sky and sea
+
+**Beach plots** cost from 1 sat, more when many people want one, and last until high tide.
+
+**Villas** go to the highest bidder.
+
+- A bid must be at least 10% above the last one, once a day at most.
+- The owner has 24 hours to match it by paying the difference. If they do, they keep the Villa, and the challenger gets their money back.
+- If they do not, the Villa passes to the challenger. Bids are spent: an owner who loses a Villa is not refunded.
+- Alerts go out over Nostr.
+
+**Surfing.** From 10 sats, more when it is busy. Up to 10 surfers at once, for up to 10 minutes: go from wave to wave and stay up as long as you can.
+
+**Scuba.** Priced like surfing. See fish and other sea life, and collect treasure. Stay away from the giant squid. If it attacks, you have a knife.
+
+**Beachcombing.** Walk along looking down, and pick up shells, sand dollars, hermit crabs, sea glass, sticks, rocks and rubbish. A metal detector finds common coins and, rarely, gold. Finds can decorate a castle.
+
+**The advertising board.** Rented by the month, in sats. The renter's picture is 1200 × 600 and can be changed up to 4 times a month.
+
+## 12. Open questions
+
+- May one person hold several Path plots at once, or one each?
+- Does paid surfing close after dark, while night diving stays open?
+- Is each advert looked at by a person before it goes up?
+- How are castle names checked once strangers can see them?
+- May anyone export a castle that somebody else built?
+
+## 13. Rules for changing the game
+
+- Change this page together with the game. Move things from Planned to Live when they are published.
+- Never break a saved castle or a castle file (section 10 and CASTLE-FORMAT.md).
+- Never renumber plots: a castle is saved under its plot's name and number.
+- Keep the wording in the game short and plain.
+- Keep every module under 32 KB, with no build step.
