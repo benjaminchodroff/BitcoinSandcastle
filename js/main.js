@@ -9,6 +9,7 @@ import { Handover, REAL, PEEK, QUICK } from './handover.js';
 import { setupUI } from './ui/dom.js';
 import { Yard } from './build/yard.js';
 import { Walk } from './comb/walk.js';
+import { link } from './net/link.js';
 
 const cv = document.getElementById('beach'), c = cv.getContext('2d', { alpha: false }), q = new URLSearchParams(location.search);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -29,7 +30,7 @@ const G = {
 G.t = Date.now() + G.offset; G.live = beachAt(G.t); if (q.has('peek')) G.peek = true;
 const shown = () => G.peek ? (G.live === 'mamsha' ? 'zonte' : 'mamsha') : G.live;
 G.turn = new Handover(shown()); G.radio.tune(G.beach);
-G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.castles = null;
+G.shared = link(G, store); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.castles = null;
 
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
