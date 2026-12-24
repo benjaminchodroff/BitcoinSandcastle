@@ -2,7 +2,7 @@
 
 A mobile beach game, best played sideways. Upright phones get a taller beach to swipe along. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
 
-**Done:** the living beach; castle building and sand physics; walking the beach for finds. **Next:** surfing and scuba; multiplayer; Lightning payments. Nothing here takes or sends money yet.
+**Done:** the living beach; castle building and sand physics; walking the beach for finds; sharing the free plots with everyone. **Next:** Lightning payments; surfing and scuba. Nothing here takes or sends money yet.
 
 - **[SPEC.md](SPEC.md)**: what the game is and how everything works, live and planned
 - **[CASTLE-FORMAT.md](CASTLE-FORMAT.md)**: the castle file format, for tools that make their own sandcastles
@@ -18,6 +18,7 @@ npm test               # sun, moon, tide, sign, sand, old-castle and file-size c
 npm install            # once, for the browser tests
 npx playwright install chromium
 npm run test:browser   # plays the game at phone size and saves pictures to tests/shots
+npm install --no-save wrangler && npm run test:together   # two phones and the real server, on your computer
 ```
 
 Add `?test` to the address for the testing buttons. Then tap the beach sign and Testing: move time, jump to any sunrise or sunset, watch the next beach change, play a day in 90 seconds, or call a rare sighting. Or open `/?t=2026-12-24T17:30+04:00` for an exact time.
@@ -34,6 +35,7 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/scene/` | Sky, sea, sand, signs and colours, and the light on things that cross the horizon. `layout.js` says where everything sits |
 | `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `kite.js` the kid with the kite, `walkers.js` who comes along the Path, `director.js` decides when they appear |
 | `js/build/` | Castles. `sand.js` is the physics and has no drawing in it, with the grid in `grid.js` and weight and breaking in `loads.js`; `tools.js` is what each tool does and `shapes.js` its letters, walls and buckets; `surface.js` draws the sand with the graphics chip, `view.js` places it and `effects.js` pours; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves; `free.js` has the rules of the free plots; `file.js` reads and writes castle files; `extras.js` and `photo.js` are the name, Polaroid and file buttons |
+| `js/net/`, `server/` | The shared beach: the phone's side and the server's. See [server/README.md](server/README.md) |
 | `js/pay/` | The pay buttons' sheet. Not connected yet |
 | `js/comb/` | The walk. `strand.js` lays out the finds, `finds.js` is what they are and look like, `walk.js` is the walk itself, `bag.js` keeps what was found; `pool.js` is how sats will be shared out, for the server |
 | `js/music.js`, `js/sound.js` | The radio: original music played live, no recordings; and when it plays |
@@ -44,7 +46,7 @@ There is no build step: the browser loads small modules directly. A test keeps e
 
 Every new version must open the castles of every version before it. `tests/saves` holds castles saved by each one, and publishing stops if any of them no longer opens whole. When the saved format changes: raise `FORMAT` in `js/build/sand.js`, keep the old reader, and add a sample saved by the new format. Never edit or delete a sample.
 
-The game also keeps the original of any castle it upgrades, and leaves alone any castle it cannot read. For now castles live only in the browser that built them, so clearing its data, or a private tab, still loses them. That ends when they move to the server.
+The game also keeps the original of any castle it upgrades, and leaves alone any castle it cannot read. A castle that loses its plot to somebody else is put aside on the phone, never deleted. Villas and Beach plots still live only in the browser that built them, so clearing its data, or a private tab, loses them.
 
 ## Plots
 

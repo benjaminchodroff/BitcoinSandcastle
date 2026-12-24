@@ -1,0 +1,37 @@
+// The rules of the shared beach, with no server in here, so that they can be tested on their own.
+// `db` keeps one record per plot: { p, s: the sand, t: last change, f: when it was finished, n: its name, o: who, w: from which network }.
+import { PLOTS } from '../js/scene/layout.js';
+import { SIZE, N, GROUND, LOCAL } from '../js/build/grid.js';
+import { FREE, STAYS, CLEAR, half } from '../js/build/free.js';
+import { flooded } from '../js/build/flood.js';
+import { cleanName } from '../js/build/file.js';
+export const FORMAT = '2', EACH = 1, NETWORK = 5, BIGGEST = 7e5; // once a zone is half full, how many castles one phone, and one network, may have there; the longest save
+export const plotOf = id => PLOTS.find(p => FREE[p.zone] && `${p.zone}:${p.n}` === id);
+// Checks a saved castle without building it, which would take the server too long. Null if it is not a castle.
+export function look(text) {
+  if (typeof text !== 'string' || text.length > BIGGEST || !/^2[a-z][0-9a-z.,]*$/.test(text)) return null;
+  let i = 0, some = false; const ground = N * N * GROUND;
+  for (const part of text.slice(2).split(',')) {
+    const dot = part.indexOf('.'); if (dot < 0 || dot !== part.lastIndexOf('.')) return null; const n = dot ? parseInt(part.slice(0, dot), 36) : 1, v = parseInt(part.slice(dot + 1), 36), mat = v & 7;
+    if (!(n > 0) || !(v >= 0) || v >> 6 > 8 || mat > LOCAL || v && !mat) return null;
+    if (i < ground && mat !== LOCAL) some = true; i += n; if (i > SIZE) return null; if (mat && i > ground) some = true;
+  }
+  return i === SIZE ? { some } : null;
+}
+export const over = (p, d, now) => p.zone === 'path' ? now > (d.f || d.t) + STAYS + CLEAR : flooded(p, d.t, now); // has the beach taken it back?
+
+export class Beach {
+  constructor(db) { this.db = db; }
+  // Every castle standing now. Those that are over are put away first. gone: the plots they stood on.
+  sweep(now) { const all = [], gone = []; for (const d of this.db.all()) { const p = plotOf(d.p); if (!p || over(p, d, now)) { this.db.remove(d.p, now, 'over'); gone.push(d.p); } else all.push(d); } return { all, gone }; }
+  // Someone's castle, new or changed. Answers { castle }, { empty } or { no: why, castle: the one that is there }.
+  put({ p: id, s, n, done, ago = 0 }, who, net, now) {
+    const p = plotOf(id), seen = look(s); if (!p) return { no: 'closed' }; if (!seen) return { no: typeof s === 'string' && +s[0] > +FORMAT ? 'newer' : 'bad' };
+    let d = this.db.get(id); if (d && over(p, d, now)) { this.db.remove(id, now, 'over'); d = null; }
+    if (d && d.o !== who) return { no: 'taken', castle: d }; if (d?.f) return { no: 'finished', castle: d };
+    if (!seen.some) { if (d) this.db.remove(id, now, 'cleared'); return { empty: true }; }
+    const t = now - Math.max(0, Math.min(3 * 864e5, +ago || 0)), next = { p: id, s, t, f: done ? t : 0, n: cleanName(n), o: who, w: net }; if (over(p, next, now)) return { no: 'over' };
+    if (!d) { const same = this.sweep(now).all.filter(q => q.p.split(':')[0] === p.zone); if (same.length >= half(p.zone)) { if (same.filter(q => q.o === who).length >= EACH) return { no: 'one' }; if (same.filter(q => q.w === net).length >= NETWORK) return { no: 'network' }; } }
+    this.db.put(next); return { castle: next };
+  }
+}

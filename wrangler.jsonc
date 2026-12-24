@@ -1,0 +1,9 @@
+{
+  // The shared beach: one Cloudflare Worker, one Durable Object. Cloudflare publishes it from this repository. See server/README.md.
+  "name": "bitcoin-sandcastle",
+  "main": "server/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "BEACH", "class_name": "Beach" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Beach"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://benjaminchodroff.github.io" }
+}

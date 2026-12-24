@@ -1,12 +1,13 @@
 // The rules of the free plots. Nobody signs in to use them, so there is no telling whose castle is whose: once finished, it is left alone.
 // On the Path someone always comes by half an hour after a castle is finished:
 // a kid by day, a cat or a dog at night. Everything here follows from the time alone, so that every phone sees the very same visit.
-import { W } from '../scene/layout.js';
+import { W, PLOTS } from '../scene/layout.js';
 export const STAYS = 30 * 6e4, CLEAR = 60 * 1000;   // how long a Path castle stands; when its heap is gone and the plot is free again
 export const PACE = 62;                             // walking speed, in beach units a second
 export const HITS = [[.15, 0, 0], [.6, -11, 6], [1.05, 11, -6], [1.5, -8, -11], [1.95, 9, 11], [2.4, 0, 0]]; // when and where the feet come down
 export const FREE = { path: 1, wet: 1 };            // finished castles here belong to nobody and cannot be changed
 export const isDry = zone => zone === 'powder' || zone === 'path';
+export const half = zone => PLOTS.filter(p => p.zone === zone).length / 2; // from here on it is busy, and everybody has one castle there
 export const due = (plot, d) => plot.zone === 'path' ? (d.f || d.t) + STAYS : Infinity;
 export const kindFor = (night, at) => !night ? 'kid' : Math.floor(at / 1000) % 2 ? 'cat' : 'dog';
 // Where the visitor is, `s` seconds after reaching the castle. They come from the nearer end of the beach and carry on past.
