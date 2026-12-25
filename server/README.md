@@ -23,9 +23,22 @@ To take a castle down, bring one back, or remove a rude name, add a line to `ord
 
 Castles that are over or taken down are kept in the table `past`, the last 1,000 of them.
 
+## Signing in
+
+Finds can be kept in an account. `accounts.js` has the rules. A code by email needs two secrets in Cloudflare (Worker → Settings → Variables and Secrets):
+
+- `RESEND_KEY`: an API key from [Resend](https://resend.com) that may only send
+- `MAIL_FROM`: the sender, such as `Bitcoin Sandcastle <login@example.com>`, at a domain verified with Resend. Without it, the test address `onboarding@resend.dev` is used, which reaches only the owner of the Resend account.
+
+`MAIL_API` is only for the tests: it sends the emails to a pretend mailbox instead of Resend.
+
+Without `RESEND_KEY`, the game says that signing in is not open yet. A code has six digits, lasts ten minutes and allows five tries. An address gets at most 3 an hour, a network 10 an hour, and everybody together 80 a day. Signing in with Nostr needs no settings: the phone signs a challenge (NIP-42), and the package `@noble/secp256k1` checks it.
+
 ## What it knows about people
 
-The phone makes up a random key, which proves that an unfinished castle is its own. The server stores only a hash of it, and a salted hash of the network address, to stop one person taking every plot. Neither is ever sent to other players. There are no accounts.
+The phone makes up a random key, which proves that an unfinished castle is its own. The server stores only a hash of it, and a salted hash of the network address, to stop one person taking every plot. Neither is ever sent to other players.
+
+An account holds counts of finds, and how its owner signs in: a salted hash of the email address, or a Nostr public key. The address itself passes through to Resend to send the code, and is not stored here. "Delete account" removes all of it.
 
 ## Messages
 
@@ -41,6 +54,8 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | server | `{k:"castle", now, castle}` | Someone's castle has changed: `{p, s, t, f, n, mine}` |
 | server | `{k:"gone", p}` | A plot was cleared |
 | server | `{k:"people", n}` | How many are on the beach |
+| phone | `{k:"ask", id, do, ...}` | About an account: `code`, `enter`, `dare`, `nostr`, `save`, `out` or `forget` |
+| server | `{k:"said", id, ...}` | The answer, or `no` and why not |
 
 ## Try it on your computer
 
