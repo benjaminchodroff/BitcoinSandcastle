@@ -31,6 +31,12 @@ Finds can be kept in an account. `accounts.js` has the rules. A code by email ne
 
 Without `RESEND_KEY`, the game says that signing in is not open yet. A code has six digits, lasts ten minutes and allows five tries. An address gets at most 3 an hour, a network 10 an hour, and everybody together 80 a day. Signing in with Nostr needs no settings: the phone signs a challenge (NIP-42), and the package `@noble/secp256k1` checks it.
 
+## Dives
+
+`dives.js` makes up each dive as one random number. `js/dive/rules.js` lays out the sea from it, the same on the phone and here. When a dive is over, the server checks the result against the gear it placed and the time that has passed, and works out the weight itself. Each dive counts once.
+
+The totals are in the table `reefs`. To change how anything about dives is kept, add a step at the end of `STEPS`: it runs once, on what is already there. Never change an old step, and never empty the table.
+
 ## What it knows about people
 
 The phone makes up a random key, which proves that an unfinished castle is its own. The server stores only a hash of it, and a salted hash of the network address, to stop one person taking every plot. Neither is ever sent to other players.
@@ -52,6 +58,9 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | server | `{k:"gone", p}` | A plot was cleared |
 | server | `{k:"people", n}` | How many are on the beach |
 | phone | `{k:"ask", id, do, ...}` | About an account: `code`, `enter`, `dare`, `nostr`, `save`, `out` or `forget` |
+| phone | `{k:"ask", id, do:"dive", beach}` | Starts a dive. Answered with `{dive, seed, at, reef}`. No account needed |
+| phone | `{k:"ask", id, do:"dived", dive, gear, notes, secs}` | A dive is over: `gear` is `[which, slips]` for each piece sent up, `notes` the photos and finds. Answered with `{kg, reef}`, or `no` and why |
+| server | `{k:"reef", reef}` | Kilograms of gear removed at each beach, by everybody |
 | server | `{k:"said", id, ...}` | The answer, or `no` and why not |
 
 ## Try it on your computer

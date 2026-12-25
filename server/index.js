@@ -4,6 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Beach as Rules } from './rules.js';
 import { ORDERS } from './orders.js';
 import { Accounts, sendCode } from './accounts.js';
+import { Dives } from './dives.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const LIVE = 1, PAST = 1000, CROWD = 500; // version of the messages; castles kept after they are over; most phones at once
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -27,7 +28,7 @@ export class Beach extends DurableObject {
       put: d => q.exec('INSERT OR REPLACE INTO castles VALUES (?, ?, ?, ?, ?, ?, ?)', d.p, d.s, d.t, d.f, d.n, d.o, d.w),
       remove: (p, at, why) => ctx.storage.transactionSync(() => { q.exec('INSERT INTO past (p, s, t, f, n, o, at, why) SELECT p, s, t, f, n, o, ?, ? FROM castles WHERE p = ?', at, why, p); q.exec('DELETE FROM castles WHERE p = ?', p); q.exec('DELETE FROM past WHERE id <= (SELECT MAX(id) FROM past) - ?', PAST); }),
     });
-    this.accounts = new Accounts((s, ...a) => q.exec(s, ...a).toArray(), this.salt); this.env = env;
+    const rows = (s, ...a) => q.exec(s, ...a).toArray(); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b)); this.env = env;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answers without waking up
     this.orders();
   }
@@ -45,7 +46,7 @@ export class Beach extends DurableObject {
     let m; try { m = JSON.parse(text); } catch { m = null; } const now = Date.now(), a = ws.deserializeAttachment() || {}; if (!m || typeof text !== 'string' || typeof m !== 'object') return ws.close(1008, 'bad message');
     if (m.k === 'hello') {
       if (typeof m.key !== 'string' || !/^[0-9a-f]{32,64}$/.test(m.key)) return ws.close(1008, 'bad key'); a.who = (await hash(this.salt + m.key)).slice(0, 32); a.acct = m.session ? await this.accounts.who(m.session, now) : null; ws.serializeAttachment(a);
-      const { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, a.who)), people: this.here().length, mail: !!this.env.RESEND_KEY, me: a.acct ? this.accounts.bag(a.acct, now) : null }); this.people(); return;
+      const { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, a.who)), people: this.here().length, mail: !!this.env.RESEND_KEY, reef: this.dives.totals(), me: a.acct ? this.accounts.bag(a.acct, now) : null }); this.people(); return;
     }
     if (!a.who) return ws.close(1008, 'say hello first');
     if (m.k === 'ask') return this.ask(ws, m, now);
@@ -55,7 +56,7 @@ export class Beach extends DurableObject {
       this.send(ws, { k: 'ok', id, p: m.p, now, t: r.castle?.t, f: r.castle?.f }); for (const w of this.here()) if (w !== ws) this.send(w, r.empty ? { k: 'gone', p: m.p } : { k: 'castle', now, castle: this.say(r.castle, w.deserializeAttachment().who) });
     }
   }
-  // Questions about an account. Each gets one answer, with the same id.
+  // Questions about an account or a dive. Each gets one answer, with the same id.
   async ask(ws, m, now) {
     const A = this.accounts, a = ws.deserializeAttachment(), id = String(m.id).slice(0, 20), say = r => this.send(ws, { k: 'said', id, ...r }), quick = a.askMark && now - a.askMark < 6e4; a.askMark = quick ? a.askMark : now; a.asks = quick ? a.asks + 1 : 1; ws.serializeAttachment(a); if (a.asks > 40) return say({ no: 'slow' });
     const enter = r => { if (r.no) return say(r); const b = ws.deserializeAttachment(); b.acct = r.acct; b.dare = null; ws.serializeAttachment(b); return say({ session: r.session, me: A.bag(r.acct, now) }); };
@@ -63,6 +64,8 @@ export class Beach extends DurableObject {
     if (m.do === 'enter') return enter(await A.finish(m.mail, m.code, now, a.acct));
     if (m.do === 'dare') { a.dare = hexed(16); ws.serializeAttachment(a); return say({ dare: a.dare }); }
     if (m.do === 'nostr') return enter(await A.nostr(m.event, a.dare, now, a.acct));
+    if (m.do === 'dive') return say(this.dives.begin(m.beach, a.who, a.net, now)); // no account needed
+    if (m.do === 'dived') { const r = this.dives.end(m.dive, a.who, m, now); say(r); if (r.fresh) this.tell({ k: 'reef', reef: this.dives.totals() }); return; }
     if (!a.acct) return say({ no: 'out' });
     if (m.do === 'save') { const brought = A.bring(a.acct, m.old, a.who.slice(0, 12)); A.save(a.acct, m.items, now); return say({ brought, me: A.bag(a.acct, now) }); }
     if (m.do === 'out' || m.do === 'forget') { if (m.do === 'forget') { A.forget(a.acct); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.acct === a.acct && w !== ws) { b.acct = null; w.serializeAttachment(b); } } } else await A.out(m.session); a.acct = null; ws.serializeAttachment(a); return say({ out: true }); }
@@ -70,7 +73,7 @@ export class Beach extends DurableObject {
   }
   webSocketClose() { this.people(); }
   webSocketError() { this.people(); }
-  status() { const { all } = this.rules.sweep(Date.now()); return { beach: 'open', version: LIVE, people: this.here().length, castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
+  status() { const { all } = this.rules.sweep(Date.now()); return { beach: 'open', version: LIVE, people: this.here().length, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
   // Done once each, when a new version of the server starts.
   orders() {
     const q = this.sql, last = +(q.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0), r = this.rules.obey(ORDERS, last, Date.now()); if (r.last > last) q.exec("INSERT OR REPLACE INTO facts VALUES ('orders', ?)", String(r.last));

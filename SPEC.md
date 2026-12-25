@@ -188,32 +188,52 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 
 ## 10. Scuba
 
-Tap the dive flag. You start under the boat with **10 minutes of air**, and see the water from the side.
+Lost fishing gear traps animals for years. Divers find it, cut it loose without hurting what is caught, and float it to the surface before their air runs out.
 
-- **Moving.** Hold a finger where you want to swim, or tap a spot. Arrow keys work too.
-- **Air** runs out in real time, and stands still while you look at your finds. A jellyfish sting costs 20 seconds. When it is gone you float up. Nobody is ever hurt, and you keep what you found. **Go up** ends a dive early.
-- **Two different seas.** Off Mamsha: a warm, shallow coral reef down to 16 m, with seagrass and the wreck of an old pearling dhow. Off El Zonte: black rock and sea fans, and then a drop into the dark, 41 m down.
-- **Treasure** lies on the sea bed: 30 things off Mamsha and 34 off El Zonte. Swim over something to pick it up. There are also 3 chests, with better odds, in more dangerous places. Open one with four taps on the button.
-- **Sea life** counts as seen when you swim close. There are 26 animals off Mamsha and 28 off El Zonte, and only those that live there. Small fish hurry away.
-- **A turtle in a net** is somewhere in each sea every hour. Four cuts with the knife set it free.
-- **Every hour** treasure and animals are dealt again, the same for everybody, with the same odds as on the beach. Finds go into the same list, and into your account.
-- **Light.** It gets darker with depth, and at night, when you have a torch, and plankton glows where you swim. The radio sounds muffled.
+Tap the dive flag. It is free until payments work. At night it is closed. The dive ends when you surface, or when the air runs out: then you rise safely, but gear that has not gone up yet stays behind.
 
-**The giant squid** lives at the bottom of the trench off El Zonte. The Gulf is too shallow for it.
+**Air** lasts **10 minutes** at rest or swimming gently, and goes twice as fast at full speed. The farther away you hold your finger, the faster you swim. A sting, or the squid, makes you lose 10%. There is a warning at 25% and at 10%.
 
-1. Below 22 m, and near it, it starts to **watch** you. Leave, and nothing happens.
-2. After 3.5 seconds it **hunts**. You swim faster than it does. It turns back at 18 m, where there is light, or after 25 seconds. When it is close, one stroke of the knife drives it off.
-3. If it catches you, it **holds on**, and you lose air seven times as fast. Five cuts set you free. After 9 seconds it lets go by itself.
-4. Driven off, it leaves a cloud of ink and stays away for 80 seconds.
+**One dive**
 
-| Group | What there is |
-|---|---|
-| From the sea bed | Common: oyster, lost diving mask, fishing weight. Uncommon: clay jar, ship's lantern. Rare: brass compass; at Mamsha a pearl diver's nose clip; at El Zonte a jade bead. Very rare: gold bar |
-| Also there | Soda cans, plastic bottles and old fishing nets to clean up, silver coins, very rarely gold coins, and at Mamsha pearls |
-| Seen in both seas | Common: sergeant major, parrotfish. Uncommon: octopus, stingray. Rare: seahorse. Very rare: whale shark |
-| Seen off Mamsha | Common: yellowbar angelfish, hamour. Uncommon: clownfish, cuttlefish, hawksbill turtle. Rare: sea snake, dugong |
-| Seen off El Zonte | Common: king angelfish, guineafowl puffer. Uncommon: Moorish idol, green moray, olive ridley turtle. Rare: spotted eagle ray, scalloped hammerhead. Very rare: giant manta ray |
-| Done | Rare: turtle set free, and at El Zonte: giant squid, driven off |
+1. Look for gear. There are 16 pieces on every dive, and every dive is new. Bubbles give them away.
+2. Swim up to one and tap the knife. The gear fills the view.
+3. Trace each marked line slowly, from the knife to the dot. The gear moves with the sea, and the animal pulls.
+4. The animal swims free. Tap the balloon to send the gear up.
+5. Pick up what lay underneath, if anything.
+
+**Slips.** Too fast, or off the line, and the knife slips: the animal is hurt. No blood is ever shown, and nothing dies. After 3 slips on one piece you are tangled for 5 seconds.
+
+| Gear | Beach | Cuts | Weight |
+|---|---|---|---|
+| Gargoor trap | Mamsha | 4 | 15 kg |
+| Drifting net | El Zonte | 6 | 20 kg |
+| Fishing line | Both | 2 | 1 kg |
+| Rope | Both | 3 | 5 kg |
+
+| | Mamsha | El Zonte |
+|---|---|---|
+| The sea | Sand, a low patch reef and an old pearling dhow, in greenish-blue water, down to 16 m | Dark rock and sand, in murky water, down to 41 m. The surge pushes you to and fro |
+| Trapped | Hamour, yellowbar angelfish | Snapper, guineafowl puffer, spiny lobster |
+| Hazards | Stingray, stonefish | Stingray, scorpionfish |
+| Rare | Hawksbill turtle, dugong, lionfish | Olive ridley turtle, sometimes caught in a net |
+| Also there | Sergeant major, parrotfish, clownfish, cuttlefish, octopus, seahorse, sea snake | Sergeant major, parrotfish, king angelfish, Moorish idol, green moray, octopus, seahorse, spotted eagle ray |
+
+**Wildlife.** Every animal really lives at its beach. A rare one is there on 30% of dives, and only ever one. No animal is a target. Lionfish belong in the Gulf: photograph them, never spear them.
+
+**Score.** 10 points for each kilogram raised, 50 for an animal freed unhurt, 50 off for an animal hurt, and 25 for each species you photograph for the first time.
+
+**Photo logbook.** Hold a finger on an animal for a second to photograph it. Keep still, or you swim on. There is a page for each beach, with 14 species, and shapes for those still missing. It is kept in your account if you have one, and otherwise on the phone. Animals seen in the first version of diving are in it too.
+
+**Finds.** There is a 10% chance that something lies under a piece of gear: sea glass, pennies and silver coins, a gold coin, scallop, cockle and cowrie shells, emerald, amethyst, or very rarely a gold bar.
+
+The first version of diving had other things to find, which nobody loses: oyster, lost diving mask, fishing weight, old fishing net, clay jar, ship's lantern, pearl diver's nose clip, jade bead, brass compass, whale shark, scalloped hammerhead, giant manta ray. A turtle set free and the giant squid, driven off, still count.
+
+**The reef belongs to everybody.** Each beach counts all the gear that everybody has ever raised there, and says so on its sign: "Mamsha: 1,240 kg of gear removed". At 250, 1,000, 4,000 and 15,000 kg the reef gets better: more fish and clearer water, in 5 levels. They never go down.
+
+**The giant squid** is in the deepest part of either sea, on 3% of dives. Come close, and it **watches** you. Stay, and it **hunts**. You swim faster than it does. If it catches you, it **holds on**: five cuts set you free. After 9 seconds it lets go by itself. The knife drives it off in a cloud of ink, and it stays away for 80 seconds. It is never killed.
+
+**Nobody can cheat the reef.** The server makes up each dive, so it knows what was there and when it began. It checks every result, turns away what cannot be true, and works out the kilograms itself. Without a connection you can still dive, but that gear does not count for the reef.
 
 ## 11. Surfing
 
@@ -278,7 +298,7 @@ None of this is built yet. Details may change.
 
 **Paid surfing.** Surfing is free until payments work, and everybody has the sea to themselves. Then it costs from 10 sats for 10 minutes, more when it is busy, with up to 10 surfers at once who can see each other.
 
-**Paid diving.** Diving is free until payments work. Then ten minutes of air cost the same as surfing.
+**Paid diving.** Diving is free until payments work, and whenever they are down. Then a dive costs the same as surfing. Hidden sats may then also lie under gear. They come from the same 2% pool as those on the beach, never on top of it, and the server decides where and how much.
 
 **Hidden sats.** Real bitcoin to find with the metal detector.
 

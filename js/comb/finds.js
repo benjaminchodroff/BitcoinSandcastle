@@ -39,4 +39,4 @@ export const FINDS = {
   ...LOST, ...SEEN,
 };
 export const RARE = ['Common', 'Uncommon', 'Rare', 'Very rare'], ODDS = [.8, .172, .025, .003]; // out of all that lies there
-export const GROUPS = { shell: 'Shells', sea: 'From the sea', critter: 'Critters seen', trash: 'Cleaned up', metal: 'Buried things', dive: 'From the sea bed', seen: 'Seen under water', sats: 'Sats' };
+export const GROUPS = { shell: 'Shells', sea: 'From the sea', critter: 'Critters seen', trash: 'Cleaned up', metal: 'Buried things', dive: 'From the sea bed', seen: 'Photographed under water', sats: 'Sats' };

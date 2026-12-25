@@ -10,8 +10,9 @@ export const all = () => { const v = { ...here() }; if (safe) for (const k in sa
 export function add(kind, proof) { const v = here(); v[kind] = count(v[kind]) + 1; write('finds', v); if (proof) write('list', [...list(), [...proof, kind]].slice(-2000)); return all()[kind]; }
 export const total = () => Object.entries(all()).reduce((a, [k, n]) => a + (FINDS[k] ? count(n) : 0), 0);
 export const kept = finds => { safe = finds; };
+let held = () => false; export const holdBack = f => { held = f; }; // proofs that must wait, because the server has not heard of that dive yet
 // What the server should have: the list, and in `old` the finds from before there was a list.
-export function waiting() { const items = list(), rest = { ...here() }; for (const [, , , k] of items) rest[k] = count(rest[k]) - 1; const old = {}; for (const k in rest) if (FINDS[k] && FINDS[k].group !== 'sats' && rest[k] > 0) old[k] = rest[k]; return { items, old: Object.keys(old).length && !read('stay', false) ? old : null }; }
+export function waiting() { const every = list(), items = every.filter(o => !held(o)), rest = { ...here() }; for (const [, , , k] of every) rest[k] = count(rest[k]) - 1; const old = {}; for (const k in rest) if (FINDS[k] && FINDS[k].group !== 'sats' && rest[k] > 0) old[k] = rest[k]; return { items, old: Object.keys(old).length && !read('stay', false) ? old : null }; }
 export function sent(items, old, brought) {
   const v = here(); for (const [, , , k] of items) v[k] = count(v[k]) - 1; if (old && brought) for (const k in old) v[k] = count(v[k]) - old[k]; if (old && !brought) write('stay', true); for (const k in v) if (v[k] <= 0) delete v[k]; // stay: the account takes no more old finds, so these stay on this phone
   write('finds', v); const done = new Set(items.map(String)); write('list', list().filter(o => !done.has(String(o))));
