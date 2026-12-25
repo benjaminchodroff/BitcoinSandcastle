@@ -11,6 +11,7 @@ import { Yard } from './build/yard.js';
 import { Walk } from './comb/walk.js';
 import { Dive } from './dive/dive.js';
 import { Surf } from './surf/surf.js';
+import { keepFresh } from './net/fresh.js';
 import { link } from './net/link.js';
 import { Account } from './net/account.js';
 import { Wear } from './build/wear.js';
@@ -83,5 +84,5 @@ function frame(ms) {
 }
 navigator.storage?.persist?.().catch?.(() => {}); // ask the browser not to tidy castles away
 window.game = G; // handy in the browser console, and used by the browser tests
-G.hit = hit; G.sun = sun;
+keepFresh(G); G.hit = hit; G.sun = sun;
 Promise.race([document.fonts.load('30px "Caveat Brush"'), new Promise(r => setTimeout(r, 1500))]).finally(() => { requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; });

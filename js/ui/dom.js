@@ -7,10 +7,10 @@ import { put } from '../build/icons.js';
 import { BOLT, close as closePay } from '../pay/pay.js';
 const $ = id => document.getElementById(id);
 export function setupUI(G) {
-  let open = null;
-  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; $('cardTest').hidden = id !== 'sign' || !G.testing; const q = $('cardPay'); q.hidden = !k.pay; if (k.pay) { put(q, k.pay.icon, k.pay.text, BOLT); q.onclick = () => { hide(); k.pay.run(); }; } closePay(); const b = $('cardAction'); b.hidden = !k.action; if (k.action) { put(b, k.action.icon, k.action.text); b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('turn').hidden = true; $('test').hidden = true; };
+  let open = null, shown = '';
+  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = shown = k.body; $('cardTest').hidden = id !== 'sign' || !G.testing; const q = $('cardPay'); q.hidden = !k.pay; if (k.pay) { put(q, k.pay.icon, k.pay.text, BOLT); q.onclick = () => { hide(); k.pay.run(); }; } closePay(); const b = $('cardAction'); b.hidden = !k.action; if (k.action) { put(b, k.action.icon, k.action.text); b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('turn').hidden = true; $('test').hidden = true; };
   const hide = () => { open = null; $('card').hidden = true; };
-  $('cardClose').onclick = hide;
+  $('cardClose').onclick = hide; document.addEventListener('click', e => { e.target.closest('dt[title], .finds div[title]')?.classList.toggle('told'); }); // tap a picture for its words
   for (const p of PROPS) { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => G.tap(p.id); $('things').append(b); } // for keyboards and screen readers
   // testing panel
   $('cardTest').onclick = () => { hide(); $('test').hidden = false; };
@@ -29,7 +29,7 @@ export function setupUI(G) {
   let last = 0;
   return { show, hide, get open() { return open; }, refresh() {
     if (performance.now() - last < 250) return; last = performance.now();
-    if (open === 'sign' || open?.startsWith?.('plot:path')) { const k = card(open, G); if (k.body !== $('cardBody').innerHTML) { $('cardTitle').textContent = k.title; $('cardBody').innerHTML = k.body; put($('cardAction'), k.action.icon, k.action.text); } } // the countdown runs
+    if (open === 'sign' || open?.startsWith?.('plot:path')) { const k = card(open, G); if (k.body !== shown) { const told = [...$('cardBody').querySelectorAll('.told')].map(d => d.title); $('cardTitle').textContent = k.title; $('cardBody').innerHTML = shown = k.body; for (const d of $('cardBody').querySelectorAll('dt')) if (told.includes(d.title)) d.classList.add('told'); put($('cardAction'), k.action.icon, k.action.text); } } // the countdown runs
     if (!$('test').hidden) { for (const x of $('sightings').children) x.hidden = !!x.dataset.at && x.dataset.at !== G.beach; $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `UAE: ${timeIn(BEACHES.mamsha, G.t)}   El Salvador: ${timeIn(BEACHES.zonte, G.t)}`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day'; }
   } };
 }
