@@ -71,7 +71,7 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 
 A plot is called by its name and number, such as "Villa #5". Until payments open, every plot can be built on without paying, but castles on Villas and Beach plots are seen only on the phone that made them.
 
-**Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
+**Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. In Play every castle is seen from the same distance, so that grains look the same size; a very big one from further back. Zoom, the countdown and the camera are along the bottom. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
 **The pay buttons** are in place on Villas (Bid), Beach plots (Rent), surfing, scuba and the "Rent Me" board. They open a sheet with the amount and "Pay with Lightning", which says that payments are not open yet. Nothing is charged. `js/pay/pay.js` is the one place to connect them.
 

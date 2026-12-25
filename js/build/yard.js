@@ -14,7 +14,7 @@ import { drawLit } from '../life/walkers.js';
 import { close as closePay } from '../pay/pay.js';
 import { flooded } from './flood.js';
 import { reaches, span, bid, NAMES } from '../ui/cards.js';
-const TICK = 100;
+const TICK = 100, SEEN = 1.25;
 const wade = (S, p) => (S.shore - p.y + p.h / 2) / p.h; // where the water's edge crosses a plot on the beach map: 0 its back corner, 1 its front
 const seaAt = u => u < -.8 ? null : Math.min(12, (u - .5) * SLOPE);
 const POURS = { drip: 1, water: 1 }, HOLDS = { shovel: 1, pat: 1 };
@@ -58,7 +58,7 @@ export class Yard {
   mode(m) { if (m === 'build' && (this.finished || this.other)) return; if (m === 'build' && this.before) this.testTide(); this.o.mode = m; this.stopStroke(); this.free = false; if (m === 'play') this.view.rot = 0; else this.view.rot = this.o.rot; this.fit(); this.p.show(); }
   fit() {
     if (!this.plot) return; const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, wide = w > h, build = this.o.mode === 'build'; for (const k of [this.cv, this.layer, this.back]) { k.width = Math.round(w * d); k.height = Math.round(h * d); }
-    const room = wide ? { x: build ? 118 : 0, w: w - (build ? 260 : 0), y: 54, h: h - (build ? 74 : 62) } : { x: 0, w, y: build ? 104 : 104, h: h - (build ? 432 : 150) }; // what the buttons leave free
+    const room = wide ? { x: build ? 118 : 0, w: w - (build ? 260 : 0), y: 54, h: h - (build ? 74 : 116) } : { x: 0, w, y: build ? 104 : 60, h: h - (build ? 432 : 126) }; // what the buttons leave free
     const base = Math.min(room.w / (2 * N + 1), room.h / (2 * N * FLAT + (build ? 18 : 26) * UP)) * (build ? 1 : .86);
     if (!this.free) { // stand back far enough to see the whole castle, top to bottom
       const h = this.sand.height(); this.zoom = Math.min(1, room.h / ((2 * N * FLAT + (h + 3) * UP) * base)); this.px = 0; this.py = (N * FLAT + .5) * base * d * (1 - this.zoom);
@@ -67,10 +67,10 @@ export class Yard {
     this.mid = room.y + room.h / 2; this.view.hw = base * d * this.zoom; this.view.cx = (room.x + room.w / 2) * d + this.px; this.view.cy = (room.y + room.h) * d - (N * FLAT + .5) * base * d + this.py - (build ? 0 : h * .03 * d); this.d = d; this.dirty = true; this.backAt = 0;
   }
 
-  // In Play the view closes in on the castle itself, however small it is on its plot.
+  // In Play the castle is in the middle, and always seen from the same distance, so that grains look the same size. Only a very big one is seen from further back.
   closeUp(room, unit, d) {
     let l = 99, r = -99, t = 99, b = -99; const s = this.sand; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const z = s.top(x, y); if (z < GROUND) continue; const u = x - y, v = (x + y - N + 1) * FLAT; l = Math.min(l, u - 1); r = Math.max(r, u + 1); t = Math.min(t, v - (z - GROUND + 1.5) * UP); b = Math.max(b, v + 1); } if (r < l) return;
-    const hw = Math.min(room.w * d * .8 / (r - l), (room.h - 40) * d * .8 / (b - t), unit * 2.4); this.zoom = hw / unit; this.px = -(l + r) / 2 * hw; const cy = (room.y + room.h) * d - (N * FLAT + .5) * unit - innerHeight * .03 * d; this.py = (room.y + room.h * .53) * d - (t + b) / 2 * hw - cy;
+    const hw = Math.min(room.w * d * .8 / (r - l), (room.h - 40) * d * .8 / (b - t), unit * SEEN); this.zoom = hw / unit; this.px = -(l + r) / 2 * hw; const cy = (room.y + room.h) * d - (N * FLAT + .5) * unit - innerHeight * .03 * d; this.py = (room.y + room.h * .53) * d - (t + b) / 2 * hw - cy;
   }
 
   // ---- fingers: one works the tool, two move and zoom
@@ -149,7 +149,9 @@ export class Yard {
   }
   // The water's edge behind the plot, at the same place across the castle as on the beach map.
   // Each wave runs up from there and slides back, all along the beach at once.
-  runUp() { const s = this.sand; if (s.sea === null) return 0; let far = this.edge; for (let d = 0; d < 1.6; d += .04) { const k = (s.now / 5200 % 1) * 1.7 - d; if (k >= 0 && s.sea + (.5 - d) * SLOPE + WAVE * Math.exp(-k * 2.6) * (1 - .3 * d) > -.3) far = Math.max(far, d); } return far - this.edge; }
+  runUp() { // how much further up than the still water: in and out in one even swing, in time with the waves in the sand
+    const s = this.sand; if (s.sea === null) return 0; const top = clamp((s.sea + SLOPE / 2 + WAVE + .3) / (SLOPE + .3 * WAVE), 0, 1.6), far = Math.max(0, top - this.edge); let t = ((s.now + this.acc) / 5200 - top / 1.7) % 1; t = (t + 1) % 1; if (t > .6) t -= 1; return far * (.5 + .5 * Math.cos(Math.PI * t / (t < 0 ? .4 : .6)));
+  }
   shore(v = this.view, cv = this.back) { const y0 = v.screen(0, 0, GROUND - .5)[1], y1 = v.screen(N - 1, N - 1, GROUND - .5)[1], y = backdropY(cv, y0 + (y1 - y0) * (this.edge + (this.up || 0))); return clamp(Math.max(y, Math.min(250, backdropY(cv, y0) - 12)), 186, 640); }
   left() { if (this.plot.zone === 'path') return this.finished && this.due > Date.now() ? `Stands for ${span(this.due - Date.now())}` : ''; if (this.plot.zone === 'powder') return ''; const at = reaches(this.G.t, this.plot.y - this.plot.h / 2); return at === null || at <= this.G.t ? '' : `Water in ${span(at - this.G.t)}`; }
   // Something changed on the shared beach. ours: a castle of this phone was turned away and put aside.
