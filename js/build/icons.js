@@ -3,7 +3,7 @@
 // Tool pictures, drawn on a 24 by 24 grid.
 const I = {
   sand: '<path d="M3 19c3-1 4-7 9-7s6 6 9 7z"/><circle cx="12" cy="5" r="2.2"/>', bucket: '<path d="M5 9h14l-2 11H7z"/><path d="M6 9a6 5 0 0 1 12 0"/>', stencil: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 16l3-8 3 8M10 13.4h4"/>',
-  drip: '<path d="M7 3h10M12 6v2M12 11v1.5"/><path d="M8 21c1-3 2-7 4-7s3 4 4 7z"/>', shovel: '<path d="M15 3l6 6M18 6l-8 8"/><path d="M11.500 10.500l2 2-3 6c-2 2-6 2.500-7 1.500s-.500-5 1.500-7z"/>', knife: '<path d="M20 3c-6 2-11 7-13 12l3 1c4-3 8-7 10-13z"/><path d="M7 15l-3.500 5.500"/>',
+  drip: '<path d="M7 3h10M12 6v2M12 11v1.5"/><path d="M8 21c1-3 2-7 4-7s3 4 4 7z"/>', shovel: '<path d="M15 3l6 6M18 6l-8 8"/><path d="M11.500 10.500l2 2-3 6c-2 2-6 2.500-7 1.500s-.500-5 1.500-7z"/>', knife: '<g transform="rotate(-45 12 12)"><path d="M9.500 8.500H23c0 4-4.500 7-9.500 7h-4z"/><rect x="0.500" y="8.500" width="9" height="4.600" rx="1.600" fill="currentColor"/></g>',
   pat: '<path d="M7 13V6.500a1.500 1.500 0 0 1 3 0V11M10 10V4.500a1.500 1.500 0 0 1 3 0V10M13 10V5.500a1.500 1.500 0 0 1 3 0V12M16 9.500a1.500 1.500 0 0 1 3 0V14c0 4-3 7-6.500 7S7 19 5 15l-1-2.500c0-1.500 2-1.500 3 .500"/>', water: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', look: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
   camera: '<path d="M3 8.500a2 2 0 0 1 2-2h2.500l1.500-2.500h6l1.500 2.500H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.500"/>',
   /* into the cloud, and out of it */ in: '<path d="M7.500 17H6.800a4.300 4.300 0 0 1-.500-8.570 6 6 0 0 1 11.500.700A3.970 3.970 0 0 1 17.500 17h-1M12 21v-9.500M8.700 14.500L12 11.200l3.300 3.300"/>', out: '<path d="M7.500 17H6.800a4.300 4.300 0 0 1-.500-8.570 6 6 0 0 1 11.500.700A3.970 3.970 0 0 1 17.500 17h-1M12 11v10M8.700 17.700L12 21l3.300-3.300"/>',
@@ -24,10 +24,8 @@ const I = {
   mail: '<path d="M3 6h18v12H3zM3.500 6.500L12 13l8.500-6.500"/>', enter: '<path d="M11 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7M3 12h11M10 8l4 4-4 4"/>', leave: '<path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7M10 12h11M17 8l4 4-4 4"/>', wallet: '<path d="M4 7.500V18a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2 2 2 0 0 1 2-2h11v4M16 14.500h.01"/>', bid: '<path d="M4 20h9M6.500 11.500l6-6 5 5-6 6zM13.500 12.500l7 7M11 4l8 8"/>', key: '<circle cx="8" cy="15.500" r="4.500"/><path d="M11.500 12L20 3.500M16 7.500l3 3"/>',
 };
 export const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
-// One line of a card: a picture, and what it says. The words for the picture are read aloud, and show when it is tapped.
-export const line = (k, label, value) => `<dt aria-label="${label}" title="${label}">${I[k] ? icon(k) : k}</dt><dd>${value}</dd>`;
-// A short message: pictures for the eye, words for the ear.
-export const show = (el, seen, words = '') => { el.innerHTML = seen; if (words) el.setAttribute('aria-label', words); else el.removeAttribute('aria-label'); };
-// A button's face: `<button ${pic('done', 'Done')}</button>`. The words are for screen readers, and show when a mouse rests on it.
-export const pic = (k, label, extra = '') => `aria-label="${label}" title="${label}">${icon(k)}${extra}`;
-export const put = (b, k, label, before = '') => { if (b.dataset.pic === k + label) return; b.dataset.pic = k + label; b.innerHTML = before + icon(k); b.setAttribute('aria-label', label); b.title = label; };
+// One line of a card: a small picture, what it says in words, and the value. A whole sentence has no value.
+export const line = (k, label, value = '') => `<dt${value === '' ? ' class="wide"' : ''}>${I[k] ? icon(k) : k ? `<i aria-hidden="true">${k}</i>` : ''}<span>${label}</span></dt>${value === '' ? '' : `<dd>${value}</dd>`}`;
+// A button's face: `<button ${pic('done', 'Done')}</button>`: a picture and its word. The style sheet hides the word (.w) where there is no room.
+export const pic = (k, label, extra = '') => `aria-label="${label}" title="${label}">${icon(k)}<span class="w">${label}</span>${extra}`;
+export const put = (b, k, label, before = '') => { if (b.dataset.pic === k + label) return; b.dataset.pic = k + label; b.innerHTML = `${before}${k ? icon(k) : ''}<span class="w">${label}</span>`; b.setAttribute('aria-label', label); b.title = label; };
