@@ -1,7 +1,7 @@
 import { W, HZ } from './layout.js';
 import { css, mix, clamp } from './palette.js';
 import { drawStars } from './stars.js';
-import { drawVolcano } from './volcano.js';
+import { mamshaCoast, zonteCoast } from './coast.js';
 
 export function drawSky(c, S) {
   const g = c.createLinearGradient(0, 0, 0, HZ), L = S.L;
@@ -41,22 +41,10 @@ function drawMoon(c, S, b) {
 // Far shore of each beach, tinted by the light of the hour.
 export function drawFar(c, S) {
   const tint = (col, haze = .3) => css(mix(col.map((v, i) => v * S.L.amb[i] / 255), S.L.low, haze));
-  const x0 = 28 - S.cam * .55;
+  const x0 = 28 - S.cam * .55 + (S.pan || 0);
   for (const b of S.views) {
     if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; c.translate(x0, 0);
-    if (b.id === 'mamsha') {
-      c.fillStyle = tint([120, 150, 175], .45);
-      const T = [[-40, 42, 24], [-18, 74, 15], [-2, 30, 20], [16, 50, 16], [40, 34, 22], [66, 58, 14], [84, 44, 20], [112, 76, 13], [129, 52, 22], [158, 88, 15], [178, 66, 18], [202, 40, 30], [240, 56, 14], [262, 30, 34]];
-      T.forEach(([x, h, w], i) => { c.beginPath(); if (i % 3 === 1) { c.moveTo(x, HZ); c.lineTo(x, HZ - h + 8); c.quadraticCurveTo(x + w * .2, HZ - h - 6, x + w, HZ - h + 14); c.lineTo(x + w, HZ); } else if (i % 3 === 2) c.ellipse(x + w / 2, HZ, w / 2, h, 0, Math.PI, 0); else c.rect(x, HZ - h, w, h); c.fill(); });
-      c.fillRect(-120, HZ - 6, 440, 6);
-      if (S.L.night > .1) { c.globalAlpha = b.a * S.L.night; c.fillStyle = '#ffd98a'; T.forEach(([x, h, w], i) => { for (let y = 8; y < h - 12; y += 7) for (let q = 3; q < w - 3; q += 5) if ((i * 7 + y * 3 + q * 5) % 11 < 4) c.fillRect(x + q, HZ - y, 1.7, 2); }); }
-    } else {
-drawVolcano(c, S, tint);
-      c.fillStyle = tint([62, 120, 72], .18); c.beginPath(); c.moveTo(1140, HZ); c.bezierCurveTo(1180, HZ - 40, 1210, HZ - 36, 1240, HZ - 74); c.bezierCurveTo(1290, HZ - 104, 1360, HZ - 80, 1700, HZ - 96); c.lineTo(1700, HZ); c.fill();
-      c.beginPath(); c.moveTo(-90, HZ - 50); c.bezierCurveTo(60, HZ - 74, 120, HZ - 30, 230, HZ); c.lineTo(-90, HZ); c.fill();
-      c.fillStyle = tint([92, 78, 70], .12); c.beginPath(); c.moveTo(1143, HZ); c.lineTo(1180, HZ - 17); c.lineTo(1250, HZ - 15); c.lineTo(1300, HZ - 24); c.lineTo(1700, HZ - 20); c.lineTo(1700, HZ); c.fill();
-      if (S.L.night > .1) { c.globalAlpha = b.a * S.L.night; c.fillStyle = '#ffc56e'; for (let i = 0; i < 12; i++) c.fillRect(1235 + i * 19, HZ - 34 - (i * 13 % 22), 2, 2); }
-    }
+    (b.id === 'mamsha' ? mamshaCoast : zonteCoast)(c, S, tint, b.a);
     c.restore();
   }
 }

@@ -8,20 +8,20 @@ let shared; const surface = () => shared ||= new Surface();
 export const canDraw = () => surface().ok;
 
 export class View {
-  constructor() { this.rot = 0; this.hw = 5; this.cx = this.cy = 0; this.local = [240, 225, 190]; this.sea = [70, 170, 185]; this.sun = [.35, .5, .79]; this.night = 0; }
+  constructor() { this.rot = 0; this.angle = 0; this.hw = 5; this.cx = this.cy = 0; this.local = [240, 225, 190]; this.sea = [70, 170, 185]; this.sun = [.35, .5, .79]; this.night = 0; }
   grid(X, Y) { const m = N - 1; return this.rot === 0 ? [X, Y] : this.rot === 1 ? [Y, m - X] : this.rot === 2 ? [m - X, m - Y] : [m - Y, X]; }
-  back(x, y) { const m = N - 1; return this.rot === 0 ? [x, y] : this.rot === 1 ? [m - y, x] : this.rot === 2 ? [m - x, m - y] : [y, m - x]; }
+  // angle: in Play, how far you have walked around the castle, in radians.
+  back(x, y) { const m = N - 1; if (this.angle) { const h = m / 2, c = Math.cos(this.angle), s = Math.sin(this.angle), p = x - h, q = y - h; return [h + c * p - s * q, h + s * p + c * q]; } return this.rot === 0 ? [x, y] : this.rot === 1 ? [m - y, x] : this.rot === 2 ? [m - x, m - y] : [y, m - x]; }
   screen(X, Y, z) { return [this.cx + (X - Y) * this.hw, this.cy + (X + Y - (N - 1)) * this.hw * FLAT - (z - GROUND + .5) * this.hw * UP]; }
   flat(px, py, z) { const u = (px - this.cx) / this.hw, v = (py - this.cy + (z - GROUND + .5) * this.hw * UP) / (this.hw * FLAT) + N - 1; return [(u + v) / 2, (v - u) / 2]; }
   spot(px, py, z) { const [X, Y] = this.flat(px, py, z), [x, y] = this.grid(Math.round(X), Math.round(Y)); return { x, y, z }; } // the cell on layer z under a point on the screen
   pick(s, px, py) { for (let z = TALL - 1; z > -.5; z -= .2) { const [X, Y] = this.flat(px, py, z), a = Math.round(X), b = Math.round(Y), c = Math.round(z); if (a < 0 || b < 0 || a >= N || b >= N) continue; const [x, y] = this.grid(a, b); if (s.mat[at(x, y, c)]) return { x, y, z: c }; } return null; } // the first grain the eye meets
-  // Sunlight for this moment, from where the sun really is: over the sea, to one side, or behind you. Straight in front or behind is eased to the side, to show the castle's shape. At night, the moon's soft light.
   // The light comes from where the sun or moon really is. Only its height is kept within bounds, so that shadows neither vanish nor run off the plot.
-  light(lamp, night) { const a = lamp.rel * Math.PI / 180, h = clamp(lamp.alt, 16, 72) * Math.PI / 180, side = Math.sin(a) * Math.cos(h), sea = Math.cos(a) * Math.cos(h); this.sun = [(side - sea) * Math.SQRT1_2, (-side - sea) * Math.SQRT1_2, Math.sin(h)]; this.night = night; }
+  light(lamp, night) { const a = lamp.rel * Math.PI / 180 + this.angle, h = clamp(lamp.alt, 16, 72) * Math.PI / 180, side = Math.sin(a) * Math.cos(h), sea = Math.cos(a) * Math.cos(h); this.sun = [(side - sea) * Math.SQRT1_2, (-side - sea) * Math.SQRT1_2, Math.sin(h)]; this.night = night; }
   // The castle on its own clear sheet. changed: the sand moved since last time.
   render(s, w, h, { changed = true, beach = true } = {}) {
     const f = surface(); if (!f.ok || f.lost) return null; const stamp = `${this.local.map(v => v | 0)}`; if (changed || f.of !== s || f.stamp !== stamp) { f.load(s, this.local, COLOURS); f.of = s; f.stamp = stamp; } f.water(s);
-    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, sun: this.sun, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: s.sea === null ? ZONES[s.zone].wet : 9, beach }); return f.cv;
+    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, angle: this.angle, sun: this.sun, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: s.sea === null ? ZONES[s.zone].wet : 9, beach }); return f.cv;
   }
   outline(c, z = GROUND - .5) { const m = N - 1, p = [[-.5, -.5], [m + .5, -.5], [m + .5, m + .5], [-.5, m + .5]].map(([X, Y]) => this.screen(X, Y, z)); c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); }
   // Front, Right, Back and Left, written on the sand along each edge.

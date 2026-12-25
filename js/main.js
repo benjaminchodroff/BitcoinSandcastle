@@ -15,11 +15,11 @@ const cv = document.getElementById('beach'), c = cv.getContext('2d', { alpha: fa
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const G = {
   offset: q.get('t') ? Date.parse(q.get('t')) - Date.now() : 0, fast: false, peek: false, t: 0, cam: 0, vw: 1168, now: 0, glide: 0,
-  life: new Director(), sound: new Sound(store), volcano: 0,
+  life: new Director(), sound: new Sound(store),
   get radio() { return this.sound.radio; }, get beach() { return this.turn.id; }, get k01() { return this.turn.k; },
   get isLive() { return !this.offset && !this.fast; },
   setTime(t) { this.offset = t - Date.now(); this.cut = true; }, goLive() { this.offset = 0; this.fast = false; this.peek = false; this.cut = true; }, setFast(v) { this.fast = v; },
-  togglePeek() { this.peek = !this.peek; this.peeked = true; }, erupt() { this.volcano = this.now; },
+  togglePeek() { this.peek = !this.peek; this.peeked = true; },
   jump(k) { // two minutes before the moment itself
     const [what, id] = k.split('-'), start = Math.floor((this.t + 4 * HOUR) / DAY) * DAY - 4 * HOUR; this.fast = false;
     const e = nextSun(BEACHES[id], start, what === 'sunrise' ? 1 : -1); this.setTime(e - (what === 'sunrise' ? -2 : 4) * 6e4); this.t = Date.now() + this.offset; this.peek = beachAt(this.t) !== id;
@@ -65,7 +65,7 @@ function frame(ms) {
   else if (!T.busy && to !== T.id) { T.start(to, G.t, G.fast ? QUICK : G.peeked ? PEEK : REAL); G.peeked = false; }
   const times = T.update(dt, G.t); G.radio.tune(T.id);
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
-  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, volcano: G.volcano, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
+  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
   G.life.update(G.S, dt);
   if (G.walk.open) { G.walk.frame(dt, G.S); requestAnimationFrame(frame); return; }
   if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }

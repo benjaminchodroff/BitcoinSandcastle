@@ -7,9 +7,9 @@ export const PROPS = [
   { id: 'sign', s: .8, hit: [-71, -84, 142, 90], label: 'Beach sign', draw: sign },
   { id: 'radio', s: .85, hit: [-32, -48, 64, 56], label: 'Radio', draw: radio },
   { id: 'comb', s: .76, hit: [-25, -46, 50, 52], label: 'Bucket and metal detector', draw: comb },
-  { id: 'dive', s: .76, hit: [-26, -66, 53, 74], label: 'Dive flag and tank', draw: dive },
-  { id: 'surf', s: .76, hit: [-26, -70, 57, 78], label: 'Surfboard', draw: surfboards },
-].map(p => ({ ...p, x: PLACES[p.id], y: LINE }));
+  { id: 'dive', s: 1.12, y: 500, hit: [-44, -96, 85, 104], label: 'Dive flag and tank', draw: dive },
+  { id: 'surf', s: 1.12, y: 502, hit: [-42, -102, 90, 110], label: 'Surfboard', draw: surfboards },
+].map(p => ({ ...p, x: PLACES[p.id], y: p.y || LINE }));
 export function shadow(c, S, x, y, w, h) { // falls away from the sun
   const L = S.lamp; if (L.k < .03) return;
   const dx = clamp(L.dx * h, -90, 90); c.fillStyle = `rgba(30,20,40,${.24 * L.k})`;

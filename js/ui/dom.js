@@ -19,7 +19,6 @@ export function setupUI(G) {
   $('live').onclick = () => G.goLive(); $('fast').onclick = () => G.setFast(!G.fast);
   for (const k of ['sunrise-mamsha', 'sunset-mamsha', 'sunrise-zonte', 'sunset-zonte']) $(k).onclick = () => G.jump(k);
   for (const k in CAST) if (CAST[k].rare) { const b = document.createElement('button'); b.textContent = k === 'squid' ? 'giant squid' : k; b.dataset.at = CAST[k].at || ''; b.onclick = () => G.life.call(k, G.S); $('sightings').append(b); }
-  { const b = document.createElement('button'); b.textContent = 'volcano'; b.dataset.at = 'zonte'; b.onclick = () => G.erupt(); $('sightings').append(b); }
   { const b = document.createElement('button'); b.textContent = 'hidden sats'; b.onclick = () => { $('test').hidden = true; G.walk.test = true; G.walk.enter(); }; $('sightings').append(b); }
   $('handover').onclick = () => { const s = nextSpin(G.t); G.setTime(s - 5000); G.peek = false; G.fast = false; };
   // Upright phones get a hint. It goes after a while, when tapped, or when the phone is turned.
