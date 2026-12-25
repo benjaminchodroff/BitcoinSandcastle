@@ -8,7 +8,7 @@ export function dice(seed) { let s = (seed * 2654435761 >>> 0) || 1; return () =
 export const hourOf = t => Math.floor(t / FRESH);
 export function layOut(hour, beach) {
   const r = dice(hour * 2 + (beach === 'zonte' ? 1 : 0) + 7), out = []; for (let i = 0; i < 9; i++) r();
-  const pick = buried => { let u = r(), rare = 0; while (rare < ODDS.length - 1 && (u -= ODDS[rare]) > 0) rare++; const l = Object.entries(FINDS).filter(([, f]) => !!f.buried === buried && f.rare === rare && f.n && (!f.at || f.at === beach)); let q = r() * l.reduce((a, [, f]) => a + f.n, 0); for (const [k, f] of l) if ((q -= f.n) <= 0) return k; return l[0][0]; };
+  const pick = buried => { let u = r(), rare = 0; while (rare < ODDS.length - 1 && (u -= ODDS[rare]) > 0) rare++; const l = Object.entries(FINDS).filter(([, f]) => !!f.buried === buried && f.rare === rare && f.n && !f.under && (!f.at || f.at === beach)); let q = r() * l.reduce((a, [, f]) => a + f.n, 0); for (const [k, f] of l) if ((q -= f.n) <= 0) return k; return l[0][0]; };
   const put = (n, buried) => { for (let i = 0; i < n; i++) { const kind = pick(buried), f = FINDS[kind]; let x, y, k = 0; do { x = 60 + r() * (LONG - 120); y = f.wet && r() < .75 ? 118 + r() * 95 : 120 + r() * (DEEP - 160); } while (k++ < 20 && out.some(o => Math.hypot(o.x - x, o.y - y) < 42)); out.push({ id: `${buried ? 'b' : 's'}${i}`, kind, x, y, a: r() * 6.283, buried }); } };
   put(ON_TOP, false); put(BELOW, true); return out;
 }

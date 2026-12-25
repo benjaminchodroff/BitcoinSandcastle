@@ -38,7 +38,7 @@ export class Radio {
     for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 2 - 1) * (1 - i / b.length) ** 3; }
     this.verb = ctx.createConvolver(); this.verb.buffer = ir;
     const wet = ctx.createGain(); wet.gain.value = .22;
-    this.verb.connect(wet).connect(this.master); this.master.connect(comp).connect(ctx.destination);
+    this.verb.connect(wet).connect(this.master); this.water = ctx.createBiquadFilter(); this.water.type = 'lowpass'; this.water.frequency.value = this.sunk ? 420 : 20000; this.master.connect(this.water).connect(comp).connect(ctx.destination);
     const n = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nb = n.getChannelData(0);
     for (let i = 0; i < nb.length; i++) nb[i] = Math.random() * 2 - 1;
     this.noise = n; this.bus = {};
@@ -59,6 +59,7 @@ export class Radio {
   watch() { const t = this.ctx.currentTime, now = performance.now(); if (t !== this.seen) { this.seen = t; this.movedAt = now; } this.frozen = now - this.movedAt > 1200; }
   get playing() { return this.on && this.ctx.state === 'running' && !this.frozen; }
   sleep() { this.on = false; clearInterval(this.timer); this.timer = null; if (this.ctx) { this.master.gain.cancelScheduledValues(0); this.master.gain.value = 0; this.ctx.suspend().catch(() => {}); } } // straight away, when the player leaves
+  under(on) { this.sunk = on; this.water?.frequency.setTargetAtTime(on ? 420 : 20000, this.ctx.currentTime, .3); } // heard from under water
   reset() { this.sleep(); this.ctx?.close().catch(() => {}); this.ctx = null; this.frozen = false; }
   fade(v, s) { const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); }
   tune(id) {

@@ -17,11 +17,13 @@ This describes the whole game in plain words: first what is live today, then wha
 7. [Visitors on the Path](#7-visitors-on-the-path)
 8. [Names, Polaroids and files](#8-names-polaroids-and-files)
 9. [Walking the beach](#9-walking-the-beach)
-10. [The living beach](#10-the-living-beach)
-11. [Saving, and never losing a castle](#11-saving-and-never-losing-a-castle)
-12. [Planned](#12-planned)
-13. [Open questions](#13-open-questions)
-14. [Rules for changing the game](#14-rules-for-changing-the-game)
+10. [Scuba](#10-scuba)
+11. [Surfing](#11-surfing)
+12. [The living beach](#12-the-living-beach)
+13. [Saving, and never losing a castle](#13-saving-and-never-losing-a-castle)
+14. [Planned](#14-planned)
+15. [Open questions](#15-open-questions)
+16. [Rules for changing the game](#16-rules-for-changing-the-game)
 
 ---
 
@@ -75,7 +77,7 @@ A plot is called by its name and number, such as "Villa #5". Until payments open
 
 **Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. In Play every castle is seen from the same distance, so that grains look the same size; a very big one from further back. Zoom, the countdown and the camera are along the bottom. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
-**The pay buttons** are in place on Villas (Bid), Beach plots (Rent), surfing, scuba and the "Rent Me" board. They open a sheet with the amount and "Pay with Lightning", which says that payments are not open yet. Nothing is charged. `js/pay/pay.js` is the one place to connect them.
+**The pay buttons** are in place on Villas (Bid), Beach plots (Rent) and the "Rent Me" board. They open a sheet with the amount and "Pay with Lightning", which says that payments are not open yet. Nothing is charged. `js/pay/pay.js` is the one place to connect them.
 
 **Free plots: Path and Surf.** Nobody signs in there, so nobody can prove a castle is theirs.
 
@@ -88,6 +90,8 @@ A plot is called by its name and number, such as "Villa #5". Until payments open
 **Playing together.** One server keeps the castles on the free plots for everyone (`server/`). Tapping the beach sign shows how many people are here. You need no account to build: the phone holds a random key that proves an unfinished castle is its own. If the server cannot be reached, building goes on, and what was built goes up when it is back.
 
 ## 4. Building
+
+Buttons are pictures, so that people need less English to play. Each has a name for screen readers. Words are kept where a wrong tap cannot be undone.
 
 Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change. There, drag with one finger or twist with two to walk around it: along the shore to either side, and behind it to an endless beach under a cliff, of pale sand at Mamsha and of dark earth with green on top at El Zonte. The sun, the shadows, the stars and the sea all turn with you. Behind a Surf or Beach castle the water is on your side, and comes in past you towards it; from a Villa, the sea is then behind you. Fit goes back to the front.
 
@@ -182,7 +186,48 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 
 **Hidden sats** are part of the plan below. Until payments work there are none on the beach. 
 
-## 10. The living beach
+## 10. Scuba
+
+Tap the dive flag. You start under the boat with **10 minutes of air**, and see the water from the side.
+
+- **Moving.** Hold a finger where you want to swim, or tap a spot. Arrow keys work too.
+- **Air** runs out in real time, and stands still while you look at your finds. A jellyfish sting costs 20 seconds. When it is gone you float up. Nobody is ever hurt, and you keep what you found. **Go up** ends a dive early.
+- **Two different seas.** Off Mamsha: a warm, shallow coral reef down to 16 m, with seagrass and the wreck of an old pearling dhow. Off El Zonte: black rock and sea fans, and then a drop into the dark, 41 m down.
+- **Treasure** lies on the sea bed: 30 things off Mamsha and 34 off El Zonte. Swim over something to pick it up. There are also 3 chests, with better odds, in more dangerous places. Open one with four taps on the button.
+- **Sea life** counts as seen when you swim close. There are 26 animals off Mamsha and 28 off El Zonte, and only those that live there. Small fish hurry away.
+- **A turtle in a net** is somewhere in each sea every hour. Four cuts with the knife set it free.
+- **Every hour** treasure and animals are dealt again, the same for everybody, with the same odds as on the beach. Finds go into the same list, and into your account.
+- **Light.** It gets darker with depth, and at night, when you have a torch, and plankton glows where you swim. The radio sounds muffled.
+
+**The giant squid** lives at the bottom of the trench off El Zonte. The Gulf is too shallow for it.
+
+1. Below 22 m, and near it, it starts to **watch** you. Leave, and nothing happens.
+2. After 3.5 seconds it **hunts**. You swim faster than it does. It turns back at 18 m, where there is light, or after 25 seconds. When it is close, one stroke of the knife drives it off.
+3. If it catches you, it **holds on**, and you lose air seven times as fast. Five cuts set you free. After 9 seconds it lets go by itself.
+4. Driven off, it leaves a cloud of ink and stays away for 80 seconds.
+
+| Group | What there is |
+|---|---|
+| From the sea bed | Common: oyster, lost diving mask, fishing weight. Uncommon: clay jar, ship's lantern. Rare: brass compass; at Mamsha a pearl diver's nose clip; at El Zonte a jade bead. Very rare: gold bar |
+| Also there | Soda cans, plastic bottles and old fishing nets to clean up, silver coins, very rarely gold coins, and at Mamsha pearls |
+| Seen in both seas | Common: sergeant major, parrotfish. Uncommon: octopus, stingray. Rare: seahorse. Very rare: whale shark |
+| Seen off Mamsha | Common: yellowbar angelfish, hamour. Uncommon: clownfish, cuttlefish, hawksbill turtle. Rare: sea snake, dugong |
+| Seen off El Zonte | Common: king angelfish, guineafowl puffer. Uncommon: Moorish idol, green moray, olive ridley turtle. Rare: spotted eagle ray, scalloped hammerhead. Very rare: giant manta ray |
+| Done | Rare: turtle set free, and at El Zonte: giant squid, driven off |
+
+## 11. Surfing
+
+Tap the surfboards. You have **10 minutes of surfing**, and ride one wave after another for as long as you stay up.
+
+- **One finger.** Hold to drop down the wave, which gives speed. Let go to climb. Hit the top fast enough and you fly. Hold in the air to spin, and let go to level out. The space bar and the down arrow work too. A finger on the screen shows beginners when to press.
+- **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**.
+- **A wave** lasts 24 seconds. Then it dies down and the next one rises: a little bigger and a little faster each time.
+- **Points:** 10 a second for staying up, 40 a second more in the tube, 25 for a good jump, 150 for a spin, and more for two or three in one jump.
+- **Falling** ends the ride. You are back on the first wave two seconds later. Your best ride is kept on the phone.
+- **Two different seas.** The waves off Mamsha are small and gentle. Those of El Zonte are bigger and faster.
+- **After dark** there is no surfing.
+
+## 12. The living beach
 
 - **At sea and in the air:** gulls, clouds, sailboats, windsurfers, surfers and jet skis, and now and then an advertising plane. Dhows only at Mamsha, and small fishing boats only at El Zonte.
 - **Wild animals** are special. There is never more than one kind at a time, and 4 to 9 minutes of empty sea between them. They come by day, where you are looking, and only those that live there:
@@ -191,10 +236,10 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 - **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton.
 - **On the sand:** crabs, a kid with a kite by day, and footprints along the Path.
 - **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
-- **The bucket and metal detector** start a walk. **The "Rent Me" board, the surfboards and the dive flag** open a card about what is coming.
+- **The bucket and metal detector** start a walk. **The dive flag** starts a dive, **the surfboards** a surf. **The "Rent Me" board** opens a card about what is coming.
 - Signs and gear stand in the gaps, so that nothing covers a plot. The dive flag is by the palms at the left end, the surfboards by those at the right.
 
-## 11. Saving, and never losing a castle
+## 13. Saving, and never losing a castle
 
 Your own castles are kept in the browser that built them, and those on the free plots on the server too. Clearing the browser's data, or using a private tab, loses Villa and Beach castles. Export keeps a copy.
 
@@ -212,13 +257,13 @@ A castle is only lost in the ways the game means it to be: the tide, a visitor o
 
 # Planned
 
-## 12. Planned
+## 14. Planned
 
 None of this is built yet. Details may change.
 
 **Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Payments go to the owner's BTCPay Server. If it is down:
 
-- free plots, surfing and scuba are open to all at no charge
+- free plots, surfing and diving are open to all at no charge
 - Villas stay as they are
 - the beach shows a "lifeguard off duty" sign, with a stormy sky and sea
 
@@ -231,9 +276,9 @@ None of this is built yet. Details may change.
 - If they do not, the Villa passes to the challenger. Bids are spent: an owner who loses a Villa is not refunded.
 - Alerts go out over Nostr.
 
-**Surfing.** From 10 sats, more when it is busy. Up to 10 surfers at once, for up to 10 minutes: go from wave to wave and stay up as long as you can.
+**Paid surfing.** Surfing is free until payments work, and everybody has the sea to themselves. Then it costs from 10 sats for 10 minutes, more when it is busy, with up to 10 surfers at once who can see each other.
 
-**Scuba.** Priced like surfing. See fish and other sea life, and collect treasure. Stay away from the giant squid. If it attacks, you have a knife.
+**Paid diving.** Diving is free until payments work. Then ten minutes of air cost the same as surfing.
 
 **Hidden sats.** Real bitcoin to find with the metal detector.
 
@@ -247,20 +292,19 @@ None of this is built yet. Details may change.
 
 **The advertising board.** Rented by the month, in sats. The renter's picture is 1200 × 600 and can be changed up to 4 times a month.
 
-## 13. Open questions
+## 15. Open questions
 
-- Does paid surfing close after dark, while night diving stays open?
 - Is each advert looked at by a person before it goes up?
 - How are castle names checked, now that strangers can see them? Today they are letters and digits only, and the owner of the beach can take a castle down or remove its name (`server/README.md`).
 - May anyone export a castle that somebody else built? Today they cannot; they can take a Polaroid.
 - Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the first real payout.
 
-## 14. Rules for changing the game
+## 16. Rules for changing the game
 
 **Testing.** Add `?test` to the address to see the testing buttons: moving the clock, "Test high tide", "Test visitor", calling animals, and burying pretend sats. Players never see them. A test never costs a castle: "Stop" brings it back.
 
 - Change this page together with the game. Move things from Planned to Live when they are published.
-- Never break a saved castle or a castle file (section 11 and CASTLE-FORMAT.md).
+- Never break a saved castle or a castle file (section 13 and CASTLE-FORMAT.md).
 - Never renumber plots: a castle is saved under its plot's name and number.
 - Keep the wording in the game short and plain.
 - Keep every module under 32 KB, with no build step.
