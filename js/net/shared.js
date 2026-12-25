@@ -6,7 +6,7 @@ const GAP = 7000;   // a castle being built is sent at most this often
 export class Shared {
   // keep: get and set small texts on the phone. Socket and clock can be swapped for tests.
   constructor({ url, keep, Socket = globalThis.WebSocket, clock = () => Date.now() }) {
-    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0;
+    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.session = keep?.get?.('session') || '';
   }
   on(p) { return this.known && !!FREE[p.zone]; }
   get(p) { return this.map.get(id(p)) || null; }          // { s, t, f, n, mine }, with times by this phone's clock
@@ -18,8 +18,8 @@ export class Shared {
 
   open() {
     if (!this.url || this.ws || this.asleep) return; clearTimeout(this.again); let ws; try { ws = this.ws = new this.Socket(this.url + '/live'); } catch { this.ws = null; this.later(); return; }
-    ws.onopen = () => ws.send(JSON.stringify({ k: 'hello', key: this.key() })); ws.onmessage = e => { if (ws !== this.ws || e.data === 'pong') { this.beat = this.clock(); return; } let m; try { m = JSON.parse(e.data); } catch { return; } this.beat = this.clock(); this.take(m); };
-    ws.onclose = () => { if (ws === this.ws) { this.ws = null; this.online = false; for (const w of this.wait.values()) w.id = 0; this.later(); } }; ws.onerror = () => {}; this.beat = this.clock(); clearInterval(this.pulse); this.pulse = setInterval(() => this.tick(), 1000); this.pulse?.unref?.();
+    ws.onopen = () => ws.send(JSON.stringify({ k: 'hello', key: this.key(), session: this.session || undefined })); ws.onmessage = e => { if (ws !== this.ws || e.data === 'pong') { this.beat = this.clock(); return; } let m; try { m = JSON.parse(e.data); } catch { return; } this.beat = this.clock(); this.take(m); };
+    ws.onclose = () => { if (ws === this.ws) { this.ws = null; this.online = false; for (const w of this.wait.values()) w.id = 0; for (const f of this.asks.values()) f({ no: 'line' }); this.later(); } }; ws.onerror = () => {}; this.beat = this.clock(); clearInterval(this.pulse); this.pulse = setInterval(() => this.tick(), 1000); this.pulse?.unref?.();
   }
   later() { clearInterval(this.pulse); clearTimeout(this.again); if (this.asleep) return; this.again = setTimeout(() => this.open(), Math.min(60000, 1500 * 2 ** Math.min(6, this.tries++)) * (.7 + Math.random() * .6)); this.again?.unref?.(); }
   drop() { const ws = this.ws; if (!ws) return; ws.onclose(); try { ws.close(); } catch { /* already */ } }
@@ -27,14 +27,17 @@ export class Shared {
   wake() { clearTimeout(this.rest); this.asleep = false; this.tries = 0; if (this.ws && this.clock() - this.beat > 40000) this.drop(); this.open(); }
   tick() { const now = this.clock(); if (now - this.beat > 45000) { this.drop(); return; } if (now - (this.pinged || 0) > 20000 && this.ws?.readyState === 1) { this.pinged = now; this.ws.send('ping'); } this.flush(); }
 
+  // A question about the account. Always answers: { no: 'line' } if the server cannot be reached.
+  ask(what, more = {}) { return new Promise(done => { if (!this.online || this.ws?.readyState !== 1) { done({ no: 'line' }); return; } const id = `a${++this.serial}`, end = r => { clearTimeout(late); this.asks.delete(id); done(r); }, late = setTimeout(() => end({ no: 'line' }), 20000); this.asks.set(id, end); this.ws.send(JSON.stringify({ k: 'ask', id, do: what, ...more })); }); }
   mine(d) { return { ...d, t: d.t - this.off, f: d.f ? d.f - this.off : 0 }; } // the server's times, by our clock
   take(m) {
     if (m.now) this.off = m.now - this.clock();
     if (m.k === 'all') {
       const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people;
       for (const [k, d] of waiting) { const there = this.map.get(k); if (!there || there.mine && !there.f) { if (d) this.map.set(k, d); else this.map.delete(k); } } // ours is newer
-      this.online = true; this.tries = 0; const first = !this.known; this.known = true; this.shout(null, first ? 'first' : 'all'); this.flush(); return;
+      this.mail = !!m.mail; this.online = true; this.tries = 0; this.onme?.(m.me || null); const first = !this.known; this.known = true; this.shout(null, first ? 'first' : 'all'); this.flush(); return;
     }
+    if (m.k === 'said') { this.asks.get(String(m.id))?.(m); return; }
     if (m.k === 'people') { this.people = m.n; return; }
     if (m.k === 'castle') { const k = m.castle.p; if (m.castle.mine && this.wait.has(k)) return; this.map.set(k, this.mine(m.castle)); this.shout(k, 'castle'); return; }
     if (m.k === 'gone') { const d = this.map.get(m.p); if (d?.mine && this.wait.has(m.p)) return; this.map.delete(m.p); this.shout(m.p, d?.mine ? 'removed' : 'gone'); return; }

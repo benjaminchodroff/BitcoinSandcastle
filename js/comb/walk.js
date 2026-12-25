@@ -1,9 +1,10 @@
 // The walk along the beach, looking down: one person seen from above, the sand, the wash of the waves, and whatever lies there.
-import { FINDS, GROUPS } from './finds.js';
+import { FINDS, GROUPS, RARE } from './finds.js';
 import { LONG, DEEP, EDGE, layOut, hourOf, signal, dug, FRESH } from './strand.js';
 import { check } from './check.js';
 import { Beeper } from './beeper.js';
 import * as bag from './bag.js';
+import { accountBox } from '../ui/account.js';
 import { BASE, css, mix, clamp } from '../scene/palette.js';
 const PACE = 150, NEAR = 40, SHOW = 370; // steps of sand a second; how close to pick something up; how much sand the short side of the screen shows
 const speckled = {}; function speckle(id) { if (speckled[id]) return speckled[id]; const k = document.createElement('canvas'); k.width = k.height = 256; const c = k.getContext('2d'); let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 2300; i++) { c.fillStyle = r() < .55 ? BASE[id].speckD : BASE[id].speckL; const z = .8 + r() * 1.5; c.fillRect(r() * 256, r() * 256, z, z); } return speckled[id] = k; }
@@ -11,8 +12,8 @@ export class Walk {
   constructor(G) {
     this.G = G; const el = this.el = document.createElement('section'); el.id = 'walk'; el.hidden = true;
     el.innerHTML = `<canvas aria-label="The beach at your feet"></canvas><div id="walkTop"><button data-w="bag">Finds <b id="bagCount"></b></button><button data-w="tool" aria-pressed="false">Metal detector</button><button data-w="close">Done</button></div><button id="dig" data-w="dig" hidden>Dig</button><div id="found" role="status" hidden></div>
-    <div id="bag" class="panel" hidden><button class="x" data-w="bagClose" aria-label="Close">×</button><h2>Your finds</h2><div id="bagList"></div></div>`; document.body.append(el);
-    this.cv = el.querySelector('canvas'); this.c = this.cv.getContext('2d', { alpha: false }); this.beep = new Beeper(); const $ = q => el.querySelector(q); this.$ = $;
+    <div id="bag" class="panel" hidden><button class="x" data-w="bagClose" aria-label="Close">×</button><h2>Your finds</h2><p id="bagNew"></p><div id="bagList"></div><div id="account"></div></div>`; document.body.append(el);
+    this.cv = el.querySelector('canvas'); this.c = this.cv.getContext('2d', { alpha: false }); this.beep = new Beeper(); const $ = q => el.querySelector(q); this.$ = $; this.box = accountBox($('#account'), G.account); G.account.hear(() => { this.count(); if (!$('#bag').hidden) this.showBag(); if (this.items) this.items = this.items.filter(o => !bag.isGone(this.hour, this.beach, o.id)); });
     const act = { close: () => this.close(), tool: () => this.wield(!this.tool), dig: () => this.dig(), bag: () => this.showBag(), bagClose: () => { $('#bag').hidden = true; } }; el.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) act[b.dataset.w](); });
     const cv = this.cv, at = e => { const p = this.toSand(e.clientX, e.clientY), hit = this.items.find(o => !o.buried && Math.hypot(o.x - p.x, o.y - p.y) < 30); this.want = hit || null; this.go = hit ? { x: hit.x, y: hit.y } : p; };
     cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); this.finger = [e.clientX, e.clientY]; this.pressed = performance.now(); at(e); }); cv.addEventListener('pointermove', e => { if (this.finger) this.finger = [e.clientX, e.clientY]; });
@@ -24,7 +25,7 @@ export class Walk {
     this.beach = this.G.beach; this.hour = hourOf(this.G.t); this.items = this.fresh(); this.x = LONG * (.42 + Math.random() * .16); this.y = 330; this.turn = 0; this.cam = { x: this.x, y: this.y }; this.prints = []; this.fx = []; this.stride = 0; this.go = this.want = this.finger = null; this.digging = 0; if (this.test) { this.items.push({ id: 'test', kind: 'sats', x: this.x + 90, y: this.y + 40, a: 0, buried: true, sats: 21, test: true }); this.test = false; this.wield(true); } else this.wield(false);
     this.el.hidden = false; this.fit(); this.count(); this.say('');
   }
-  fresh() { const gone = bag.taken(this.hour, this.beach); return layOut(this.hour, this.beach).filter(o => !gone.has(o.id)); }
+  fresh() { const gone = bag.taken(this.hour, this.beach); return layOut(this.hour, this.beach).filter(o => !gone.has(o.id) && !bag.isGone(this.hour, this.beach, o.id)); }
   close() { this.el.hidden = true; this.beep.stop(); this.$('#bag').hidden = true; }
   wield(on) { this.tool = on; const b = this.$('[data-w=tool]'); b.setAttribute('aria-pressed', on); this.$('#dig').hidden = !on; if (!on) this.beep.stop(); }
   fit() { if (!this.open) return; const d = Math.min(2, devicePixelRatio || 1); this.cv.width = Math.round(innerWidth * d); this.cv.height = Math.round(innerHeight * d); this.k = Math.min(this.cv.width, this.cv.height) / SHOW; this.d = d; }
@@ -34,12 +35,13 @@ export class Walk {
   count() { this.$('#bagCount').textContent = bag.total() || ''; }
   take(o) {
     this.items.splice(this.items.indexOf(o), 1); if (!o.test) bag.take(this.hour, this.beach, o.id); const f = FINDS[o.kind]; this.want = null; this.fx.push({ kind: o.kind, x: o.x, y: o.y, a: o.a, age: 0 });
-    if (o.kind === 'sats') { this.reward(o); return; } const n = bag.add(o.kind); this.count(); this.say(n === 1 ? `${f.name}. Your first!` : f.group === 'trash' ? `${f.name}. Cleaned up` : `${f.name}, ${n} so far`);
+    if (o.kind === 'sats') { this.reward(o); return; } const n = bag.add(o.kind, this.proof(o)); this.count(); this.G.account.send(); this.say(f.rare > 1 ? `${f.name}. ${RARE[f.rare]}!${n === 1 ? ' Your first' : ''}` : n === 1 ? `${f.name}. Your first!` : f.group === 'trash' ? `${f.name}. Cleaned up` : `${f.name}, ${n} so far`);
   }
-  meet(o) { if (o.met) return; o.met = true; const n = bag.add(o.kind); this.count(); this.say(n === 1 ? `${FINDS[o.kind].name}. Your first!` : `${FINDS[o.kind].name}, seen ${n} times`); }
+  proof(o) { return this.G.isLive && !o.test ? [this.hour, this.beach, o.id] : null; }
+  meet(o) { if (o.met) return; o.met = true; const n = bag.add(o.kind, this.proof(o)); this.count(); this.G.account.send(); this.say(FINDS[o.kind].rare > 1 ? `${FINDS[o.kind].name}. ${RARE[FINDS[o.kind].rare]}!` : n === 1 ? `${FINDS[o.kind].name}. Your first!` : `${FINDS[o.kind].name}, seen ${n} times`); }
   async reward(o) { this.beep.stop(); this.busy = true; const ok = await check(this.el); this.busy = false; if (!this.open) return; this.say(ok ? `${o.sats} sats. Pretend ones, for testing` : 'Not this time', 5000); }
   dig() { if (!this.tool || this.digging || this.busy) return; this.go = null; this.finger = null; this.hole = this.coil(); this.digging = .001; }
-  showBag() { this.$('#bagList').innerHTML = ''; const have = bag.all(); let any = false; for (const g in GROUPS) { const l = Object.keys(FINDS).filter(k => FINDS[k].group === g && have[k]); if (!l.length) continue; any = true; const h = document.createElement('h3'); h.textContent = GROUPS[g]; const box = document.createElement('div'); box.className = 'finds'; for (const k of l) { const q = document.createElement('div'), v = document.createElement('canvas'); v.width = v.height = 88; const c = v.getContext('2d'); c.translate(44, 44); c.scale(2.3, 2.3); FINDS[k].draw(c, 0); q.append(v, `${FINDS[k].name} × ${have[k]}`); box.append(q); } this.$('#bagList').append(h, box); } if (!any) this.$('#bagList').textContent = 'Nothing yet. Have a look around.'; this.$('#bag').hidden = false; }
+  showBag() { this.box.draw(); const left = Math.ceil((FRESH - this.G.t % FRESH) / 6e4); this.$('#bagNew').textContent = `New things wash up in ${left} min.`; this.$('#bagList').innerHTML = ''; const have = bag.all(); let any = false; for (const g in GROUPS) { const l = Object.keys(FINDS).filter(k => FINDS[k].group === g && have[k] > 0).sort((a, b) => FINDS[b].rare - FINDS[a].rare); if (!l.length) continue; any = true; const h = document.createElement('h3'); h.textContent = GROUPS[g]; const box = document.createElement('div'); box.className = 'finds'; for (const k of l) { const q = document.createElement('div'), v = document.createElement('canvas'); v.width = v.height = 88; const c = v.getContext('2d'); c.translate(44, 44); c.scale(2.3, 2.3); FINDS[k].draw(c, 0); q.append(v, `${FINDS[k].name} × ${have[k]}`); if (FINDS[k].rare > 0) { const t = document.createElement('small'); t.className = `rare${FINDS[k].rare}`; t.textContent = RARE[FINDS[k].rare]; q.append(t); } box.append(q); } this.$('#bagList').append(h, box); } if (!any) this.$('#bagList').textContent = 'Nothing yet. Have a look around.'; this.$('#bag').hidden = false; }
 
   frame(dt, S) {
     if (hourOf(this.G.t) !== this.hour && this.G.isLive && !this.busy) { this.hour = hourOf(this.G.t); this.items = this.fresh(); } // the tide has brought new things

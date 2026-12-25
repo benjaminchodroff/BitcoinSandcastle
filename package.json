@@ -4,11 +4,15 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
+    "pretest": "node -e \"import('@noble/secp256k1')\" 2>/dev/null || npm install --omit=dev --no-package-lock --no-audit --no-fund",
     "test": "node --test",
     "test:browser": "node tests/browser.mjs",
     "test:all": "npm test && npm run test:browser",
     "test:together": "node tests/together.mjs",
     "check": "node tools/check-castle.mjs"
+  },
+  "dependencies": {
+    "@noble/secp256k1": "3.3.0"
   },
   "devDependencies": {
     "playwright": "^1.50.0"

@@ -66,4 +66,6 @@ Nobody owns a castle on the Path or the Surf, so once it is finished it cannot b
 - **The horizon:** the Guggenheim off to the left at Mamsha, and rocky green headlands on both sides at El Zonte, simplified. The cliff behind each beach is part invented.
 - **Tide:** fitted to published tables for Abu Dhabi and La Libertad (December 2026 to January 2027), usually within about 10 minutes then, and up to about 30 minutes in other months checked. Around each spin the two tides ease into each other over two hours. For play only, never for navigation or swimming.
 
+Nostr signatures are checked with [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1), © Paul Miller, MIT License, installed from npm. It is the only package the game needs, and only the server uses it.
+
 Fonts: Caveat Brush and Figtree (SIL Open Font License), loaded from jsDelivr. Without a connection the game falls back to system fonts.
