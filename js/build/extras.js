@@ -1,6 +1,6 @@
 // The sheet behind the castle's name: its name, a Polaroid, and castle files in and out.
 import { cleanName, NAME_MAX, toText, fromText, fileName, FILE_MAX } from './file.js';
-import { icon } from './icons.js';
+import { icon, pic } from './icons.js';
 import { polaroid } from './photo.js';
 import { asides, putBack } from './store.js';
 const give = (blob, name) => { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
@@ -8,8 +8,8 @@ export function extras(yard, root) {
   const el = document.createElement('div'); el.id = 'more'; el.className = 'panel'; el.hidden = true;
   el.innerHTML = `<button class="x" data-more="close" aria-label="Close">×</button><h2 id="moreTitle"></h2>
   <form><label for="castleName">Name</label><input id="castleName" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Letters and numbers"></form>
-  <div class="btns"><button data-more="photo" class="ic" aria-label="Take a photo">${icon('camera')}</button><button data-more="export" class="ic" aria-label="Export this castle to a file" title="Export">${icon('out')}</button><button data-more="import" class="ic" aria-label="Import a castle from a file" title="Import">${icon('in')}</button><button data-more="again">My kept castle</button></div><p id="moreNote" role="status"></p><input id="castleFile" type="file" accept=".json,.sandcastle,application/json" hidden>`;
-  const shot = document.createElement('div'); shot.id = 'photo'; shot.hidden = true; shot.innerHTML = '<img alt="Photo of your castle"><div class="btns"><button data-more="download">Download</button><button data-more="share">Share</button><button data-more="back">Close</button></div>'; root.append(el, shot);
+  <div class="btns"><button data-more="photo" class="ic" aria-label="Take a photo">${icon('camera')}</button><button data-more="export" class="ic" aria-label="Export this castle to a file" title="Export">${icon('out')}</button><button data-more="import" class="ic" aria-label="Import a castle from a file" title="Import">${icon('in')}</button><button data-more="again" class="ic" ${pic('kept', 'My kept castle')}</button></div><p id="moreNote" role="status"></p><input id="castleFile" type="file" accept=".json,.sandcastle,application/json" hidden>`;
+  const shot = document.createElement('div'); shot.id = 'photo'; shot.hidden = true; shot.innerHTML = `<img alt="Photo of your castle"><div class="btns"><button data-more="download" class="ic" ${pic('in', 'Download')}</button><button data-more="share" class="ic" ${pic('share', 'Share')}</button><button data-more="back" class="ic" ${pic('close', 'Close')}</button></div>`; root.append(el, shot);
   const $ = q => root.querySelector(q), input = $('#castleName'), say = t => { $('#moreNote').textContent = t; }; let blob = null, link = '';
   const act = {
     close() { el.hidden = true; input.blur(); }, back() { shot.hidden = true; URL.revokeObjectURL(link); $('#photo img').removeAttribute('src'); blob = null; },
