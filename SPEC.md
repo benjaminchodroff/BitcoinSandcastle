@@ -89,7 +89,7 @@ A plot is called by its name and number, such as "Villa #5". Until payments open
 
 ## 4. Building
 
-Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change. There, drag with one finger or twist with two to walk around it: along the shore to either side, and behind it to an endless beach under a cliff, of pale sand at Mamsha and of dark earth with green on top at El Zonte. The sun, the shadows, the stars and the sea all turn with you. Fit goes back to the front.
+Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change. There, drag with one finger or twist with two to walk around it: along the shore to either side, and behind it to an endless beach under a cliff, of pale sand at Mamsha and of dark earth with green on top at El Zonte. The sun, the shadows, the stars and the sea all turn with you. Behind a Surf or Beach castle the water is on your side, and comes in past you towards it; from a Villa, the sea is then behind you. Fit goes back to the front.
 
 **The grid.** A plot is 48 by 48 cells and 56 cells high, on 8 layers of beach you can dig into. Each cell holds one grain or nothing. A painted layer is two cells thick, so there are 28 layers, numbered from 1 at the bottom. The chosen layer is also the height sand is dropped from.
 
