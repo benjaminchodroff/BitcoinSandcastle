@@ -6,14 +6,16 @@ const GAP = 7000;   // a castle being built is sent at most this often
 export class Shared {
   // keep: get and set small texts on the phone. Socket and clock can be swapped for tests.
   constructor({ url, keep, Socket = globalThis.WebSocket, clock = () => Date.now() }) {
-    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.reef = null; this.session = keep?.get?.('session') || '';
+    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.reef = null; this.payable = false; this.price = 1; this.rents = new Map(); this.session = keep?.get?.('session') || '';
   }
-  on(p) { return this.known && !!FREE[p.zone]; }
+  on(p) { return this.known && (!!FREE[p.zone] || !!this.rented(p)); }   // is this plot shared? Beach plots are, while they are rented
+  rented(p) { const r = this.rents.get(id(p)); return r && r.until > this.clock() ? r : null; }   // { until, mine }
+  lease(m) { if (!m.rents) return; this.payable = !!m.pay; this.price = m.price || 1; this.rents = new Map(m.rents.map(r => [r.p, { until: r.until - this.off, mine: r.mine }])); }
   get(p) { return this.map.get(id(p)) || null; }          // { s, t, f, n, mine }, with times by this phone's clock
   hear(f) { this.ears.push(f); }
   shout(p, why) { for (const f of this.ears) f(p, why); } // why: 'all', 'castle', 'gone', or the reason a castle of ours was turned away
   // Once a zone is half full, it is one castle each. Where is ours, if that stops us from building here?
-  elsewhere(p) { if (!this.on(p) || this.get(p) || [...this.map.keys()].filter(k => k.startsWith(p.zone + ':')).length < half(p.zone)) return ''; for (const [k, d] of this.map) if (d.mine && k !== id(p) && k.startsWith(p.zone + ':')) return k; return ''; }
+  elsewhere(p) { if (!this.on(p) || !FREE[p.zone] || this.get(p) || [...this.map.keys()].filter(k => k.startsWith(p.zone + ':')).length < half(p.zone)) return ''; for (const [k, d] of this.map) if (d.mine && k !== id(p) && k.startsWith(p.zone + ':')) return k; return ''; }
   key() { let k = this.me || this.keep.get('me'); if (!/^[0-9a-f]{32}$/.test(k || '')) { k = [...crypto.getRandomValues(new Uint8Array(16))].map(v => v.toString(16).padStart(2, '0')).join(''); this.keep.set('me', k); } return this.me = k; }
 
   open() {
@@ -36,10 +38,11 @@ export class Shared {
     if (m.now) this.off = m.now - this.clock();
     if (m.reef) this.reef = m.reef; if (m.k === 'reef') return; if (m.k === 'swim') { this.onswim?.(m); return; } // kilograms of gear cleared from each sea, by everybody
     if (m.k === 'all') {
-      const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people; this.surfing = m.surf || {};
+      this.lease(m);      const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people; this.surfing = m.surf || {};
       for (const [k, d] of waiting) { const there = this.map.get(k); if (!there || there.mine && !there.f) { if (d) this.map.set(k, d); else this.map.delete(k); } } // ours is newer
       this.mail = !!m.mail; this.online = true; this.tries = 0; this.onme?.(m.me || null); const first = !this.known; this.known = true; this.shout(null, first ? 'first' : 'all'); this.flush(); return;
     }
+    if (m.k === 'rents') { this.lease(m); this.shout(null, 'rent'); return; } // somebody has rented a Beach plot
     if (m.k === 'said') { this.asks.get(String(m.id))?.(m); return; }
     if (m.k === 'people') { this.people = m.n; this.surfing = m.surf || {}; return; }
     if (m.k === 'surf') { this.onsurf?.(m); return; }
