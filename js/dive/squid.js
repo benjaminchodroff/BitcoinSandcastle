@@ -1,6 +1,6 @@
-// The giant squid at the bottom of the trench: how it behaves, and what it looks like.
-// It leaves alone whoever stays out of the deep. It watches, then hunts, then holds on. The knife drives it off.
-export const DEEP = 1000, LIGHT = 800, GRIP = 5, TIRES = 9, RESTS = 80, COST = 6; // where its water begins; where it turns back; cuts to get free; seconds until it lets go by itself; seconds before it comes again; extra air lost each second it holds you
+// The giant squid, very rare, in the deepest part of either sea: how it behaves, and what it looks like.
+// It leaves alone whoever keeps away. Come close and it watches, then hunts, then holds on. The knife drives it off. It is never killed.
+export const CLOSE = 330, FAR = 560, ROAM = 800, GRIP = 5, TIRES = 9, RESTS = 80; // how close is too close; how far is safe again; how far from home it goes; cuts to get free; seconds until it lets go by itself; seconds before it comes again
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export class Squid {
   constructor(x, y) { this.home = { x, y }; this.x = x; this.y = y; this.mood = 'rest'; this.t = 0; this.wait = 0; this.a = 0; }
@@ -8,9 +8,9 @@ export class Squid {
   // Moves it on. Answers with what has just happened, if anything: watch, hunt, hold, bored, tired.
   update(dt, d) {
     this.t += dt; this.wait = Math.max(0, this.wait - dt); const s = far(this, d), go = (p, v) => { const l = far(this, p); if (l > 1) { this.x += (p.x - this.x) / l * Math.min(l, v * dt); this.y += (p.y - this.y) / l * Math.min(l, v * dt); } if (l > 30) this.a = Math.atan2(p.y - this.y, p.x - this.x); };
-    if (this.mood === 'rest') { go(this.home, 120); if (!this.wait && d.y > DEEP && s < 560) return this.turn('watch'); }
-    else if (this.mood === 'watch') { this.a = Math.atan2(d.y - this.y, d.x - this.x); if (s > 720 || d.y < LIGHT) { this.turn('rest'); return 'bored'; } if (this.t > 3.5) return this.turn('hunt'); }
-    else if (this.mood === 'hunt') { if (d.y < LIGHT || far(this.home, d) > 950 || this.t > 25) { this.wait = 20; this.turn('rest'); return 'bored'; } go(d, 128); if (s < 62) { this.grip = GRIP; return this.turn('hold'); } }
+    if (this.mood === 'rest') { go(this.home, 120); if (!this.wait && s < CLOSE) return this.turn('watch'); }
+    else if (this.mood === 'watch') { this.a = Math.atan2(d.y - this.y, d.x - this.x); if (s > FAR) { this.turn('rest'); return 'bored'; } if (this.t > 3.5) return this.turn('hunt'); }
+    else if (this.mood === 'hunt') { if (far(this.home, d) > ROAM || this.t > 25) { this.wait = 20; this.turn('rest'); return 'bored'; } go(d, 128); if (s < 62) { this.grip = GRIP; return this.turn('hold'); } }
     else if (this.mood === 'hold') { this.x += (d.x - this.x) * Math.min(1, dt * 6); this.y += (d.y + 78 - this.y) * Math.min(1, dt * 6); if (this.t > TIRES) { this.leave(); return 'tired'; } }
     else if (this.mood === 'flee') { go({ x: this.home.x, y: this.home.y }, 330); if (this.t > 5) this.turn('rest'); }
     return null;
