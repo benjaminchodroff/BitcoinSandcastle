@@ -1,19 +1,15 @@
 // The shared beach: a Cloudflare Worker with one Durable Object that keeps every castle on the free plots and passes changes on.
 // Messages are described in server/README.md; the rules are in rules.js.
 import { DurableObject } from 'cloudflare:workers';
-import { Beach as Rules, plotOf } from './rules.js';
+import { Beach as Rules } from './rules.js';
+import { ORDERS } from './orders.js';
 const LIVE = 1, PAST = 1000, CROWD = 500; // version of the messages; castles kept after they are over; most phones at once
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d; };
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), from = req.headers.get('Origin'), beach = env.BEACH.getByName('beach');
     if (url.pathname === '/live') { if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 }); if (!env.ALLOWED_ORIGINS.split(',').includes(from)) return new Response('Not from here', { status: 403 }); return beach.fetch(req); }
-    if (url.pathname === '/castle' && req.method === 'DELETE') { // for the owner of the beach only: wrangler secret put ADMIN
-      const key = (req.headers.get('Authorization') || '').replace(/^Bearer /, ''); if (!env.ADMIN || !same(await hash(key), await hash(env.ADMIN))) return new Response('No', { status: 403 });
-      return Response.json(await beach.takeDown(url.searchParams.get('plot') || ''));
-    }
     if (url.pathname === '/') return Response.json(await beach.status()); return new Response('Not found', { status: 404 });
   },
 };
@@ -25,10 +21,12 @@ export class Beach extends DurableObject {
     q.exec('CREATE TABLE IF NOT EXISTS facts (k TEXT PRIMARY KEY, v TEXT)'); this.salt = q.exec("SELECT v FROM facts WHERE k = 'salt'").toArray()[0]?.v; if (!this.salt) q.exec("INSERT INTO facts VALUES ('salt', ?)", this.salt = crypto.randomUUID());
     this.rules = new Rules({
       all: () => q.exec('SELECT * FROM castles').toArray(), get: p => q.exec('SELECT * FROM castles WHERE p = ?', p).toArray()[0] || null,
+      last: (p, n) => q.exec('SELECT * FROM past WHERE p = ?1 AND (?2 IS NULL OR n = ?2) ORDER BY id DESC LIMIT 1', p, n ?? null).toArray()[0] || null,
       put: d => q.exec('INSERT OR REPLACE INTO castles VALUES (?, ?, ?, ?, ?, ?, ?)', d.p, d.s, d.t, d.f, d.n, d.o, d.w),
       remove: (p, at, why) => ctx.storage.transactionSync(() => { q.exec('INSERT INTO past (p, s, t, f, n, o, at, why) SELECT p, s, t, f, n, o, ?, ? FROM castles WHERE p = ?', at, why, p); q.exec('DELETE FROM castles WHERE p = ?', p); q.exec('DELETE FROM past WHERE id <= (SELECT MAX(id) FROM past) - ?', PAST); }),
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answers without waking up
+    this.orders();
   }
   async fetch(req) {
     if (this.ctx.getWebSockets().length >= CROWD) return new Response('The beach is full', { status: 503 });
@@ -55,6 +53,10 @@ export class Beach extends DurableObject {
   }
   webSocketClose() { this.people(); }
   webSocketError() { this.people(); }
-  status() { const { all } = this.rules.sweep(Date.now()); return { beach: 'open', version: LIVE, people: this.here().length, castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })) }; }
-  takeDown(p) { if (!plotOf(p) || !this.sql.exec('SELECT p FROM castles WHERE p = ?', p).toArray().length) return { removed: false }; this.rules.db.remove(p, Date.now(), 'taken down'); this.tell({ k: 'gone', p }); return { removed: true }; }
+  status() { const { all } = this.rules.sweep(Date.now()); return { beach: 'open', version: LIVE, people: this.here().length, castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
+  // Done once each, when a new version of the server starts.
+  orders() {
+    const q = this.sql, last = +(q.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0), r = this.rules.obey(ORDERS, last, Date.now()); if (r.last > last) q.exec("INSERT OR REPLACE INTO facts VALUES ('orders', ?)", String(r.last));
+    for (const { p, castle } of r.changed) for (const w of this.here()) this.send(w, castle ? { k: 'castle', now: Date.now(), castle: this.say(castle, w.deserializeAttachment().who) } : { k: 'gone', p });
+  }
 }

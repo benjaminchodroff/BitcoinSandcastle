@@ -244,7 +244,7 @@ None of this is built yet. Details may change.
 
 - Does paid surfing close after dark, while night diving stays open?
 - Is each advert looked at by a person before it goes up?
-- How are castle names checked, now that strangers can see them? Today they are letters and digits only, and the owner of the beach can take a castle down by hand (`server/README.md`).
+- How are castle names checked, now that strangers can see them? Today they are letters and digits only, and the owner of the beach can take a castle down or remove its name (`server/README.md`).
 - May anyone export a castle that somebody else built? Today they cannot; they can take a Polaroid.
 - Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the first real payout.
 

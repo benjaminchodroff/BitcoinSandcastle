@@ -34,4 +34,13 @@ export class Beach {
     if (!d) { const same = this.sweep(now).all.filter(q => q.p.split(':')[0] === p.zone); if (same.length >= half(p.zone)) { if (same.filter(q => q.o === who).length >= EACH) return { no: 'one' }; if (same.filter(q => q.w === net).length >= NETWORK) return { no: 'network' }; } }
     this.db.put(next); return { castle: next };
   }
+  // The owner's orders (orders.js) that have not been done yet. Answers what changed, and the last id seen.
+  obey(orders, last, now) {
+    const changed = []; for (const o of [...orders].sort((a, b) => a.id - b.id)) {
+      if (!(o.id > last)) continue; last = o.id; const age = now - Date.parse(o.at), p = plotOf(o.plot); if (!p || !(age < 36e5)) continue; const d = this.db.get(o.plot), right = q => q && (o.name === undefined || q.n === o.name);
+      if (o.do === 'remove' && right(d)) { this.db.remove(o.plot, now, 'taken down'); changed.push({ p: o.plot }); }
+      if (o.do === 'unname' && right(d)) { this.db.put({ ...d, n: '' }); changed.push({ p: o.plot, castle: this.db.get(o.plot) }); }
+      if (o.do === 'restore' && !d) { const q = this.db.last(o.plot, o.name); if (q) { this.db.put({ p: q.p, s: q.s, t: now, f: q.f ? now : 0, n: q.n, o: q.o, w: q.w || '' }); changed.push({ p: o.plot, castle: this.db.get(o.plot) }); } }
+    } return { changed, last };
+  }
 }

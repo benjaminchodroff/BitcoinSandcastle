@@ -3,6 +3,7 @@
 A small Cloudflare Worker with one Durable Object. It keeps the castles on the free plots (Path and Surf) and passes changes on to every phone. The game itself still runs on the phones: the server does not simulate sand, it decides who may change what. Without the server the game plays alone.
 
 - `rules.js`: who may build where, and when a castle is over. No server in it, so `npm test` checks it.
+- `orders.js`: what the owner has asked for, such as taking a castle down.
 - `index.js`: the Worker, the connections and the storage.
 - `../wrangler.jsonc`: the settings.
 
@@ -16,15 +17,11 @@ In the Cloudflare dashboard: Workers & Pages → Create → Import a repository 
 
 It is then at `https://bitcoin-sandcastle.benjaminchodroff.workers.dev`, which says how many people and castles there are. The game looks for it there (`js/net/server.js`). Every push to `main` publishes it again.
 
-## Take a castle down
+## Orders from the owner
 
-Choose a long password and set it as the secret `ADMIN` (Worker → Settings → Variables and Secrets). Then:
+To take a castle down, bring one back, or remove a rude name, add a line to `orders.js` and push it. Only people who can change this repository can do that, so there is no password to keep. The server does it once, within a minute or two, when Cloudflare has published the change. Orders are public, like the rest of the repository.
 
-```
-curl -X DELETE -H "Authorization: Bearer PASSWORD" "https://bitcoin-sandcastle.benjaminchodroff.workers.dev/castle?plot=path:3"
-```
-
-Without the secret, nobody can. Castles that are over or taken down are kept in the table `past`, the last 1,000 of them.
+Castles that are over or taken down are kept in the table `past`, the last 1,000 of them.
 
 ## What it knows about people
 
