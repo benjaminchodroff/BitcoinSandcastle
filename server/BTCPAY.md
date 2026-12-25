@@ -1,6 +1,8 @@
 # Setting up payments with BTCPay Server
 
-Status on 25 December 2026: **not set up yet, and the game cannot take payments yet.** These steps get your side ready. The payment code comes after them. Until both are done nothing is charged, and everything that is free stays free.
+Status on 25 December 2026: **the code is ready, and payments are off** until the secrets of step 6 are in Cloudflare. Adding them **opens renting Beach plots to everybody, with real sats**. Until then nothing is charged, and everything that is free stays free.
+
+The game uses BTCPay's Greenfield API with an API key. Bids for Villas, the "Rent Me" board, surfing, diving and hidden sats are not connected yet.
 
 You need a BTCPay Server, a Lightning node behind it that can receive, and the Cloudflare account that runs the game's server. The menu names below are those of BTCPay Server 2.5. An older version may differ a little.
 
@@ -27,7 +29,7 @@ Then open **Settings** → **General**, and copy the **store ID**. You need it i
 3. Check that the node has **inbound liquidity**: room in its channels for sats to come in. A channel you have just opened yourself has none. You can buy a channel from a Lightning service provider. BTCPay's [guide to Lightning](https://docs.btcpayserver.org/LightningNetwork-Setup/) lists some.
 4. Back up the node as that guide says. Sats in Lightning channels cannot be brought back from the seed words alone.
 
-**Try it by hand before going on.** In the store, make an invoice of `1` in the currency `SATS`, and pay it over Lightning from a phone wallet. Then try `1000`. Both must become **Settled**. Renting a Beach plot starts at 1 sat, so if the small one fails, we need to know before the code is written. Some services have a minimum.
+**Try it by hand before going on.** In the store, make an invoice of `1` in the currency `SATS`, and pay it over Lightning from a phone wallet. Then try `1000`. Both must become **Settled**. Renting a Beach plot starts at 1 sat, so do not go on if the small one fails. Some services have a minimum.
 
 ## 4. Make an API key
 
@@ -54,7 +56,7 @@ This is how BTCPay tells the game that somebody has paid.
 5. Under **Events**, choose **Send specific events**, and tick the two for **Is Settled** and **Expired**. Not "Payment Settled" or the other kinds of "Expired".
 6. Press **Add Webhook**.
 
-Deliveries mean nothing until the payment code is live. The game will not trust a delivery alone: it checks the signature, and then asks BTCPay itself whether the invoice is paid.
+The game does not trust a delivery alone: it checks the signature, and then asks BTCPay itself whether the invoice is paid. If a delivery gets lost, the player's phone asks as well.
 
 ## 6. Add the secrets in Cloudflare
 
@@ -67,25 +69,36 @@ Open **Workers & Pages** → `bitcoin-sandcastle` → **Settings** → **Variabl
 | Secret | `BTCPAY_KEY` | The API key from step 4 |
 | Secret | `BTCPAY_HOOK` | The webhook secret from step 5 |
 
-Then choose **Deploy**.
+**This turns payments on.** When you are ready, choose **Deploy**.
 
 - Choose **Secret** for all four, not plain text. A plain variable is wiped the next time the repository is published. A secret stays.
 - Do not use **Build variables and secrets**, a different list on the Build page. The running server cannot see those.
 
-Nothing in the game changes yet.
 
-## 7. Ready for the code
+## 7. Check it
 
-- [ ] The address opens on a phone without Wi-Fi
-- [ ] An invoice of 1 sat and one of 1,000 sats were both paid and settled
-- [ ] The key has two permissions, for one store
-- [ ] The webhook is there
-- [ ] The four secrets are in Cloudflare
+1. Open [the server's page](https://bitcoin-sandcastle.benjaminchodroff.workers.dev/). After `payments` it says how things are:
 
-The first thing to be paid for will be a Beach plot, from 1 sat until the next high tide. The server will make the invoice and decide the price. The phone never does.
+| `payments` | What it means |
+| --- | --- |
+| `off` | None of the secrets are there, or they were not deployed |
+| `on` | All is well |
+| `on, but BTCPAY_HOOK is missing` | It works, but only while the player's phone is open |
+| `something is missing…` | One of the first three is missing, or the address does not start with `https://` |
+| `the key is wrong` | `BTCPAY_KEY` was not copied whole, or was deleted in BTCPay |
+| `the key may not see this store` | A permission is missing, or the key is for another store |
+| `no such store or address` | `BTCPAY_STORE` or `BTCPAY_URL` is wrong |
+| `BTCPay cannot be reached` | The server is down, or closed to the internet: see step 1 |
+
+2. Reload the game, tap an empty Beach plot and then the key, and pay the 1 sat. A tick appears, and the plot opens.
+3. In BTCPay the invoice is **Settled**, and under the webhook the delivery has a green mark.
+
+If the game says 🛟, BTCPay made no Lightning invoice. The Worker's live logs in Cloudflare say why, on a line that starts with `btcpay:`.
+
+The same page counts what was `paid`, how many `sats`, and how many payments are `owed` back. An owed one came in after somebody else had got the plot. That should almost never happen. The logs name the invoice, and you can refund it in BTCPay.
 
 ## If the key gets out, or to turn payments off
 
 - **The key:** delete it under **API Keys** in BTCPay. It stops working at once. Then make a new one, and replace `BTCPAY_KEY` in Cloudflare.
 - **The webhook secret:** change it in the webhook in BTCPay, and replace `BTCPAY_HOOK` in Cloudflare.
-- **To turn payments off:** delete `BTCPAY_KEY` in Cloudflare. The game will then treat BTCPay as down, and what it does in that case is in [SPEC.md](../SPEC.md).
+- **To turn payments off:** delete `BTCPAY_KEY` in Cloudflare. Renting then says "Not open yet". Plots already rented stay rented until high tide.

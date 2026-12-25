@@ -7,6 +7,8 @@ import { Accounts, sendCode } from './accounts.js';
 import { Dives } from './dives.js';
 import { where, PARTY } from '../js/dive/mates.js';
 import { Lineup } from './surf.js';
+import { BTCPay } from './btcpay.js';
+import { Pays } from './pays.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const LIVE = 1, PAST = 1000, CROWD = 500; // version of the messages; castles kept after they are over; most phones at once
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -15,6 +17,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), from = req.headers.get('Origin'), beach = env.BEACH.getByName('beach');
     if (url.pathname === '/live') { if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 }); if (!env.ALLOWED_ORIGINS.split(',').includes(from)) return new Response('Not from here', { status: 403 }); return beach.fetch(req); }
+    if (url.pathname === '/btcpay' && req.method === 'POST') { if (+req.headers.get('Content-Length') > 65536) return new Response('Too long', { status: 413 }); const text = await req.text(); return new Response(null, { status: text.length > 65536 ? 413 : await beach.hook(text, req.headers.get('BTCPay-Sig')) }); }
     if (url.pathname === '/') return Response.json(await beach.status()); return new Response('Not found', { status: 404 });
   },
 };
@@ -24,13 +27,14 @@ export class Beach extends DurableObject {
     super(ctx, env); const q = this.sql = ctx.storage.sql;
     q.exec('CREATE TABLE IF NOT EXISTS castles (p TEXT PRIMARY KEY, s TEXT, t INTEGER, f INTEGER, n TEXT, o TEXT, w TEXT)'); q.exec('CREATE TABLE IF NOT EXISTS past (id INTEGER PRIMARY KEY, p TEXT, s TEXT, t INTEGER, f INTEGER, n TEXT, o TEXT, at INTEGER, why TEXT)');
     q.exec('CREATE TABLE IF NOT EXISTS facts (k TEXT PRIMARY KEY, v TEXT)'); this.salt = q.exec("SELECT v FROM facts WHERE k = 'salt'").toArray()[0]?.v; if (!this.salt) q.exec("INSERT INTO facts VALUES ('salt', ?)", this.salt = crypto.randomUUID());
+    const rows = (s, ...a) => q.exec(s, ...a).toArray(); this.btcpay = new BTCPay(env); this.pays = new Pays(rows, this.btcpay);
     this.rules = new Rules({
       all: () => q.exec('SELECT * FROM castles').toArray(), get: p => q.exec('SELECT * FROM castles WHERE p = ?', p).toArray()[0] || null,
       last: (p, n) => q.exec('SELECT * FROM past WHERE p = ?1 AND (?2 IS NULL OR n = ?2) ORDER BY id DESC LIMIT 1', p, n ?? null).toArray()[0] || null,
       put: d => q.exec('INSERT OR REPLACE INTO castles VALUES (?, ?, ?, ?, ?, ?, ?)', d.p, d.s, d.t, d.f, d.n, d.o, d.w),
       remove: (p, at, why) => ctx.storage.transactionSync(() => { q.exec('INSERT INTO past (p, s, t, f, n, o, at, why) SELECT p, s, t, f, n, o, ?, ? FROM castles WHERE p = ?', at, why, p); q.exec('DELETE FROM castles WHERE p = ?', p); q.exec('DELETE FROM past WHERE id <= (SELECT MAX(id) FROM past) - ?', PAST); }),
-    });
-    const rows = (s, ...a) => q.exec(s, ...a).toArray(); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b)); this.env = env;
+    }, (p, now) => this.pays.rent(p, now));
+    this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b)); this.env = env;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answers without waking up
     this.lineup = new Lineup((w, m) => this.send(w, m), () => this.people()); for (const w of ctx.getWebSockets()) { const s = w.deserializeAttachment()?.surf; if (s) this.lineup.sit(w, s.beach, s.i, Date.now()); } // awake again: who was surfing?
     this.orders();
@@ -49,7 +53,7 @@ export class Beach extends DurableObject {
     let m; try { m = JSON.parse(text); } catch { m = null; } const now = Date.now(), a = ws.deserializeAttachment() || {}; if (!m || typeof text !== 'string' || typeof m !== 'object') return ws.close(1008, 'bad message');
     if (m.k === 'hello') {
       if (typeof m.key !== 'string' || !/^[0-9a-f]{32,64}$/.test(m.key)) return ws.close(1008, 'bad key'); a.who = (await hash(this.salt + m.key)).slice(0, 32); a.acct = m.session ? await this.accounts.who(m.session, now) : null; ws.serializeAttachment(a);
-      const { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, a.who)), people: this.here().length, surf: this.lineup.count, reef: this.dives.totals(), mail: !!this.env.RESEND_KEY, me: a.acct ? this.accounts.bag(a.acct, now) : null }); this.people(); return;
+      const { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, a.who)), people: this.here().length, surf: this.lineup.count, reef: this.dives.totals(), ...this.rented(a.who, now), mail: !!this.env.RESEND_KEY, me: a.acct ? this.accounts.bag(a.acct, now) : null }); this.people(); this.ctx.waitUntil((async () => { for (const { id } of this.pays.waiting(a.who, now)) this.granted(await this.pays.check({ id }, Date.now(), a.who)); })()); return;
     }
     if (!a.who) return ws.close(1008, 'say hello first');
     if (m.k === 'surf') { if (m.v) return void this.lineup.move(ws, m.v, now); const s = m.do === 'in' ? this.lineup.join(ws, m.beach, now) : (this.lineup.leave(ws), null), b = ws.deserializeAttachment(); b.surf = s; ws.serializeAttachment(b); return; }
@@ -78,14 +82,21 @@ export class Beach extends DurableObject {
     if (m.do === 'nostr') return enter(await A.nostr(m.event, a.dare, now, a.acct));
     if (m.do === 'dive') return say(this.dives.begin(m.beach, a.who, a.net, now)); // no account needed
     if (m.do === 'dived') { const r = this.dives.end(m.dive, a.who, m, now); say(r); if (r.fresh) this.tell({ k: 'reef', reef: this.dives.totals() }); return; }
+    if (m.do === 'rent') { const r = await this.pays.order(m.p, a.who, a.net, now); return say(r); }
+    if (m.do === 'paid') { const r = await this.pays.check({ id: m.pay }, now, a.who); this.granted(r); return say({ state: r.state }); }
     if (!a.acct) return say({ no: 'out' });
     if (m.do === 'save') { const brought = A.bring(a.acct, m.old, a.who.slice(0, 12)); A.save(a.acct, m.items, now); return say({ brought, me: A.bag(a.acct, now) }); }
     if (m.do === 'out' || m.do === 'forget') { if (m.do === 'forget') { A.forget(a.acct); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.acct === a.acct && w !== ws) { b.acct = null; w.serializeAttachment(b); } } } else await A.out(m.session); a.acct = null; ws.serializeAttachment(a); return say({ out: true }); }
     say({ no: 'what' });
   }
+  // Which Beach plots are rented, whether one can be rented now, and for how much. Never who has them.
+  rented(who, now) { return { pay: this.btcpay.ready, price: this.pays.price(now), rents: this.pays.rents(now).map(r => ({ p: r.p, until: r.until, mine: r.o === who })) }; }
+  granted(r) { if (!r.fresh) return; const now = Date.now(); for (const w of this.here()) this.send(w, { k: 'rents', now, p: r.fresh, ...this.rented(w.deserializeAttachment().who, now) }); }
+  // BTCPay says that something happened to an invoice. It is asked again before anything is given. 503 makes it try later.
+  async hook(text, sig) { if (!await this.btcpay.signed(text, sig)) return 401; let m; try { m = JSON.parse(text); } catch { return 400; } if (typeof m?.invoiceId !== 'string') return 200; const r = await this.pays.check({ inv: m.invoiceId }, Date.now()); this.granted(r); return r.state === 'down' ? 503 : 200; }
   webSocketClose(ws) { this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
   webSocketError(ws) { this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
-  status() { const { all } = this.rules.sweep(Date.now()); return { beach: 'open', version: LIVE, people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
+  async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); } return { beach: 'open', payments: this.health, ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: this.pays.book() } : {}), version: LIVE, people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
   // Done once each, when a new version of the server starts.
   orders() {
     const q = this.sql, last = +(q.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0), r = this.rules.obey(ORDERS, last, Date.now()); if (r.last > last) q.exec("INSERT OR REPLACE INTO facts VALUES ('orders', ?)", String(r.last));
