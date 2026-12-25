@@ -6,7 +6,7 @@ const GAP = 7000;   // a castle being built is sent at most this often
 export class Shared {
   // keep: get and set small texts on the phone. Socket and clock can be swapped for tests.
   constructor({ url, keep, Socket = globalThis.WebSocket, clock = () => Date.now() }) {
-    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.reef = null; this.session = keep?.get?.('session') || '';
+    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.reef = null; this.session = keep?.get?.('session') || '';
   }
   on(p) { return this.known && !!FREE[p.zone]; }
   get(p) { return this.map.get(id(p)) || null; }          // { s, t, f, n, mine }, with times by this phone's clock
@@ -30,17 +30,19 @@ export class Shared {
   // A question about the account or a dive. Always answers: { no: 'line' } if the server cannot be reached.
   ask(what, more = {}) { return new Promise(done => { if (!this.online || this.ws?.readyState !== 1) { done({ no: 'line' }); return; } const id = `a${++this.serial}`, end = r => { clearTimeout(late); this.asks.delete(id); done(r); }, late = setTimeout(() => end({ no: 'line' }), 20000); this.asks.set(id, end); this.ws.send(JSON.stringify({ k: 'ask', id, do: what, ...more })); }); }
   tellNow(m) { if (this.online && this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); } // passed on to others, not kept, and no matter if it is lost
+  surf(m) { this.tellNow({ k: 'surf', ...m }); } // see surf/mates.js
   mine(d) { return { ...d, t: d.t - this.off, f: d.f ? d.f - this.off : 0 }; } // the server's times, by our clock
   take(m) {
     if (m.now) this.off = m.now - this.clock();
     if (m.reef) this.reef = m.reef; if (m.k === 'reef') return; if (m.k === 'swim') { this.onswim?.(m); return; } // kilograms of gear cleared from each sea, by everybody
     if (m.k === 'all') {
-      const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people;
+      const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people; this.surfing = m.surf || {};
       for (const [k, d] of waiting) { const there = this.map.get(k); if (!there || there.mine && !there.f) { if (d) this.map.set(k, d); else this.map.delete(k); } } // ours is newer
       this.mail = !!m.mail; this.online = true; this.tries = 0; this.onme?.(m.me || null); const first = !this.known; this.known = true; this.shout(null, first ? 'first' : 'all'); this.flush(); return;
     }
     if (m.k === 'said') { this.asks.get(String(m.id))?.(m); return; }
-    if (m.k === 'people') { this.people = m.n; return; }
+    if (m.k === 'people') { this.people = m.n; this.surfing = m.surf || {}; return; }
+    if (m.k === 'surf') { this.onsurf?.(m); return; }
     if (m.k === 'castle') { const k = m.castle.p; if (m.castle.mine && this.wait.has(k)) return; this.map.set(k, this.mine(m.castle)); this.shout(k, 'castle'); return; }
     if (m.k === 'gone') { const d = this.map.get(m.p); if (d?.mine && this.wait.has(m.p)) return; this.map.delete(m.p); this.shout(m.p, d?.mine ? 'removed' : 'gone'); return; }
     const w = this.wait.get(m.p); if (!w || String(w.id) !== String(m.id)) { if (m.k === 'ok') this.shout(m.p, 'step'); return; } // answered, but it has changed since
