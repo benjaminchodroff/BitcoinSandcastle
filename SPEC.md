@@ -95,7 +95,7 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 
 **Free plots: Path and Surf.** Nobody signs in there, so nobody can prove a castle is theirs.
 
-- When there is sand on the plot, "Done" reads "Finish". It asks "Sure?" and needs a second tap within 4 seconds.
+- The green tick is always the same. When there is sand on the plot, it first asks: "Finish this castle? Once it is finished, nobody can change it any more, not even you."
 - A finished castle cannot be changed, renamed or replaced by anyone, including its builder. Anyone may look at it.
 - Until it is finished, the builder can close the game and carry on later on the same phone.
 - Whoever puts down the first sand has the plot. Others can watch the castle grow, a few seconds behind, but not touch it.
@@ -105,7 +105,7 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 
 ## 4. Building
 
-The whole game uses as few words as it can, so that people need less English to play. Buttons, cards and messages are pictures and numbers. Each picture has words for screen readers, and tapping one on a card shows them. A few words are left: names of places and finds, errors, and deleting an account.
+Cards, messages and buttons say what they mean in short, plain words, with a small picture beside them. A picture stands alone only where everybody knows it, such as + and −, or the camera.
 
 **New versions** load by themselves, within about a quarter of an hour, but only while nobody is building, walking, diving, surfing or reading a card.
 
@@ -206,9 +206,9 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 
 Lost fishing gear traps animals for years. Divers find it, cut it loose without hurting what is caught, and float it to the surface before their air runs out.
 
-Tap the dive flag. It is free until payments work. At night it is closed. The dive ends when you surface, or when the air runs out: then you rise safely, but gear that has not gone up yet stays behind.
+Tap the dive flag, and you are in the water. Diving is free, and always will be. At night it is closed. The dive ends when you surface, or when the air runs out: then you rise safely, but gear that has not gone up yet stays behind.
 
-**Air** lasts **10 minutes** at rest or swimming gently, and goes twice as fast at full speed. The farther away you hold your finger, the faster you swim. A sting, or the squid, makes you lose 10%. There is a warning at 25% and at 10%.
+**Air** lasts **4 minutes** at rest or swimming gently, and goes twice as fast at full speed. The farther away you hold your finger, the faster you swim. A sting, or the squid, makes you lose 10%. There is a warning at 25% and at 10%.
 
 **One dive**
 
@@ -245,7 +245,7 @@ Tap the dive flag. It is free until payments work. At night it is closed. The di
 
 The first version of diving had other things to find, which nobody loses: oyster, lost diving mask, fishing weight, old fishing net, clay jar, ship's lantern, pearl diver's nose clip, jade bead, brass compass, whale shark, scalloped hammerhead, giant manta ray. A turtle set free and the giant squid, driven off, still count.
 
-**The reef belongs to everybody.** Each beach counts all the gear that everybody has ever raised there, and says so on its sign: "Mamsha: 1,240 kg of gear removed". At 250, 1,000, 4,000 and 15,000 kg the reef gets better: more fish and clearer water, in 5 levels. They never go down.
+**The reef belongs to everybody.** Each beach counts all the gear that everybody has ever raised there, and says so at the end of a dive. At 250, 1,000, 4,000 and 15,000 kg the reef gets better: more fish and clearer water, in 5 levels. They never go down.
 
 **The giant squid** is in the deepest part of either sea, on 3% of dives. Come close, and it **watches** you. Stay, and it **hunts**. You swim faster than it does. If it catches you, it **holds on**: five cuts set you free. After 9 seconds it lets go by itself. The knife drives it off in a cloud of ink, and it stays away for 80 seconds. It is never killed.
 
@@ -255,7 +255,7 @@ The first version of diving had other things to find, which nobody loses: oyster
 
 ## 11. Surfing
 
-Tap the surfboards. You have **10 minutes of surfing**, and ride one wave after another for as long as you stay up.
+Tap the surfboards, and you are on the wave. Surfing is free, and always will be. You have **4 minutes of surfing**, and ride one wave after another for as long as you stay up.
 
 - **One finger.** Hold to drop down the wave, which gives speed. Let go to climb. Hit the top fast enough and you fly. Hold in the air to spin, and let go to level out. The space bar and the down arrow work too. A finger on the screen shows beginners when to press.
 - **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**.
@@ -303,7 +303,7 @@ None of this is built yet. Details may change.
 
 **Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Paying for a Beach plot is built. The rest is not. If BTCPay is down:
 
-- free plots, surfing and diving are open to all at no charge
+- free plots stay open to all
 - Villas stay as they are
 - the beach shows a "lifeguard off duty" sign, with a stormy sky and sea
 
@@ -314,9 +314,7 @@ None of this is built yet. Details may change.
 - If they do not, the Villa passes to the challenger. Bids are spent: an owner who loses a Villa is not refunded.
 - Alerts go out over Nostr.
 
-**Paid surfing.** Surfing is free until payments work. Then it costs from 10 sats for 10 minutes, more when it is busy.
-
-**Paid diving.** Diving is free until payments work, and whenever they are down. Then a dive costs the same as surfing. Hidden sats may then also lie under gear. They come from the same 2% pool as those on the beach, never on top of it, and the server decides where and how much.
+**Surfing and diving stay free.** Hidden sats may one day also lie under lost fishing gear. They come from the same 2% pool as those on the beach, never on top of it, and the server decides where and how much.
 
 **Hidden sats.** Real bitcoin to find with the metal detector.
 
