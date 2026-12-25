@@ -2,7 +2,7 @@
 
 Status on 25 December 2026: **the code is ready, and payments are off** until the secrets of step 6 are in Cloudflare. Adding them **opens renting Beach plots to everybody, with real sats**. Until then nothing is charged, and everything that is free stays free.
 
-The game uses BTCPay's Greenfield API with an API key. Bids for Villas, the "Rent Me" board, surfing, diving and hidden sats are not connected yet.
+The game uses BTCPay's Greenfield API with an API key. Bids for Villas, the "Rent Me" board and hidden sats are not connected yet. Surfing and diving are free.
 
 You need a BTCPay Server, a Lightning node behind it that can receive, and the Cloudflare account that runs the game's server. The menu names below are those of BTCPay Server 2.5. An older version may differ a little.
 

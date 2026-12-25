@@ -1,6 +1,6 @@
 // Riding a wave: the board, the wave and the curl that chases it. No drawing in here, so that npm test can ride too.
 // Distances are in units: a surfer is about 60 tall. d: how far ahead of the curl. h: how high up the face, from 0 at the bottom. a: the way the board points, up is positive.
-export const SESSION = 600, BEACH = { mamsha: { tall: 135, fast: 176 }, zonte: { tall: 190, fast: 196 } }; // seconds of surfing; the waves of the Gulf are small, those of El Zonte are not
+export const SESSION = 240, BEACH = { mamsha: { tall: 135, fast: 176 }, zonte: { tall: 190, fast: 196 } }; // seconds of surfing; the waves of the Gulf are small, those of El Zonte are not
 export const WAVE = 24, LULL = 4.4, FACE = 430, TUBE = 62, CAUGHT = -78, G = 430, SPIN = 8.6, LEAN = .82, TURN = 3.7; // seconds on one wave, and between two; how far the good part reaches; where the tube is and where it is over; gravity; how fast a board spins; how steep it steers, and how quickly
 export const SET = 6, CYCLE = WAVE + LULL, SEATS = 10; // waves in a set: each bigger than the last, then it starts again; seconds from one wave to the next; most surfers on one beach
 export const POINTS = { second: 10, tube: 40, air: 25, spin: 150 };

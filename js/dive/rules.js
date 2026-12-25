@@ -2,7 +2,7 @@
 // No drawing and no browser in here.
 import { dice } from '../comb/strand.js';
 import { SEAS, bed } from './sea.js';
-export const LASTS = 600, TOP = 168, HIT = .1, WARN = [.25, .1], SLIPS = 3, TANGLED = 5, AIM = 1; // seconds of air at rest; full speed; what a sting or the squid costs; when to warn; slips until the diver is tangled, and for how long; seconds to hold still for a photo
+export const LASTS = 240, TOP = 168, HIT = .1, WARN = [.25, .1], SLIPS = 3, TANGLED = 5, AIM = 1; // seconds of air at rest; full speed; what a sting or the squid costs; when to warn; slips until the diver is tangled, and for how long; seconds to hold still for a photo
 export const POINTS = { kg: 10, freed: 50, hurt: -50, species: 25 };
 // How fast the air goes: 1 at rest and when swimming gently, 2 at full speed.
 export const use = v => 1 + Math.min(1, Math.max(0, (v / TOP - .5) * 2));
