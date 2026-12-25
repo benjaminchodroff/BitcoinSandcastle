@@ -6,13 +6,13 @@ export const BOLT = '<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><p
 const SAID = { closed: 'Not open yet.', down: 'Lifeguard off duty: payments are down. Nothing was charged.', line: 'No connection. Nothing was charged.', taken: 'Somebody has just rented it.', held: 'Somebody is paying for it right now. Try again in a few minutes.', tide: 'The water comes too soon. Try again after high tide.', often: 'Too many invoices. Try again later.' };
 let el, turn = 0;
 // order: { what, note, sats, bid, buy, paid }. bid: the player types the amount, `sats` or more.
-// buy(): asks the server for an invoice, { pay, request, sats, due } or { no }. look(pay): { state }. paid(): it is ours.
+// soon: why it cannot be paid for yet. buy(): asks the server for an invoice, { pay, request, sats, due } or { no }. look(pay): { state }. paid(): it is ours.
 export function ask(order) {
   const mine = ++turn; el ||= document.body.appendChild(Object.assign(document.createElement('section'), { id: 'pay', className: 'panel', hidden: true })); const b = order.bid, show = n => `${n.toLocaleString('en')} ${n === 1 ? 'sat' : 'sats'}`;
   el.innerHTML = `<button class="x" data-pay="close" aria-label="Close">×</button><h2></h2><label ${b ? '' : 'hidden'}><span>sats</span><input aria-label="Your bid, in sats" type="number" inputmode="numeric" step="1"></label><div class="sats" ${b ? 'hidden' : ''}></div><p class="why"></p><div class="bill"></div><button class="go" data-pay="pay">${BOLT} Pay with Lightning</button><p class="said" role="status"></p>`;
   const $ = q => el.querySelector(q), sats = $('input'), say = t => { $('.said').textContent = t; }; $('h2').textContent = order.what; $('.why').textContent = order.note || ''; $('.sats').textContent = order.sats ? show(order.sats) : ''; sats.min = sats.value = order.sats || 1; let bill = null;
   const pay = async () => {
-    if (b && !(Number.isInteger(+sats.value) && +sats.value >= +sats.min)) { say(`At least ${show(+sats.min)}.`); return; } if (!order.buy) { say(SAID.closed); return; } const go = $('.go'); go.disabled = true; say('Asking for an invoice…'); const r = await order.buy(); if (mine !== turn) return; go.disabled = false; if (r.no) { say(SAID[r.no] || SAID.down); return; }
+    if (b && !(Number.isInteger(+sats.value) && +sats.value >= +sats.min)) { say(`At least ${show(+sats.min)}.`); return; } if (!order.buy) { say(order.soon || SAID.closed); return; } const go = $('.go'); go.disabled = true; say('Asking for an invoice…'); const r = await order.buy(); if (mine !== turn) return; go.disabled = false; if (r.no) { say(SAID[r.no] || SAID.down); return; }
     bill = r; $('.sats').textContent = show(r.sats); $('.bill').innerHTML = `<a class="wallet go" href="lightning:${r.request}" ${pic('wallet', 'Open wallet')}</a><button class="plain" data-pay="copy" ${pic('copy', 'Copy')}</button>${picture(r.request)}`; go.hidden = true; watch(r);
   };
   const watch = async r => {
@@ -21,6 +21,6 @@ export function ask(order) {
     clearInterval(tick); if (mine === turn && bill === r) { bill = null; $('.bill').innerHTML = ''; $('.go').hidden = false; $('.sats').textContent = order.sats ? show(order.sats) : ''; say('The invoice has run out. Nothing was charged.'); }
   };
   el.onclick = async e => { const k = e.target.closest('[data-pay]')?.dataset.pay; if (k === 'close') el.hidden = true; else if (k === 'pay') pay(); else if (k === 'copy' && bill) try { await navigator.clipboard.writeText(bill.request); e.target.closest('button').textContent = 'Copied'; } catch { /* the QR code is there */ } };
-  el.hidden = false;
+  if (order.soon) say(order.soon); el.hidden = false; // what cannot be paid for yet says so at once
 }
 export const close = () => { if (el) el.hidden = true; };

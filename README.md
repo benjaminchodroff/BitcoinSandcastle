@@ -2,7 +2,7 @@
 
 A mobile beach game, best played sideways. Upright phones get a taller beach to swipe along. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
 
-**Done:** the living beach; castle building and sand physics; walking the beach for finds; sharing the free plots with everyone; scuba diving; surfing; renting a Beach plot over Lightning, once the owner's BTCPay Server is connected. **Next:** bidding for Villas.
+**Done:** the living beach; castle building and sand physics; walking the beach for finds; sharing the free plots with everyone; surfing; renting a Beach plot over Lightning, once the owner's BTCPay Server is connected. **Next:** bidding for Villas.
 
 - **[SPEC.md](SPEC.md)**: what the game is and how everything works, live and planned
 - **[CASTLE-FORMAT.md](CASTLE-FORMAT.md)**: the castle file format, for tools that make their own sandcastles
@@ -35,7 +35,7 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/scene/` | Sky, sea, sand, signs and colours, and the light on things that cross the horizon. `layout.js` says where everything sits |
 | `js/life/` | `creatures.js` draws the shared visitors, `mamsha.js` and `zonte.js` the local ones, `kite.js` the kid with the kite, `walkers.js` who comes along the Path, `director.js` decides when they appear |
 | `js/build/` | Castles. `sand.js` is the physics and has no drawing in it, with the grid in `grid.js` and weight and breaking in `loads.js`; `tools.js` is what each tool does and `shapes.js` its letters, walls and buckets; `surface.js` draws the sand with the graphics chip, `view.js` places it and `effects.js` pours; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves; `free.js` has the rules of the free plots; `file.js` reads and writes castle files; `extras.js` and `photo.js` are the name, Polaroid and file buttons |
-| `js/dive/` | Scuba: the rules (shared with the server), cutting gear loose, what lives there, the logbook, and the squid |
+| `js/dive/` | Scuba, put away for now (see `AWAY` in `js/scene/props.js`): the rules (shared with the server), cutting gear loose, what lives there, the logbook, and the squid |
 | `js/surf/` | Surfing: how a board and a wave behave, and what they look like |
 | `js/net/`, `server/` | The shared beach: the phone's side and the server's. See [server/README.md](server/README.md), and [server/SETUP.md](server/SETUP.md) to turn on sign-in by email, and [server/BTCPAY.md](server/BTCPAY.md) to get payments ready |
 | `js/pay/` | The pay buttons' sheet. Not connected yet |
