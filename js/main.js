@@ -10,6 +10,8 @@ import { setupUI } from './ui/dom.js';
 import { Yard } from './build/yard.js';
 import { Walk } from './comb/walk.js';
 import { link } from './net/link.js';
+import { Wear } from './build/wear.js';
+import * as castles from './build/store.js';
 
 const cv = document.getElementById('beach'), c = cv.getContext('2d', { alpha: false }), q = new URLSearchParams(location.search);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -30,7 +32,7 @@ const G = {
 G.t = Date.now() + G.offset; G.live = beachAt(G.t); if (q.has('peek')) G.peek = true;
 const shown = () => G.peek ? (G.live === 'mamsha' ? 'zonte' : 'mamsha') : G.live;
 G.turn = new Handover(shown()); G.radio.tune(G.beach);
-G.shared = link(G, store); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.castles = null;
+G.shared = link(G, store); G.wear = new Wear(castles); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.castles = null;
 
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
@@ -69,7 +71,7 @@ function frame(ms) {
   G.life.update(G.S, dt);
   if (G.walk.open) { G.walk.frame(dt, G.S); requestAnimationFrame(frame); return; }
   if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
-  if (G.yard.changed()) G.castles = null;
+  if (G.wear.tick(G.S, dt) | G.yard.changed()) G.castles = null;
   if (!G.castles || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
   c.setTransform(G.k, 0, 0, G.k, 0, 0); drawScene(c, G.S, G.life); G.ui.refresh();
   requestAnimationFrame(frame);

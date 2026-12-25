@@ -13,10 +13,10 @@ import { FREE, HITS, isDry, due, kindFor, visitor, hitsBy, stamp, CLEAR } from '
 import { drawLit } from '../life/walkers.js';
 import { close as closePay } from '../pay/pay.js';
 import { flooded } from './flood.js';
+import { wadeAt, seaAt } from './wear.js';
 import { reaches, span, bid, NAMES } from '../ui/cards.js';
 const TICK = 100, SEEN = 1.25;
-const wade = (S, p) => (S.shore - p.y + p.h / 2) / p.h; // where the water's edge crosses a plot on the beach map: 0 its back corner, 1 its front
-const seaAt = u => u < -.8 ? null : Math.min(12, (u - .5) * SLOPE);
+const wade = (S, p) => wadeAt(S.shore, p);
 const POURS = { drip: 1, water: 1 }, HOLDS = { shovel: 1, pat: 1 };
 
 export class Yard {
@@ -29,7 +29,7 @@ export class Yard {
   get open() { return !!this.plot; }
   // look: just to see the castle, close up.
   enter(plot, look) {
-    this.o.testing = this.G.testing;    this.plot = plot; this.o.zone = plot.zone; let d = store.load(plot); this.locked = !!d?.locked; if (d && !d.locked && flooded(plot, d.t, Date.now())) { store.wash(plot); d = null; } this.sand = d && !d.locked ? d.sand : new Sand(plot.zone, 1 + (Math.random() * 1e6 | 0));
+    this.o.testing = this.G.testing;    this.plot = plot; this.o.zone = plot.zone; let d = store.load(plot); this.locked = !!d?.locked; if (d && !d.locked && flooded(plot, d.t, Date.now())) { store.wash(plot); d = null; } const worn = d && !d.locked && this.G.wear.of(plot); this.sand = worn ? worn.sand.copy() : d && !d.locked ? d.sand : new Sand(plot.zone, 1 + (Math.random() * 1e6 | 0));
     this.finished = d?.f || 0; this.other = !!d?.other; this.still = this.other || !!this.finished && this.G.shared.on(plot); this.name = d?.name || ''; this.o.done = !!this.finished || this.other; this.due = plot.zone === 'path' && d && !d.locked ? due(plot, d) : Infinity; this.hits = 0; this.sure = 0; if (this.due < Date.now() - CLEAR) { store.clear(plot); this.enter(plot); return; } // someone was here while nobody looked
     this.p.tide(this.testName()); this.keptAt = 0; this.past = []; this.flood = null; this.edge = null; this.acc = 0; this.zoom = 1; this.px = this.py = 0; this.view.rot = this.o.rot = 0; this.view.angle = 0; this.free = false; this.o.layer = 1; this.backAt = 0; this.p.title(this.name || this.label0()); this.p.root.hidden = false; this.p.note(canDraw() ? '' : 'This browser cannot draw castles. Please update it.'); if (this.locked) this.p.note('This castle was made with a newer version. Please refresh the page. It is safe, and nothing you do here will change it.', 20000); if (canDraw() && !d && plot.zone === 'semi' && store.hasLost(plot)) this.p.note('The tide took your last castle. <button data-act="rescue">Bring it back</button>', 12000); this.grow = look ? 0 : 1; this.mode(this.finished || this.other || look ? 'play' : 'build'); this.p.show(); this.label();
   }
@@ -44,7 +44,7 @@ export class Yard {
   ends() { return FREE[this.plot.zone] && this.mine() && (this.before || this.sand).count() > 0; }
   label() { this.p.leave(!this.ends() ? 'Done' : this.sure > performance.now() ? 'Sure?' : 'Finish'); }
   leave() { if (this.ends()) { if (this.sure < performance.now()) { this.sure = performance.now() + 4000; this.label(); return; } if (this.before) this.testTide(); this.finished = Date.now(); this.touched = true; } this.close(); }
-  close() { this.x.close(); closePay(); if (this.before) this.testTide(); this.rest(); this.keep(); this.p.note(''); this.stopStroke(); this.plot = null; this.p.root.hidden = true; this.G.castles = null; }
+  close() { this.x.close(); closePay(); if (this.before) this.testTide(); this.rest(); this.keep(); if (this.still && !this.hits) this.G.wear.back(this.plot, this.sand); this.p.note(''); this.stopStroke(); this.plot = null; this.p.root.hidden = true; this.G.castles = null; }
   keep() { if (this.still) this.touched = false; if (this.plot && this.touched && !this.before && !this.locked && !this.hits) { if (!store.save(this.plot, this.sand, this.finished, this.name)) this.p.note('This phone is not letting the game save.'); if (this.plot.zone === 'path') this.due = this.sand.count() ? due(this.plot, { f: this.finished, t: Date.now() }) : Infinity; this.touched = false; } }
   // Lets what is still falling land before the castle is kept, because it will stand as it is left.
   rest() { const s = this.sand; if (!this.mine() && !this.touched || this.other || this.hits || !isDry(this.plot.zone)) return; const t = performance.now(); for (let i = 0; i < 200 && s.quiet <= 25 && performance.now() - t < 900; i++) if (s.step(TICK)) this.touched = true; }
@@ -168,6 +168,9 @@ export class Yard {
   leaveBe(p) { this.touched = false; this.before = null; this.x.close(); this.stopStroke(); this.enter(p, true); }
   // Small pictures of every castle, for the beach. Only those that changed are drawn again, unless the light has.
   pictures(k, S) { const v = S.views[S.zonteK > .5 ? 1 : 0]; const light = `${k}:${Math.round(S.zonteK * 8)}`; if (light !== this.light || Math.abs(S.t - this.litAt) > 3e5) { this.light = light; this.litAt = S.t; this.album = new Map(); }
-    const album = new Map(), all = store.standing(); for (const g of all) { const old = this.album.get(g.plot); if (old?.same === g.same) { album.set(g.plot, old); continue; } const sand = g.sand(); album.set(g.plot, { same: g.same, bad: !sand, pic: sand && thumbnail(sand, g.plot, k, S.base[g.plot.zone], v.lamp, S.L.night, isDry(g.plot.zone) ? null : seaAt(wade(S, g.plot))) }); }
+    const album = new Map(), all = store.standing(); for (const g of all) {
+      const old = this.album.get(g.plot), w = this.G.wear.of(g.plot), same = w ? `${g.same}:${w.v}` : g.same; if (old?.same === same) { album.set(g.plot, old); continue; } const sand = w ? w.sand : g.sand(), { sea, now } = sand || {};
+      album.set(g.plot, { same, bad: !sand, pic: sand && thumbnail(sand, g.plot, k, S.base[g.plot.zone], v.lamp, S.L.night, isDry(g.plot.zone) ? null : seaAt(wade(S, g.plot))) }); if (w) { sand.sea = sea; sand.now = now; }
+    }
     this.album = album; this.guests = all.filter(g => g.at < Infinity && !album.get(g.plot).bad); this.stage = undefined; return all.map(g => album.get(g.plot).pic).filter(Boolean); }
 }
