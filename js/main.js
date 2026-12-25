@@ -10,6 +10,7 @@ import { setupUI } from './ui/dom.js';
 import { Yard } from './build/yard.js';
 import { Walk } from './comb/walk.js';
 import { link } from './net/link.js';
+import { Account } from './net/account.js';
 import { Wear } from './build/wear.js';
 import * as castles from './build/store.js';
 
@@ -32,7 +33,7 @@ const G = {
 G.t = Date.now() + G.offset; G.live = beachAt(G.t); if (q.has('peek')) G.peek = true;
 const shown = () => G.peek ? (G.live === 'mamsha' ? 'zonte' : 'mamsha') : G.live;
 G.turn = new Handover(shown()); G.radio.tune(G.beach);
-G.shared = link(G, store); G.wear = new Wear(castles); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.castles = null;
+G.shared = link(G, store); G.wear = new Wear(castles); G.account = new Account(G.shared, store); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.castles = null;
 
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
