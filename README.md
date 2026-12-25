@@ -37,7 +37,7 @@ There is no build step: the browser loads small modules directly. A test keeps e
 | `js/build/` | Castles. `sand.js` is the physics and has no drawing in it, with the grid in `grid.js` and weight and breaking in `loads.js`; `tools.js` is what each tool does and `shapes.js` its letters, walls and buckets; `surface.js` draws the sand with the graphics chip, `view.js` places it and `effects.js` pours; `panel.js` the buttons; `yard.js` ties them together; `store.js` saves; `free.js` has the rules of the free plots; `file.js` reads and writes castle files; `extras.js` and `photo.js` are the name, Polaroid and file buttons |
 | `js/dive/` | Scuba: the rules (shared with the server), cutting gear loose, what lives there, the logbook, and the squid |
 | `js/surf/` | Surfing: how a board and a wave behave, and what they look like |
-| `js/net/`, `server/` | The shared beach: the phone's side and the server's. See [server/README.md](server/README.md), and [server/SETUP.md](server/SETUP.md) to turn on sign-in by email |
+| `js/net/`, `server/` | The shared beach: the phone's side and the server's. See [server/README.md](server/README.md), and [server/SETUP.md](server/SETUP.md) to turn on sign-in by email, and [server/BTCPAY.md](server/BTCPAY.md) to get payments ready |
 | `js/pay/` | The pay buttons' sheet. Not connected yet |
 | `js/comb/` | The walk. `strand.js` lays out the finds, `finds.js` is what they are and look like, `walk.js` is the walk itself, `bag.js` keeps what was found; `pool.js` is how sats will be shared out, for the server |
 | `js/music.js`, `js/sound.js` | The radio: original music played live, no recordings; and when it plays |

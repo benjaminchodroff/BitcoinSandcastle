@@ -25,7 +25,7 @@ Castles that are over or taken down are kept in the table `past`, the last 1,000
 
 ## Signing in
 
-Finds can be kept in an account. `accounts.js` has the rules. A code by email needs two secrets in Cloudflare, `RESEND_KEY` and `MAIL_FROM`. [SETUP.md](SETUP.md) says how to set them up, step by step.
+Finds can be kept in an account. `accounts.js` has the rules. A code by email needs two secrets in Cloudflare, `RESEND_KEY` and `MAIL_FROM`. [SETUP.md](SETUP.md) says how to set them up, step by step. [BTCPAY.md](BTCPAY.md) does the same for payments, which have no code yet.
 
 `MAIL_API` is only for the tests: it sends the emails to a pretend mailbox instead of Resend.
 
