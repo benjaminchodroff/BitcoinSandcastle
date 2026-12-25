@@ -6,7 +6,7 @@ const around = (o, x, y) => brush(o.size).map(([u, v]) => [x + u, y + v]).filter
 // Put a grain down, or if there is one already, turn it into the sand in hand. So a stroke always shows.
 function lay(s, o, x, y, z, pack) {
   if (s.put(x, y, z, o.mat, o.coarse, o.wet, pack)) return 1; if (!inside(x, y, z) || z < 0) return 0; const i = at(x, y, z); if (s.mat[i] === o.mat && s.coarse[i] === o.coarse && Math.abs(s.wet[i] - o.wet) < .1) return 0;
-  s.mat[i] = o.mat; s.coarse[i] = o.coarse; s.wet[i] = o.wet; s.crack[i] = 0; s.quiet = 0; return 1;
+  s.firm[i] = 0; s.mat[i] = o.mat; s.coarse[i] = o.coarse; s.wet[i] = o.wet; s.crack[i] = 0; s.quiet = 0; return 1;
 }
 export const outline = (o, c) => o.tool === 'bucket' ? cells(bucket(o.bucket, o.size), 0, o.rot, c.x, c.y, c.z) : cells(part(o.stencil, o.size, o.standing), o.turn, o.rot, c.x, c.y, c.z);
 function press(s, o, c) { let n = 0; for (const [x, y, z] of outline(o, c)) n += lay(s, o, x, y, z, o.wet < .12 ? 0 : 1); return n; }
@@ -37,7 +37,7 @@ export const TOOLS = {
     const spot = around(o, x, y), tops = spot.map(([a, b]) => s.top(a, b)), high = Math.max(...tops), on = tops.filter(t => t > high - 7), mean = on.reduce((a, b) => a + b, 0) / on.length; let n = 0;
     spot.forEach(([a, b], k) => {
       let t = tops[k]; if (t < high - 7 || t < 0) return;
-      let thick = 0; while (t - thick >= 0 && s.mat[at(a, b, t - thick)]) thick++; if (t - thick >= GROUND - 1 && thick <= 7) { for (let w = 0; w < thick; w++) { s.crack[at(a, b, t - w)] = 0; s.pack[at(a, b, t - w)] = 0; s.wet[at(a, b, t - w)] = Math.min(s.wet[at(a, b, t - w)], .1); } n++; return; } // caves in
+      let thick = 0; while (t - thick >= 0 && s.mat[at(a, b, t - thick)]) thick++; if (t - thick >= GROUND - 1 && thick <= 7) { for (let w = 0; w < thick; w++) { s.firm[at(a, b, t - w)] = 0; s.crack[at(a, b, t - w)] = 0; s.pack[at(a, b, t - w)] = 0; s.wet[at(a, b, t - w)] = Math.min(s.wet[at(a, b, t - w)], .1); } n++; return; } // caves in
       if (t >= GROUND && (t > mean + .3 || s.pack[at(a, b, t)] !== 2)) { const i = at(a, b, t); s.mat[i] = 0; t--; n++; } for (let z = t; z > t - 5 && z >= 0; z--) { const i = at(a, b, z); if (s.mat[i] && s.pack[i] !== 2) { s.pack[i] = s.pack[i] === DRIP ? 1 : s.pack[i] + 1; s.crack[i] = 0; n++; } }
     });
     if (n) s.quiet = 0; return n;

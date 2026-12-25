@@ -25,6 +25,16 @@ export function weigh(s) {
     for (const off of [1, N]) for (let k = 0; k < M - off; k++) { if (off === 1 && k % N === N - 1) continue; const i = z * M + k, j = i + off; if ((load[i] > 40 || load[j] > 40) && mat[i] && mat[j] && mat[i - M] && mat[j - M]) { const f = (load[i] - load[j]) * .3; load[i] -= f; load[j] += f; } } // a heavy load spreads out on its way down
   }
 }
+// Sand that has come to rest is firm: it stays exactly where it is, however close to its limit, until something changes for it.
+// firm holds the kind of grain it was; arm0, load0 and wet0 how it stood.
+export function set(s) {
+  weigh(s); const { mat, arm, held, firm, crack } = s; for (let i = 0; i < mat.length; i++) { firm[i] = mat[i] && !held[i] && arm[i] < FAR ? mat[i] : 0; if (firm[i]) crack[i] = 0; }
+  s.arm0 = arm.slice(); s.load0 = s.load.slice(); s.wet0 = s.wet.slice(); s.set = true;
+}
+// It is let go when it loses support, has to carry clearly more, gets wet, or the water is at its foot.
+export function release(s) {
+  const { mat, arm, load, wet, firm, crack, soft, arm0, load0, wet0 } = s; for (let i = 0; i < mat.length; i++) if (firm[i]) { if (mat[i] !== firm[i] || arm[i] > arm0[i] + 1 || load[i] > load0[i] * 1.25 + 4 || wet[i] > .6 && wet[i] > wet0[i] + .15 || soft[i % M] > .2) firm[i] = 0; else crack[i] = 0; }
+}
 // Is it held at both ends? Then it is an arch, and reaches further.
 function bridged(s, x, y, z) { for (const [dx, dy] of [[1, 0], [0, 1]]) { let ends = 0; for (const d of [-1, 1]) for (let n = 1; n < 12; n++) { const u = x + dx * d * n, v = y + dy * d * n; if (!inside(u, v, z)) break; const j = at(u, v, z); if (!s.mat[j]) break; if (!s.arm[j]) { ends++; break; } } if (ends === 2) return true; } return false; }
 // Pressed sand (from a stencil, a bucket or a pat) holds slender shapes: the bar of a letter, the top of a gate. Not a wide slab.
@@ -35,9 +45,9 @@ const piece = (x, y, c) => (Math.floor((x + 1.8 * Math.sin(y * .55)) / c) + 9) +
 
 // Finds what sticks out too far. Weak sand is told to fall grain by grain; firmer sand cracks at the root, then breaks off in pieces.
 export function snap(s) {
-  const { mat, arm, held, wet, coarse, pack, crack, loose } = s; loose.fill(0); let moved = 0; const over = new Map();
+  const { mat, arm, held, wet, coarse, pack, crack, loose, firm } = s; loose.fill(0); let moved = 0; const over = new Map();
   for (let z = 1; z <= s.hi; z++) for (let k = 0; k < M; k++) {
-    const i = z * M + k; if (!mat[i] || held[i] || mat[i - M] && !held[i - M] || !arm[i]) continue; const x = k % N, y = k / N | 0; let thick = 1; while (z + thick < TALL && mat[i + thick * M]) thick++;
+    const i = z * M + k; if (!mat[i] || firm[i] || held[i] || mat[i - M] && !held[i - M] || !arm[i]) continue; const x = k % N, y = k / N | 0; let thick = 1; while (z + thick < TALL && mat[i + thick * M]) thick++;
     const g = grip(wet[i], coarse[i], pack[i]) * (s.soft[k] > .5 ? 0 : 1), far = pack[i] === DRIP ? 2.4 : hold(g, thick); const out = arm[i] / 2; if (out <= far || g >= .5 && pack[i] > 0 && pack[i] !== DRIP && out <= FURTHEST && arm[i] < FAR && slender(s, x, y, z) || arm[i] < FAR && out <= far * 2.5 + .5 && bridged(s, x, y, z)) continue;
     if (g < .3) { for (let n = 0; n < thick; n++) loose[i + n * M] = 1; moved++; continue; }
     const c = g > .75 ? 8 : g > .5 ? 6 : 5, id = piece(x, y, c), o = over.get(id) || { n: 0, c, root: Math.max(2, Math.round(far * .8)), g }; o.n++; over.set(id, o);
@@ -45,7 +55,7 @@ export function snap(s) {
   for (const id of s.strain.keys()) if (!over.has(id)) s.strain.delete(id); if (!over.size) return moved;
   const cells = new Map(); for (const id of over.keys()) cells.set(id, []);
   let cx = 0, cy = 0, cn = 0; for (let i = GROUND * M; i < (s.hi + 1) * M; i++) if (mat[i] && !arm[i]) { cx += i % N; cy += (i % M) / N | 0; cn++; } cx = cn ? cx / cn : N / 2; cy = cn ? cy / cn : N / 2; // pieces fall away from what still stands
-  const sizes = [...new Set([...over.values()].map(o => o.c))]; for (let z = 1; z <= s.hi; z++) for (let k = 0; k < M; k++) { const i = z * M + k; if (!mat[i] || held[i] || !arm[i]) continue; for (const c of sizes) { const id = piece(k % N, k / N | 0, c), o = over.get(id); if (o && arm[i] >= o.root) { cells.get(id).push(i); break; } } }
+  const sizes = [...new Set([...over.values()].map(o => o.c))]; for (let z = 1; z <= s.hi; z++) for (let k = 0; k < M; k++) { const i = z * M + k; if (!mat[i] || firm[i] || held[i] || !arm[i]) continue; for (const c of sizes) { const id = piece(k % N, k / N | 0, c), o = over.get(id); if (o && arm[i] >= o.root) { cells.get(id).push(i); break; } } }
   for (const [id, o] of over) {
     const list = cells.get(id), t = (s.strain.get(id) || 0) + (arm[list[0]] === FAR ? 9 : 1); s.strain.set(id, t); if (!list.length) continue; moved++;
     if (t < 7) { for (const i of list) if (arm[i] <= o.root + 2) crack[i] = Math.max(crack[i], 60 + t * 25); continue; } // you see it coming
@@ -58,7 +68,7 @@ export function snap(s) {
 // Needles one or two grains wide cannot stand, unless they were dripped.
 export function thin(s) {
   const { mat, pack, held, hi } = s; let moved = 0; if (hi < GROUND + 4) return 0; const alone = (x, y, z) => { let n = 0, j = -1; for (const [dx, dy] of ROUND) if (inside(x + dx, y + dy, z) && mat[at(x + dx, y + dy, z)]) { n++; j = (y + dy) * N + x + dx; } return n ? n > 1 ? -2 : j : -1; };
-  for (let k = 0; k < M; k++) { const x = k % N, y = k / N | 0, t = s.top(x, y), i = t * M + k; if (t < GROUND + 4 || held[i] || pack[i] === DRIP || !mat[i - 4 * M]) continue; const a = alone(x, y, t - 4); if (a === -2 || a >= 0 && alone(a % N, a / N | 0, t - 4) !== k) continue;
+  for (let k = 0; k < M; k++) { const x = k % N, y = k / N | 0, t = s.top(x, y), i = t * M + k; if (t < GROUND + 4 || s.firm[i] || held[i] || pack[i] === DRIP || !mat[i - 4 * M]) continue; const a = alone(x, y, t - 4); if (a === -2 || a >= 0 && alone(a % N, a / N | 0, t - 4) !== k) continue;
     let best = t - 2, to = -1; for (const [dx, dy] of ROUND) if (inside(x + dx, y + dy, 0)) { const q = s.top(x + dx, y + dy); if (q < best) { best = q; to = (q + 1) * M + (y + dy) * N + x + dx; } } if (to >= 0) { s.move(i, to); moved++; } }
   return moved;
 }

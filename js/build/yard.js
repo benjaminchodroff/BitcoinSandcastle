@@ -44,8 +44,10 @@ export class Yard {
   ends() { return FREE[this.plot.zone] && this.mine() && (this.before || this.sand).count() > 0; }
   label() { this.p.leave(!this.ends() ? 'Done' : this.sure > performance.now() ? 'Sure?' : 'Finish'); }
   leave() { if (this.ends()) { if (this.sure < performance.now()) { this.sure = performance.now() + 4000; this.label(); return; } if (this.before) this.testTide(); this.finished = Date.now(); this.touched = true; } this.close(); }
-  close() { this.x.close(); closePay(); if (this.before) this.testTide(); this.keep(); this.p.note(''); this.stopStroke(); this.plot = null; this.p.root.hidden = true; this.G.castles = null; }
+  close() { this.x.close(); closePay(); if (this.before) this.testTide(); this.rest(); this.keep(); this.p.note(''); this.stopStroke(); this.plot = null; this.p.root.hidden = true; this.G.castles = null; }
   keep() { if (this.still) this.touched = false; if (this.plot && this.touched && !this.before && !this.locked && !this.hits) { if (!store.save(this.plot, this.sand, this.finished, this.name)) this.p.note('This phone is not letting the game save.'); if (this.plot.zone === 'path') this.due = this.sand.count() ? due(this.plot, { f: this.finished, t: Date.now() }) : Infinity; this.touched = false; } }
+  // Lets what is still falling land before the castle is kept, because it will stand as it is left.
+  rest() { const s = this.sand; if (!this.mine() && !this.touched || this.other || this.hits || !isDry(this.plot.zone)) return; const t = performance.now(); for (let i = 0; i < 200 && s.quiet <= 25 && performance.now() - t < 900; i++) if (s.step(TICK)) this.touched = true; }
   // A practice run: the castle is safe, and comes back at a touch.
   testTide() {
     if (this.before) { const s = this.before; this.before = null; this.flood = null; this.hits = 0; this.due = this.trueDue; s.sea = null; s.fury = 1; s.quiet = 0; this.sand = s; this.dirty = true; this.p.tide(this.testName()); return; }

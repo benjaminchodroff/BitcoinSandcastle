@@ -1,6 +1,6 @@
 // The sand itself: a block of equal grains, each with a colour, a grain type, a wetness and how hard it is packed.
 // No drawing and no browser in here, so it can be tested alone and later run on a server.
-import { weigh, snap, fall, thin } from './loads.js';
+import { weigh, snap, fall, thin, set, release } from './loads.js';
 import { N, TALL, GROUND, SIZE, SIDES, ROUND, WAVE, SLOPE, LOCAL, DRIP, at, inside, grip, carry } from './grid.js';
 export * from './grid.js';
 export const FORMAT = '2'; // the version of saved castles
@@ -8,7 +8,7 @@ export const ZONES = { powder: { wet: .05, water: 2 }, path: { wet: .3, water: 3
 export class Sand {
   constructor(zone = 'powder', seed = 1) {
     this.zone = zone; this.mat = new Uint8Array(SIZE); this.coarse = new Uint8Array(SIZE); this.wet = new Float32Array(SIZE); this.pack = new Uint8Array(SIZE); this.crack = new Uint8Array(SIZE);
-    this.load = new Float32Array(SIZE); this.arm = new Uint8Array(SIZE); this.held = new Uint8Array(SIZE); this.loose = new Uint8Array(SIZE); this.strain = new Map(); this.falling = []; // see loads.js
+    this.load = new Float32Array(SIZE); this.arm = new Uint8Array(SIZE); this.firm = new Uint8Array(SIZE); this.held = new Uint8Array(SIZE); this.loose = new Uint8Array(SIZE); this.strain = new Map(); this.falling = []; // see loads.js
      this.seed = seed; this.table = ZONES[zone].water; this.sea = null; this.fury = 1; this.now = 0; this.quiet = 0; this.washed = 0; this.hi = GROUND; this.pond = new Float32Array(N * N); this.wetTop = false; this.face = 0; this.soft = new Float32Array(N * N); this.lev = new Float32Array(N * N); this.flat = new Float32Array(N * N).fill(this.table); this.failing = false; // face: which side the sea is on. soft: how far each column has lost its hold, 0 to 1. pond: loose water standing on each column
     for (let z = 0; z < GROUND; z++) for (let i = z * N * N; i < (z + 1) * N * N; i++) { this.mat[i] = LOCAL; this.wet[i] = z < this.table ? 1 : ZONES[zone].wet; this.pack[i] = 1; }
   }
@@ -20,7 +20,7 @@ export class Sand {
   }
   take(x, y, z) { if (!inside(x, y, z)) return false; const i = at(x, y, z); if (!this.mat[i]) return false; this.mat[i] = 0; this.crack[i] = 0; this.quiet = 0; return true; }
   top(x, y) { for (let z = this.hi; z >= 0; z--) if (this.mat[at(x, y, z)]) return z; return -1; }
-  move(a, b) { this.mat[b] = this.mat[a]; this.coarse[b] = this.coarse[a]; this.wet[b] = this.wet[a]; this.pack[b] = this.pack[a] === DRIP ? DRIP : 0; this.crack[b] = 0; this.mat[a] = 0; this.crack[a] = 0; }
+  move(a, b) { this.firm[a] = this.firm[b] = 0; this.mat[b] = this.mat[a]; this.coarse[b] = this.coarse[a]; this.wet[b] = this.wet[a]; this.pack[b] = this.pack[a] === DRIP ? DRIP : 0; this.crack[b] = 0; this.mat[a] = 0; this.crack[a] = 0; }
 
   // How far a spot is from the sea side of the plot: 0 at the back corner, 1 at the front.
   away(x, y) { const m = N - 1; return (this.face === 0 ? x + y : this.face === 1 ? m - y + x : this.face === 2 ? 2 * m - x - y : y + m - x) / (2 * m); }
@@ -35,9 +35,9 @@ export class Sand {
 
   // One tick, about a tenth of a second. Returns true if anything moved or changed look.
   step(ms = 100) {
-    this.now += ms; if (this.sea === null && this.quiet > 25) return false;
+    this.now += ms; if (this.sea === null && this.quiet > 25) { if (!this.set) set(this); return false; } this.set = false;
     let moved = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { this.flat[y * N + x] = this.calm(x, y); this.lev[y * N + x] = this.level(x, y); }
-    moved += this.puddles(); moved += this.soak(); moved += this.wash(); moved += this.slump(); this.weigh(); moved += snap(this); moved += fall(this); moved += thin(this); moved += this.settle();
+    moved += this.puddles(); moved += this.soak(); moved += this.wash(); moved += this.slump(); this.weigh(); release(this); moved += snap(this); moved += fall(this); moved += thin(this); moved += this.settle();
     this.quiet = moved ? 0 : this.quiet + 1; return moved > 0;
   }
   pour(x, y, n) { this.pond[y * N + x] = Math.min(12, this.pond[y * N + x] + n); this.wetTop = true; this.quiet = 0; }
@@ -66,7 +66,7 @@ export class Sand {
         else if (wet[i] > .5 && z > 0) {
           const b = at(x, y, z - 1), over = wet[i] - .5; let q;
           if (mat[b]) {
-            q = Math.min(over * .12, Math.max(0, 1 - wet[b])); if (wet[b] < .15 && q > .1 && z > GROUND && this.random() < .3) this.crack[b] = 250; // a rush of water washes dry sand out
+            q = Math.min(over * .12, Math.max(0, 1 - wet[b])); if (wet[b] < .15 && q > .1 && z > GROUND && !this.firm[b] && this.random() < .3) this.crack[b] = 250; // a rush of water washes dry sand out
             wet[b] += q; wet[i] -= q; if (z <= GROUND) wet[b] = Math.max(Math.min(wet[b], ZONES[this.zone].wet + .3), wet[b] - .05); // the beach drains it away
           }
           for (const [dx, dy] of SIDES) if (inside(x + dx, y + dy, z)) { const j = at(x + dx, y + dy, z); if (mat[j] && wet[j] < wet[i]) { q = Math.max(0, wet[i] - .5) * .03; wet[j] += q; wet[i] -= q; } }
@@ -113,7 +113,7 @@ if (pond[k] > .02 && h > GROUND + 2) soft[k] += speed * 3; const gap = this.flat
       const d = Math.hypot(u - x, v - y), k = v * N + u; let z = this.top(u, v); if (d > r + 5 || z < GROUND) continue; soft[k] = Math.max(soft[k], .8); if (d > r) continue;
       const low = GROUND + Math.floor((z - GROUND) * (.4 + .3 * d / r)); for (; z > low; z--) { const i = z * N * N + k; if (!mat[i]) continue; let p = 0, w = 0; for (let n = 0; n < 9; n++) { const a = this.random() * 6.283, q = (r + 1 + this.random() * 6) * (1 - n * .09); p = Math.round(x + Math.cos(a) * q); w = Math.round(y + Math.sin(a) * q); if (Math.abs(p - N / 2) < N / 2 - 3 && Math.abs(w - N / 2) < N / 2 - 3) break; } p = Math.max(1, Math.min(N - 2, p)); w = Math.max(1, Math.min(N - 2, w)); const t = this.top(p, w) + 1; if (t < TALL && t * N * N + w * N + p !== i) { this.move(i, at(p, w, t)); if (soft[w * N + p] < .8) soft[w * N + p] = .8; } }
     }
-    this.failing = true; this.quiet = 0; this.hi = TALL - 1;
+    this.firm.fill(0); this.failing = true; this.quiet = 0; this.hi = TALL - 1;
   }
   get mid() { return N / 2; }
   weigh() { weigh(this); }
@@ -126,6 +126,7 @@ if (pond[k] > .02 && h > GROUND + 2) soft[k] += speed * 3; const gap = this.flat
         continue;
       }
       if (z < GROUND && !SIDES.some(([dx, dy]) => inside(x + dx, y + dy, z) && !mat[at(x + dx, y + dy, z)])) continue; // buried in the beach
+      if (this.firm[i]) continue;
       if ((!load[i] || wet[i] > .8 && load[i] < 6) && grip(wet[i], coarse[i], pack[i]) < .2 && this.slip(i, x, y, z, true)) { moved++; continue; } // loose and soaked grains run down a slope
       const most = carry(wet[i], coarse[i], pack[i]);
       if (load[i] > most || crack[i] >= 250) { // too much on top: it cracks, then gives way at an open side
@@ -156,7 +157,9 @@ if (pond[k] > .02 && h > GROUND + 2) soft[k] += speed * 3; const gap = this.flat
   }
   // Opens a castle from any version ever released. NEVER drop an old format: add a new branch, and a sample to tests/saves.
   // Throws if the text is from a newer version or damaged, so that nobody saves over it.
-  static load(text, zone) {
+  // It stands as it was left: opening a castle never brings any of it down.
+  static load(text, zone) { const s = Sand.read(text, zone); s.hi = TALL - 1; set(s); return s; }
+  static read(text, zone) {
     if (typeof text !== 'string' || !/^[12][a-z][0-9a-z.,]*$/.test(text)) throw new Error('unknown castle format');
     const s = new Sand(zone), old = text[0] === '1'; let i = 0; if (!old) s.mat.fill(0);
     if (old) { // castles from the first version had grains twice the size
@@ -164,7 +167,7 @@ if (pond[k] > .02 && h > GROUND + 2) soft[k] += speed * 3; const gap = this.flat
       return s;
     }
     for (const part of text.slice(2).split(',')) { const [r, v] = part.split('.'), n = r ? parseInt(r, 36) : 1, q = parseInt(v, 36); for (let k = 0; k < n && i < SIZE; k++, i++) if (q) { s.mat[i] = q & 7; s.coarse[i] = q >> 3 & 1; s.pack[i] = q >> 4 & 3; s.wet[i] = Math.min(1, (q >> 6) / 8); } }
-    if (i !== SIZE) throw new Error('damaged castle'); s.hi = TALL - 1; s.weigh(); return s;
+    if (i !== SIZE) throw new Error('damaged castle'); return s;
   }
-  copy() { const s = Object.create(Sand.prototype); Object.assign(s, this); for (const k of ['mat', 'coarse', 'wet', 'pack', 'crack', 'pond', 'soft', 'lev', 'flat']) s[k] = this[k].slice(); s.tops = null; s.held = new Uint8Array(SIZE); s.loose = new Uint8Array(SIZE); s.load = new Float32Array(SIZE); s.arm = new Uint8Array(SIZE); s.strain = new Map(); s.falling = []; return s; }
+  copy() { const s = Object.create(Sand.prototype); Object.assign(s, this); for (const k of ['mat', 'coarse', 'wet', 'pack', 'crack', 'pond', 'soft', 'lev', 'flat', 'firm']) s[k] = this[k].slice(); s.tops = null; s.held = new Uint8Array(SIZE); s.loose = new Uint8Array(SIZE); s.load = new Float32Array(SIZE); s.arm = new Uint8Array(SIZE); s.strain = new Map(); s.falling = []; return s; }
 }
