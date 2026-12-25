@@ -1,9 +1,10 @@
 // Everything there is to find on a walk: what it is called, how common it is, where it lies, and what it looks like from above.
+import { SEEN, LOST } from '../dive/species.js';
 const P = (c, col, f) => { c.fillStyle = col; c.beginPath(); f(); c.fill(); };
 const L = (c, col, w, f) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); f(); c.stroke(); };
 const glass = col => c => { P(c, col, () => { c.moveTo(-10, -3); c.quadraticCurveTo(-7, -10, 2, -9); c.quadraticCurveTo(12, -7, 10, 2); c.quadraticCurveTo(7, 9, -3, 8); c.quadraticCurveTo(-12, 6, -10, -3); }); P(c, 'rgba(255,255,255,.4)', () => c.ellipse(-2, -4, 5, 2, -.4, 0, 7)); };
 const coin = (rim, face, mark) => c => { P(c, rim, () => c.arc(0, 0, 9, 0, 7)); P(c, face, () => c.arc(0, 0, 7.2, 0, 7)); L(c, rim, 1.3, () => mark(c)); P(c, 'rgba(255,255,255,.35)', () => c.ellipse(-2.5, -3, 3.4, 1.6, -.6, 0, 7)); };
-// group: shell, sea, critter, trash, metal. rare: 0 common, 1 uncommon, 2 rare, 3 very rare. n: how common among those just as rare. buried: needs the metal detector. at: one beach only. wet: likes the water's edge.
+// group: shell, sea, critter, trash, metal. rare: 0 common, 1 uncommon, 2 rare, 3 very rare. n: how common among those just as rare. buried: needs the metal detector. at: one beach only. under: only met by divers. wet: likes the water's edge.
 export const FINDS = {
   scallop: { name: 'Scallop shell', group: 'shell', rare: 0, n: 14, wet: 1, draw(c) { P(c, '#f0b9a0', () => { c.moveTo(0, 11); for (let i = 0; i <= 8; i++) { const a = Math.PI * (1.08 + .84 * i / 8); c.lineTo(Math.cos(a) * 13, Math.sin(a) * 13 + (i % 2 ? 1.2 : 0)); } }); P(c, '#e09c82', () => { c.moveTo(-5, 11); c.lineTo(5, 11); c.lineTo(3, 7); c.lineTo(-3, 7); }); L(c, '#d58d74', 1, () => { for (let i = 1; i < 8; i++) { const a = Math.PI * (1.08 + .84 * i / 8); c.moveTo(0, 9); c.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); } }); } },
   cockle: { name: 'Cockle shell', group: 'shell', rare: 0, n: 16, wet: 1, draw(c) { P(c, '#f6ead4', () => c.ellipse(0, 0, 10, 8.5, 0, 0, 7)); L(c, '#d9c4a0', 1, () => { for (const r of [3, 5.5, 8]) { c.moveTo(-r, 2); c.quadraticCurveTo(0, 2 - r * 1.35, r, 2); } }); } },
@@ -34,6 +35,8 @@ export const FINDS = {
   gold: { name: 'Gold coin', group: 'metal', rare: 3, n: 1, buried: 1, draw: coin('#b98315', '#f5cb4a', c => { for (let i = 0; i <= 5; i++) { const a = i * 2.513 - 1.571; c.lineTo(Math.cos(a) * 4.4, Math.sin(a) * 4.4); } }) },
   // Real bitcoin. Never placed by chance here: only when the server has buried some (see pool.js), or from the testing panel.
   sats: { name: 'Hidden sats', group: 'sats', n: 0, buried: 1, draw(c) { P(c, '#d97a0c', () => c.arc(0, 0, 11, 0, 7)); P(c, '#f7931a', () => c.arc(0, 0, 9, 0, 7)); c.save(); c.rotate(.22); L(c, '#fff', 2, () => { c.moveTo(-2.6, -4.6); c.lineTo(-2.6, 4.6); c.moveTo(-2.6, -4.6); c.lineTo(1, -4.6); c.arc(1, -2.4, 2.2, -1.571, 1.571); c.lineTo(-2.6, -.1); c.moveTo(1, -.1); c.arc(1.2, 2.3, 2.3, -1.571, 1.571); c.lineTo(-2.6, 4.6); c.moveTo(-1.2, -6.6); c.lineTo(-1.2, -4.6); c.moveTo(1, -6.6); c.lineTo(1, -4.6); c.moveTo(-1.2, 4.6); c.lineTo(-1.2, 6.6); c.moveTo(1, 4.6); c.lineTo(1, 6.6); }); c.restore(); } },
+  // Under water: see dive/species.js. They never lie on the beach.
+  ...LOST, ...SEEN,
 };
 export const RARE = ['Common', 'Uncommon', 'Rare', 'Very rare'], ODDS = [.8, .172, .025, .003]; // out of all that lies there
-export const GROUPS = { shell: 'Shells', sea: 'From the sea', critter: 'Critters seen', trash: 'Cleaned up', metal: 'Buried things', sats: 'Sats' };
+export const GROUPS = { shell: 'Shells', sea: 'From the sea', critter: 'Critters seen', trash: 'Cleaned up', metal: 'Buried things', dive: 'From the sea bed', seen: 'Seen under water', sats: 'Sats' };

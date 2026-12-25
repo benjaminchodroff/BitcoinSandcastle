@@ -17,7 +17,9 @@ export function sent(items, old, brought) {
   write('finds', v); const done = new Set(items.map(String)); write('list', list().filter(o => !done.has(String(o))));
 }
 const spot = (hour, beach) => `${hour}:${beach}`;
-export function taken(hour, beach) { const v = read('taken', null); return new Set(v && v.at === spot(hour, beach) ? v.ids : []); }
-export function take(hour, beach, id) { const s = taken(hour, beach); s.add(id); write('taken', { at: spot(hour, beach), ids: [...s] }); }
+// What was picked up here this hour: { '495000:mamsha': ['s1', ...] }. An older version kept only one place, as { at, ids }.
+const picked = () => { const v = plain(read('taken', {})); return typeof v.at === 'string' ? { [v.at]: v.ids } : v; };
+export function taken(hour, beach) { const l = picked()[spot(hour, beach)]; return new Set(Array.isArray(l) ? l : []); }
+export function take(hour, beach, id) { const all = picked(), s = taken(hour, beach); s.add(id); all[spot(hour, beach)] = [...s]; for (const k in all) if (parseInt(k) !== hour) delete all[k]; write('taken', all); }
 let also = []; export const gone = (hour, beach, id) => { also.push(`${hour}:${beach}:${id}`); also = also.slice(-400); }; // picked up on another phone
 export const isGone = (hour, beach, id) => also.includes(`${hour}:${beach}:${id}`);
