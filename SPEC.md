@@ -42,7 +42,7 @@ Everybody shares the free plots: what is built on the Path and the Surf is seen 
 | Where | Abu Dhabi, UAE | El Salvador (Bitcoin Beach) |
 | Shown | By day in the UAE | After dark in the UAE |
 | Sand | Pale | Black, volcanic |
-| Behind it | City skyline, far left | A volcano, drawn after Izalco |
+| On the horizon | The Guggenheim, in the distance on the left | Rocky headlands with thick green on top, left and right |
 | Radio | Oud and hand drum | Marimba, bass and guiro |
 
 **When it changes.** The sign spins when the sun at Mamsha is 6° below the horizon, evening and morning. So the whole evening and dawn at Mamsha are always seen. The change takes 32 seconds: the old beach runs on into full dark, the sign spins, and the new beach runs from its own night up to its present moment. The light never jumps.
@@ -67,8 +67,8 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 | Name | In the code | How many | Sand | Lasts | Price (planned) |
 |---|---|---|---|---|---|
 | **Surf** | `wet` | 15 | Wet | Until the waves take it | Free |
-| **Beach** | `semi` | 14 | Half wet | Until high tide | From 1 sat |
-| **Path** | `path` | 12 | Damp | 30 minutes after it is finished | Free |
+| **Beach** | `semi` | 15 | Half wet | Until high tide | From 1 sat |
+| **Path** | `path` | 13 | Damp | 30 minutes after it is finished | Free |
 | **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
 
 A plot is called by its name and number, such as "Villa #5". Until payments open, every plot can be built on without paying, but castles on Villas and Beach plots are seen only on the phone that made them.
@@ -89,7 +89,7 @@ A plot is called by its name and number, such as "Villa #5". Until payments open
 
 ## 4. Building
 
-Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change.
+Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change. There, drag with one finger or twist with two to walk around it: along the shore to either side, and behind it to an endless beach under a cliff, of pale sand at Mamsha and of dark earth with green on top at El Zonte. The sun, the shadows, the stars and the sea all turn with you. Fit goes back to the front.
 
 **The grid.** A plot is 48 by 48 cells and 56 cells high, on 8 layers of beach you can dig into. Each cell holds one grain or nothing. A painted layer is two cells thick, so there are 28 layers, numbered from 1 at the bottom. The chosen layer is also the height sand is dropped from.
 
@@ -111,7 +111,7 @@ Bucket, Stencil, Sand and the others that have a size come in S, M and L. Holdin
 
 **Moving around.** Buttons or a two-finger twist turn the castle in quarters, and the sides are marked Front, Right, Back and Left. Two fingers or − and + zoom. Fit shows the whole castle. Undo goes back up to 15 steps.
 
-**How it looks.** From a distance the sand is one smooth, sunlit surface with shadows. Zoom in and the single grains appear.
+**How it looks.** From a distance the sand is one smooth, sunlit surface with shadows. Zoom in and the single grains appear, always small.
 
 ## 5. How sand behaves
 
@@ -182,13 +182,15 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 
 ## 10. The living beach
 
-- **At sea and in the air:** gulls, clouds, sailboats, windsurfers, surfers and jet skis, and now and then dolphins, turtles, sharks, an advertising plane and, very rarely, a giant squid.
-- **Only at Mamsha:** dhows, flamingos and dugongs. **Only at El Zonte:** pelicans, fishing boats, and humpback whales from November to March.
-- **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton. The volcano smokes, and sometimes erupts; that part is invented.
+- **At sea and in the air:** gulls, clouds, sailboats, windsurfers, surfers and jet skis, and now and then an advertising plane. Dhows only at Mamsha, and small fishing boats only at El Zonte.
+- **Wild animals** are special. There is never more than one kind at a time, and 4 to 9 minutes of empty sea between them. They come by day, where you are looking, and only those that live there:
+  - **Mamsha:** humpback dolphins, flamingos, hawksbill turtles, dugongs and, seldom, a shark.
+  - **El Zonte:** bottlenose dolphins, brown pelicans, olive ridley turtles, humpback whales from November to March, seldom a shark and, very rarely, a giant squid.
+- **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton.
 - **On the sand:** crabs, a kid with a kite by day, and footprints along the Path.
 - **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers.
 - **The bucket and metal detector** start a walk. **The "Rent Me" board, the surfboards and the dive flag** open a card about what is coming.
-- Signs and gear stand in the gaps, so that nothing covers a plot.
+- Signs and gear stand in the gaps, so that nothing covers a plot. The dive flag is by the palms at the left end, the surfboards by those at the right.
 
 ## 11. Saving, and never losing a castle
 
