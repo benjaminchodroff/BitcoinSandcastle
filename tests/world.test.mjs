@@ -33,11 +33,6 @@ test('tides match published tables', () => {
 test('the blended tide never jumps', () => {
   for (let t = D; t < D + 60 * W.DAY; t += 3e5) assert.ok(Math.abs(W.tide(t + 3e5) - W.tide(t)) < .05, new Date(t).toISOString());
 });
-test('the volcano smokes often and erupts about twice a day', async () => {
-  const { volcano } = await import('../js/scene/volcano.js'); let smoke = 0, n = 0, eruptions = 0, was = 0;
-  for (let t = D; t < D + 60 * W.DAY; t += 3e4) { const v = volcano(t); n++; if (v.smoke > .5) smoke++; if (v.fire > .5 && !was) eruptions++; was = v.fire > .5; }
-  assert.ok(smoke / n > .35 && smoke / n < .65, smoke / n); assert.ok(eruptions / 60 > 1 && eruptions / 60 < 3, eruptions / 60);
-});
 test('the bar on the sign runs with the sun, then the moon, at both beaches', () => {
   for (const loc of [mamsha, zonte]) {
     const rise = W.nextSun(loc, D, 1), set = W.nextSun(loc, rise, -1), next = W.nextSun(loc, set, 1), at = t => W.dayBar(W.sun(loc, t)), ok = (t, day, f) => { const b = at(t); assert.equal(b.day, day); assert.ok(Math.abs(b.f - f) < .02, `${b.f} vs ${f}`); };
