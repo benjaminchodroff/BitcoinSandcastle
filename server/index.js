@@ -5,6 +5,7 @@ import { Beach as Rules } from './rules.js';
 import { ORDERS } from './orders.js';
 import { Accounts, sendCode } from './accounts.js';
 import { Dives } from './dives.js';
+import { where, PARTY } from '../js/dive/mates.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const LIVE = 1, PAST = 1000, CROWD = 500; // version of the messages; castles kept after they are over; most phones at once
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -49,6 +50,7 @@ export class Beach extends DurableObject {
       const { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, a.who)), people: this.here().length, mail: !!this.env.RESEND_KEY, reef: this.dives.totals(), me: a.acct ? this.accounts.bag(a.acct, now) : null }); this.people(); return;
     }
     if (!a.who) return ws.close(1008, 'say hello first');
+    if (m.k === 'swim') return this.swim(ws, m, a, now);
     if (m.k === 'ask') return this.ask(ws, m, now);
     if (m.k === 'put') {
       const id = String(m.id).slice(0, 20), quick = a.mark && now - a.mark < 6e4; a.mark = quick ? a.mark : now; a.puts = quick ? a.puts + 1 : 1; ws.serializeAttachment(a); if (a.puts > 40) return this.send(ws, { k: 'no', id, p: String(m.p), why: 'slow' });
@@ -56,6 +58,13 @@ export class Beach extends DurableObject {
       this.send(ws, { k: 'ok', id, p: m.p, now, t: r.castle?.t, f: r.castle?.f }); for (const w of this.here()) if (w !== ws) this.send(w, r.empty ? { k: 'gone', p: m.p } : { k: 'castle', now, castle: this.say(r.castle, w.deserializeAttachment().who) });
     }
   }
+  // Where a diver is, for the others in the water. Up to PARTY see each other; the next ones have a party of their own. Nothing of this is kept.
+  swim(ws, m, a, now) {
+    if (m.out) return this.ashore(ws, a); const p = where(m); if (!p || now - (a.swam || 0) < 600 && !m.up) return; a.swam = now; if (a.sea?.b !== m.b) { this.ashore(ws, a); const n = {}; for (const w of this.here()) { const s = w.deserializeAttachment().sea; if (s?.b === m.b) n[s.n] = (n[s.n] || 0) + 1; } let i = 0; while (n[i] >= PARTY) i++; a.sea = { b: m.b, n: i, i: hexed(4) }; }
+    ws.serializeAttachment(a); this.party(ws, a.sea, { k: 'swim', i: a.sea.i, ...p });
+  }
+  party(ws, sea, m) { for (const w of this.here()) { const s = w !== ws && w.deserializeAttachment().sea; if (s && s.b === sea.b && s.n === sea.n) this.send(w, m); } }
+  ashore(ws, a) { if (!a?.sea) return; this.party(ws, a.sea, { k: 'swim', i: a.sea.i, gone: 1 }); a.sea = null; try { ws.serializeAttachment(a); } catch { /* closed */ } }
   // Questions about an account or a dive. Each gets one answer, with the same id.
   async ask(ws, m, now) {
     const A = this.accounts, a = ws.deserializeAttachment(), id = String(m.id).slice(0, 20), say = r => this.send(ws, { k: 'said', id, ...r }), quick = a.askMark && now - a.askMark < 6e4; a.askMark = quick ? a.askMark : now; a.asks = quick ? a.asks + 1 : 1; ws.serializeAttachment(a); if (a.asks > 40) return say({ no: 'slow' });
@@ -71,8 +80,8 @@ export class Beach extends DurableObject {
     if (m.do === 'out' || m.do === 'forget') { if (m.do === 'forget') { A.forget(a.acct); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.acct === a.acct && w !== ws) { b.acct = null; w.serializeAttachment(b); } } } else await A.out(m.session); a.acct = null; ws.serializeAttachment(a); return say({ out: true }); }
     say({ no: 'what' });
   }
-  webSocketClose() { this.people(); }
-  webSocketError() { this.people(); }
+  webSocketClose(ws) { this.ashore(ws, ws.deserializeAttachment()); this.people(); }
+  webSocketError(ws) { this.ashore(ws, ws.deserializeAttachment()); this.people(); }
   status() { const { all } = this.rules.sweep(Date.now()); return { beach: 'open', version: LIVE, people: this.here().length, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
   // Done once each, when a new version of the server starts.
   orders() {

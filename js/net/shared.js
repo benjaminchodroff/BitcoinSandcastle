@@ -29,10 +29,11 @@ export class Shared {
 
   // A question about the account or a dive. Always answers: { no: 'line' } if the server cannot be reached.
   ask(what, more = {}) { return new Promise(done => { if (!this.online || this.ws?.readyState !== 1) { done({ no: 'line' }); return; } const id = `a${++this.serial}`, end = r => { clearTimeout(late); this.asks.delete(id); done(r); }, late = setTimeout(() => end({ no: 'line' }), 20000); this.asks.set(id, end); this.ws.send(JSON.stringify({ k: 'ask', id, do: what, ...more })); }); }
+  tellNow(m) { if (this.online && this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); } // passed on to others, not kept, and no matter if it is lost
   mine(d) { return { ...d, t: d.t - this.off, f: d.f ? d.f - this.off : 0 }; } // the server's times, by our clock
   take(m) {
     if (m.now) this.off = m.now - this.clock();
-    if (m.reef) this.reef = m.reef; if (m.k === 'reef') return; // kilograms of gear cleared from each sea, by everybody
+    if (m.reef) this.reef = m.reef; if (m.k === 'reef') return; if (m.k === 'swim') { this.onswim?.(m); return; } // kilograms of gear cleared from each sea, by everybody
     if (m.k === 'all') {
       const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people;
       for (const [k, d] of waiting) { const there = this.map.get(k); if (!there || there.mine && !there.f) { if (d) this.map.set(k, d); else this.map.delete(k); } } // ours is newer

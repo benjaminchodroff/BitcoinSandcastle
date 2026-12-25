@@ -60,6 +60,8 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | phone | `{k:"ask", id, do, ...}` | About an account: `code`, `enter`, `dare`, `nostr`, `save`, `out` or `forget` |
 | phone | `{k:"ask", id, do:"dive", beach}` | Starts a dive. Answered with `{dive, seed, at, reef}`. No account needed |
 | phone | `{k:"ask", id, do:"dived", dive, gear, notes, secs}` | A dive is over: `gear` is `[which, slips]` for each piece sent up, `notes` the photos and finds. Answered with `{kg, reef}`, or `no` and why |
+| phone | `{k:"swim", b, x, y, a, up}` | Where I am diving, about every 1.5 seconds. `{k:"swim", out:1}` when I am out of the water |
+| server | `{k:"swim", i, x, y, a, up}` | Another diver, under a number made up for this dive. `gone` when they leave. Passed on, never kept |
 | server | `{k:"reef", reef}` | Kilograms of gear removed at each beach, by everybody |
 | server | `{k:"said", id, ...}` | The answer, or `no` and why not |
 
