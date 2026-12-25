@@ -7,7 +7,7 @@ export const PACE = 62;                             // walking speed, in beach u
 export const HITS = [[.15, 0, 0], [.6, -11, 6], [1.05, 11, -6], [1.5, -8, -11], [1.95, 9, 11], [2.4, 0, 0]]; // when and where the feet come down
 export const FREE = { path: 1, wet: 1 };            // finished castles here belong to nobody and cannot be changed
 export const isDry = zone => zone === 'powder' || zone === 'path';
-export const half = zone => PLOTS.filter(p => p.zone === zone).length / 2; // from here on it is busy, and everybody has one castle there
+export const half = zone => Math.floor(PLOTS.filter(p => p.zone === zone).length / 2); // from here on it is busy, and everybody has one castle there
 export const due = (plot, d) => plot.zone === 'path' ? (d.f || d.t) + STAYS : Infinity;
 export const kindFor = (night, at) => !night ? 'kid' : Math.floor(at / 1000) % 2 ? 'cat' : 'dog';
 // Where the visitor is, `s` seconds after reaching the castle. They come from the nearer end of the beach and carry on past.

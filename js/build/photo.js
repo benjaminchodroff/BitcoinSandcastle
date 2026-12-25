@@ -6,7 +6,7 @@ import { BEACHES } from '../world.js';
 const W = 1160, H = 1400, PIC = 1040, EDGE = (W - PIC) / 2;
 export function polaroid(yard, S) {
   const pic = document.createElement('canvas'); pic.width = pic.height = PIC; const p = pic.getContext('2d', { alpha: false }), s = yard.sand, v = Object.assign(new View(), yard.view), tall = 2 * N * FLAT + (s.height() + 3) * UP;
-  v.hw = Math.min(PIC * .84 / (2 * N), PIC * .8 / tall); v.cx = PIC / 2; v.cy = PIC * .9 - N * FLAT * v.hw; drawBackdrop(p, S, yard.plot.zone, yard.G.life, yard.shore(v, pic)); const castle = v.render(s, PIC, PIC); if (castle) p.drawImage(castle, 0, 0); yard.dirty = true;
+  v.hw = Math.min(PIC * .84 / (2 * N), PIC * .8 / tall); v.cx = PIC / 2; v.cy = PIC * .9 - N * FLAT * v.hw; drawBackdrop(p, S, yard.plot.zone, yard.G.life, yard.shore(v, pic), v.angle); const castle = v.render(s, PIC, PIC); if (castle) p.drawImage(castle, 0, 0); yard.dirty = true;
   const g = p.createRadialGradient(PIC / 2, PIC / 2, PIC * .45, PIC / 2, PIC / 2, PIC * .78); g.addColorStop(0, 'rgba(255,240,210,.05)'); g.addColorStop(1, 'rgba(50,25,10,.3)'); p.fillStyle = g; p.fillRect(0, 0, PIC, PIC); // an old lens
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { alpha: false }), paper = c.createLinearGradient(0, 0, W, H); paper.addColorStop(0, '#fffdf7'); paper.addColorStop(1, '#f3eee2'); c.fillStyle = paper; c.fillRect(0, 0, W, H);
   c.drawImage(pic, EDGE, EDGE); c.strokeStyle = 'rgba(60,45,30,.22)'; c.lineWidth = 2; c.strokeRect(EDGE, EDGE, PIC, PIC);
