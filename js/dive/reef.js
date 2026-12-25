@@ -24,12 +24,12 @@ const GARDEN = { mamsha: [['brain', '#d39a55', 5], ['brain', '#a9b06a', 3], ['br
 const SWAY = { fan: .05, grass: .16, anemone: .07, branch: 0 }, ink = {};
 function sprite(kind, col, v) { const id = kind + col + v; if (ink[id]) return ink[id]; const k = document.createElement('canvas'); k.width = 480; k.height = 380; const c = k.getContext('2d'); c.setTransform(2, 0, 0, 2, 240, 330); GROWS[kind](c, dice(v * 77 + kind.length * 13 + 5), col); return ink[id] = k; }
 export class Reef {
-  constructor(beach, items) {
+  constructor(beach, items, level = 5) { // level: how clean the sea is, 1 to 5. Cleaner means more fish
     this.beach = beach; const S = this.sea = SEAS[beach], r = dice(beach === 'zonte' ? 4242 : 1717), G = GARDEN[beach], all = G.reduce((a, g) => a + g[2], 0); this.look = LOOK[beach]; this.grown = [];
     for (let x = 40; x < S.long; x += 34 + r() * 88) { if (S.trench && x > 4300 && x < 5400 && r() < .7) continue; let q = r() * all, g = G[0]; for (g of G) if ((q -= g[2]) <= 0) break; this.grown.push({ x, k: g[0], pic: sprite(g[0], g[1], Math.floor(r() * 3)), z: .55 + r() * .75, flip: r() < .5, p: r() * 6 }); }
     if (S.wreck) this.grown = this.grown.filter(g => Math.abs(g.x - S.wreck) > 330 || g.k === 'grass');
     for (const o of items) if (o.kind === 'clownfish') this.grown.push({ x: o.x, k: 'anemone', pic: sprite('anemone', '#e89ab0', 1), z: 1.15, p: 1 });
-    this.schools = Array.from({ length: 7 }, (_, i) => ({ x: 400 + (i + r()) / 7 * (S.long - 800), d: .3 + r() * .4, col: this.look.small[i % 3], n: 12 + Math.floor(r() * 9), p: r() * 6, shy: 0 }));
+    this.schools = Array.from({ length: 3 + level }, (_, i) => ({ x: 400 + (i + r()) / (3 + level) * (S.long - 800), d: .3 + r() * .4, col: this.look.small[i % 3], n: 7 + level * 2 + Math.floor(r() * 9), p: r() * 6, shy: 0 }));
   }
   floor(x) { return bed(this.beach, x); }
   // The water behind everything.
@@ -59,6 +59,8 @@ export class Reef {
     const b = this.sea.boat; if (b < x0 - 260 || b > x1 + 260) return; c.save(); c.translate(b, y(b) - 4); c.rotate(Math.sin(t * .0009) * .02); L(c, '#e6e0cf', 2, () => { c.moveTo(66, 8); c.lineTo(66, 230); }); P(c, '#f7931a', () => { c.moveTo(-150, -26); c.lineTo(150, -30); c.quadraticCurveTo(128, 26, 70, 30); c.lineTo(-110, 30); c.quadraticCurveTo(-142, 22, -150, -26); }); P(c, '#fff', () => c.rect(-146, -32, 294, 9)); P(c, '#33404c', () => { c.roundRect(-172, -16, 20, 40, 4); c.ellipse(-162, 32, 13, 4, 0, 0, 7); }); L(c, '#c9d2d6', 3, () => { for (const k of [84, 100]) { c.moveTo(k, -30); c.lineTo(k, 78); } for (const h of [40, 58, 76]) { c.moveTo(84, h); c.lineTo(100, h); } }); c.restore();
   }
 }
+// Murk: greenish at Mamsha, brown-grey at El Zonte, thicker away from the diver. Each level of a cleaner sea takes some away.
+export function haze(c, V, beach, level, d) { const a = (beach === 'zonte' ? .62 : .42) * (6 - level) / 5, col = beach === 'zonte' ? '58,92,92' : '86,158,136', x = d.x, y = d.y, g = c.createRadialGradient(x, y, 60, x, y, 420); g.addColorStop(0, `rgba(${col},${a * .12})`); g.addColorStop(.45, `rgba(${col},${a * .6})`); g.addColorStop(1, `rgba(${col},${a})`); c.fillStyle = g; c.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
 // Darkness: it grows with depth and at night. The torch clears it around the diver. Worked out on a small canvas, then laid over the picture.
 let shade; export const gloom = (beach, y, night) => clamp((beach === 'zonte' ? clamp((y - 420) / 1150) * .93 : clamp((y - 300) / 1500) * .4) + night * .8, 0, .95);
 export function dark(c, V, S, d, beach) {
