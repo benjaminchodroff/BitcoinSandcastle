@@ -128,7 +128,7 @@ export class Yard {
     this.visit(s); while (this.acc >= TICK) { this.acc -= TICK; if (this.stroke && this.o.mode === 'build' && (POURS[this.o.tool] || HOLDS[this.o.tool] && performance.now() - this.stroke.t > 280 && (this.beat = !this.beat))) this.held(); ticked = true; if (s.step(TICK)) this.dirty = this.touched = true; }
     if (this.acc > 1000) this.acc = 0; const waves = s.sea !== null && s.sea > -WAVE - SLOPE / 2 - .4, now = performance.now(), c = this.c;
     if (now - (this.keptAt || 0) > 4000) { this.keptAt = now; this.keep(); this.p.time(this.before ? '' : this.left()); } this.label();
-    if (now - this.backAt > (this.o.mode === 'play' || waves ? 30 : 450)) { this.backAt = now; const b = this.back.getContext('2d'); drawBackdrop(b, S, z, this.G.life, this.shore(), this.view.angle); }
+    if (now - this.backAt > (this.o.mode === 'play' || waves ? 30 : 450)) { this.backAt = now; const b = this.back.getContext('2d'); drawBackdrop(b, S, z, this.G.life, this.shore(), this.view.angle, 0, this.view.screen((N - 1) / 2, (N - 1) / 2, GROUND - .5)); }
     const base = S.base[z], amb = this.o.mode === 'build' ? mix(S.L.amb, [255, 255, 255], .3 * S.L.night) : S.L.amb, key = css(amb) + css(base); if (key !== this.lit) { this.lit = key; this.dirty = true; } this.view.local = base; this.view.sea = mix(S.base.shallow, S.base.sea, .35); const v = S.views[S.zonteK > .5 ? 1 : 0]; this.view.light(v.lamp, S.L.night);
     if (this.dirty || waves && ticked) { this.bake(amb); this.pace(dt); } // water only moves on a tick
     c.drawImage(this.back, 0, 0); c.drawImage(this.layer, 0, 0); this.dirty = false;

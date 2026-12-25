@@ -46,8 +46,8 @@ const CLOSE = 1.27;
 // shore: where the water's edge crosses the screen, in pixels.
 export const backdropY = (cv, px) => (px - (45 - HZ * CLOSE) * cv.height / H) / (cv.height / H * CLOSE);
 // angle: how far the player has walked around the castle. Close to straight on, the two pictures melt into each other.
-export function drawBackdrop(c, S0, zone, life, shore, angle = 0, pan = 0) {
-  const k = c.canvas.height / H * CLOSE, vw = c.canvas.width / k, S = { ...S0, vw, cam: Math.max(0, (W - vw) / 2) - pan, pan: pan * .45, plain: zone, shore };
+export function drawBackdrop(c, S0, zone, life, shore, angle = 0, pan = 0, heart = [c.canvas.width / 2, c.canvas.height / 2]) {
+  const k = c.canvas.height / H * CLOSE, vw = c.canvas.width / k, S = { ...S0, vw, cam: Math.max(0, (W - vw) / 2) - pan, pan: pan * .45, plain: zone, shore, heart: [heart[0] / k, backdropY(c.canvas, heart[1])] }; // heart: where the middle of the plot is on the screen
   c.setTransform(k, 0, 0, k, 0, (45 - HZ * CLOSE) * c.canvas.height / H);
   const turn = Math.atan2(Math.sin(angle), Math.cos(angle)) * 180 / Math.PI, off = Math.abs(turn); if (off > .3) { drawAround(c, S, life, angle); if (off < 9) { const over = document.createElement('canvas'); over.width = c.canvas.width; over.height = c.canvas.height; drawBackdrop(over.getContext('2d'), S0, zone, life, shore, 0, turn * W / 180); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1 - off / 9; c.drawImage(over, 0, 0); c.globalAlpha = 1; } c.setTransform(1, 0, 0, 1, 0, 0); return; }
   drawSky(c, S); drawFar(c, S); c.save(); c.translate(-S.cam, 0); life.draw(c, S, 'sky');
