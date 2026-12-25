@@ -33,7 +33,7 @@ This describes the whole game in plain words: first what is live today, then wha
 
 A beach on your phone, where you build sandcastles out of grains of sand that behave like sand. The sun, the moon and the tide are the real ones. Where you build decides how long a castle lasts.
 
-It runs in the browser with nothing to install, and can be added to the Home Screen. It is best with the phone sideways. An upright phone shows a taller beach to swipe along, and a hint to turn the phone that goes away after 20 seconds.
+It runs in the browser with nothing to install, and can be added to the Home Screen. It is best with the phone sideways. An upright phone shows a taller beach to swipe along.
 
 Everybody shares the free plots: what is built on the Path and the Surf is seen by all. Nothing takes or sends money yet.
 
