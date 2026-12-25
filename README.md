@@ -61,7 +61,8 @@ Nobody owns a castle on the Path or the Surf, so once it is finished it cannot b
 
 ## What is real
 
-- **Sun and moon:** calculated for each beach. The sign turns when Mamsha's sun is 6° below the horizon. They stand where they really are, seen from a beach that looks north-northwest (Mamsha) or south-southwest (El Zonte).
+- **Sun and moon:** calculated for each beach. The sign turns when Mamsha's sun is 6° below the horizon. They stand where they really are, seen from a beach that looks almost due north (Mamsha) or due south (El Zonte), and shadows follow them.
+- **Stars:** the real ones for the place and the minute. The list in `js/scene/starlist.js` is made from [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD 3-Clause License.
 - **Volcano:** drawn after Izalco. In reality the sea is on the other side from the volcanoes; the smoke and eruptions are invented.
 - **Tide:** fitted to published tables for Abu Dhabi and La Libertad (December 2026 to January 2027), usually within about 10 minutes then, and up to about 30 minutes in other months checked. Around each spin the two tides ease into each other over two hours. For play only, never for navigation or swimming.
 

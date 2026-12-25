@@ -53,10 +53,12 @@ Everybody shares the free plots: what is built on the Path and the Surf is seen 
 
 **Sun and moon** are calculated for each beach, and stand where they really are. The whole length of the beach takes in half the horizon, 180 degrees, with straight out to sea in the middle. So the sun keeps its place in the sky as you look along the beach, and when it is behind the beach you do not see it, only its light.
 
-- **Mamsha** looks north-northwest (about 335°). For most of the day the sun is behind you. In summer it sets over the sea, to the left. In December it sets in line with the shore, at the far left end.
-- **El Zonte** looks south-southwest (about 205°). The sun is over the sea for much of the day, and sets over the sea, to the right, all year.
+- **Mamsha** looks almost due north (355°). The sun is behind you for most of the day, and castles throw their shadows towards the sea. In summer it rises over the sea to the right and sets over the sea to the left. From autumn to spring it rises and sets behind you, and only its glow is seen.
+- **El Zonte** looks due south (180°). In winter the sun rises over the sea to the left, stands over the water at noon, and sets over the sea to the right, so shadows fall towards you. Around midsummer it passes to the north, behind you.
 
-The directions are taken from the line of the shore, to within about ten degrees.
+**Shadows** fall away from where the sun really is, or the moon when it is up at night. Only the length is kept within bounds.
+
+**The stars** are the real ones, about 2,500 of them, for the place, the date and the minute, with their true brightness and colour. The brightest come out first after sunset. From Mamsha you look at the Pole Star, with the Plough and Cassiopeia turning around it; from El Zonte at Canopus, the Southern Cross and, in winter, Orion climbing on the left. Every constellation stands in its true direction and turned the right way up. Because half the horizon has to fit into a strip of sky, the gaps between them are wider than in life, but each keeps its true shape. The planets are not shown.
 
 ## 3. The plots
 

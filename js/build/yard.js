@@ -126,7 +126,7 @@ export class Yard {
     if (this.acc > 1000) this.acc = 0; const waves = s.sea !== null && s.sea > -WAVE - SLOPE / 2 - .4, now = performance.now(), c = this.c;
     if (now - (this.keptAt || 0) > 4000) { this.keptAt = now; this.keep(); this.p.time(this.before ? '' : this.left()); } this.label();
     if (now - this.backAt > (this.o.mode === 'play' || waves ? 30 : 450)) { this.backAt = now; const b = this.back.getContext('2d'); drawBackdrop(b, S, z, this.G.life, this.shore()); }
-    const base = S.base[z], amb = this.o.mode === 'build' ? mix(S.L.amb, [255, 255, 255], .3 * S.L.night) : S.L.amb, key = css(amb) + css(base); if (key !== this.lit) { this.lit = key; this.dirty = true; } this.view.local = base; this.view.sea = mix(S.base.shallow, S.base.sea, .35); const v = S.views[S.zonteK > .5 ? 1 : 0]; this.view.light(v.sun, S.L.night);
+    const base = S.base[z], amb = this.o.mode === 'build' ? mix(S.L.amb, [255, 255, 255], .3 * S.L.night) : S.L.amb, key = css(amb) + css(base); if (key !== this.lit) { this.lit = key; this.dirty = true; } this.view.local = base; this.view.sea = mix(S.base.shallow, S.base.sea, .35); const v = S.views[S.zonteK > .5 ? 1 : 0]; this.view.light(v.lamp, S.L.night);
     if (this.dirty || waves && ticked) { this.bake(amb); this.pace(dt); } // water only moves on a tick
     c.drawImage(this.back, 0, 0); c.drawImage(this.layer, 0, 0); this.dirty = false;
     if (this.o.mode === 'build') { if (this.o.layer > 1 && ['sand', 'bucket', 'stencil'].includes(this.o.tool)) this.view.sheet(c, GROUND + (this.o.layer - 1) * 2); if (this.ghost) this.view.ghost(c, this.ghost, css(COLOURS[this.o.mat])); }
@@ -165,6 +165,6 @@ export class Yard {
   leaveBe(p) { this.touched = false; this.before = null; this.x.close(); this.stopStroke(); this.enter(p, true); }
   // Small pictures of every castle, for the beach. Only those that changed are drawn again, unless the light has.
   pictures(k, S) { const v = S.views[S.zonteK > .5 ? 1 : 0]; const light = `${k}:${Math.round(S.zonteK * 8)}`; if (light !== this.light || Math.abs(S.t - this.litAt) > 3e5) { this.light = light; this.litAt = S.t; this.album = new Map(); }
-    const album = new Map(), all = store.standing(); for (const g of all) { const old = this.album.get(g.plot); if (old?.same === g.same) { album.set(g.plot, old); continue; } const sand = g.sand(); album.set(g.plot, { same: g.same, bad: !sand, pic: sand && thumbnail(sand, g.plot, k, S.base[g.plot.zone], v.sun, S.L.night, isDry(g.plot.zone) ? null : seaAt(wade(S, g.plot))) }); }
+    const album = new Map(), all = store.standing(); for (const g of all) { const old = this.album.get(g.plot); if (old?.same === g.same) { album.set(g.plot, old); continue; } const sand = g.sand(); album.set(g.plot, { same: g.same, bad: !sand, pic: sand && thumbnail(sand, g.plot, k, S.base[g.plot.zone], v.lamp, S.L.night, isDry(g.plot.zone) ? null : seaAt(wade(S, g.plot))) }); }
     this.album = album; this.guests = all.filter(g => g.at < Infinity && !album.get(g.plot).bad); this.stage = undefined; return all.map(g => album.get(g.plot).pic).filter(Boolean); }
 }
