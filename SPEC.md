@@ -175,7 +175,7 @@ Tap the castle's name at the top, or **More** in Build.
 
 - **Name.** Letters and digits of any language, with spaces, up to 24 characters. Anything else is left out. It is shown when someone taps the plot. A finished castle's name cannot be changed.
 - **Polaroid** (the camera button). A picture of the castle as it stands, at this moment's light and tide, in a white frame with its name, the beach and the date. A PNG, 1160 × 1400, to download, or to share where the phone allows it. Polaroids are made on the phone and not sent anywhere.
-- **Export** writes the castle to a file. **Import** puts a castle from a file on the open plot, in place of what is there; Undo brings that back.
+- **Export** writes the castle to a file. **Import** puts a castle from a file on the open plot, in place of what is there. It asks first if you have built something, and Undo brings that back.
 - **Other tools** may make castle files. The format is published in [CASTLE-FORMAT.md](CASTLE-FORMAT.md), with a schema, an example and a checker. A file that breaks any rule is refused with the reason, and nothing changes. An accepted castle still has to stand up: the sand obeys the same physics.
 
 ## 9. Walking the beach
@@ -203,6 +203,8 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 **Hidden sats** are part of the plan below. Until payments work there are none on the beach. 
 
 ## 10. Scuba
+
+**Put away for now** (25 December 2026). The dive flag is not on the beach, so nobody can start a dive. Everything below still works in the code, and comes back by taking `dive` off the list `AWAY` in `js/scene/props.js`. Finds, photos and totals from earlier dives are kept.
 
 Lost fishing gear traps animals for years. Divers find it, cut it loose without hurting what is caught, and float it to the surface before their air runs out.
 
@@ -276,8 +278,8 @@ Tap the surfboards, and you are on the wave. Surfing is free, and always will be
 - **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton.
 - **On the sand:** crabs, a kid with a kite by day, and footprints along the Path.
 - **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
-- **The bucket and metal detector** start a walk. **The dive flag** starts a dive, **the surfboards** a surf. **The "Rent Me" board** opens a card about what is coming.
-- Signs and gear stand in the gaps, so that nothing covers a plot. The dive flag is by the palms at the left end, the surfboards by those at the right.
+- **The bucket and metal detector** start a walk. **The surfboards** start a surf. **The "Rent Me" board** opens a card about what is coming.
+- Signs and gear stand in the gaps, so that nothing covers a plot. The surfboards are by the palms at the right end.
 
 ## 13. Saving, and never losing a castle
 

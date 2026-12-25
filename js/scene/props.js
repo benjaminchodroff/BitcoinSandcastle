@@ -1,6 +1,8 @@
 import { LINE, PLACES } from './layout.js';
 import { clamp } from './palette.js';
 const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+// Things put away for now. Take one off this list, and it is back on the beach. Nothing of theirs is deleted: finds, photos and totals are kept.
+export const AWAY = ['dive'];
 // The fixed things on the beach. s: size. hit: [left, top, width, height] of the touch area around x,y.
 export const PROPS = [
   { id: 'ad', s: .8, hit: [-52, -80, 104, 86], label: 'Advert board', draw: adBoard },
@@ -9,7 +11,7 @@ export const PROPS = [
   { id: 'comb', s: .76, hit: [-25, -46, 50, 52], label: 'Bucket and metal detector', draw: comb },
   { id: 'dive', s: 1.12, y: 500, hit: [-44, -96, 85, 104], label: 'Dive flag and tank', draw: dive },
   { id: 'surf', s: 1.12, y: 502, hit: [-42, -102, 90, 110], label: 'Surfboard', draw: surfboards },
-].map(p => ({ ...p, x: PLACES[p.id], y: p.y || LINE }));
+].filter(p => !AWAY.includes(p.id)).map(p => ({ ...p, x: PLACES[p.id], y: p.y || LINE }));
 export function shadow(c, S, x, y, w, h) { // falls away from the sun
   const L = S.lamp; if (L.k < .03) return;
   const dx = clamp(L.dx * h, -90, 90); c.fillStyle = `rgba(30,20,40,${.24 * L.k})`;
