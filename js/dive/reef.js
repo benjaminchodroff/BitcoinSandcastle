@@ -1,0 +1,69 @@
+// The scenery under water: the light, the sea bed, corals and rocks, the old dhow, schools of small fish. Nothing here can be picked up.
+import { css, mix, hex, clamp } from '../scene/palette.js';
+import { dice } from '../comb/strand.js';
+import { bed, SEAS, METRE } from './sea.js';
+const LOOK = {
+  mamsha: { top: hex('#8fe3e0'), mid: hex('#3fa9c4'), low: hex('#1f6f9c'), far: hex('#3a8fae'), sand: hex('#e9d9ae'), under: hex('#b99b66'), small: ['#f4d35a', '#e9f3f2', '#f29a4a'] },
+  zonte: { top: hex('#86d2c8'), mid: hex('#2b86a0'), low: hex('#0c3c63'), far: hex('#256e88'), sand: hex('#81776f'), under: hex('#3f3a3c'), small: ['#f0b52e', '#dfe9ec', '#7fd0d8'] },
+};
+const P = (c, col, f) => { c.fillStyle = col; c.beginPath(); f(); c.fill(); }, L = (c, col, w, f) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); f(); c.stroke(); };
+const twig = (c, r, x, y, a, l, w) => { const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(X, Y); c.stroke(); if (l > 8) for (const k of [-1, 1]) twig(c, r, X, Y, a + k * (.28 + r() * .35), l * (.66 + r() * .16), w * .78); };
+// Each draws upwards from (0, 0), the place where it grows.
+const GROWS = {
+  brain(c, r, col) { P(c, col, () => c.ellipse(0, 4, 46, 40, 0, 3.14, 0)); L(c, 'rgba(60,30,20,.25)', 2, () => { for (let i = 0; i < 9; i++) { const a = 3.3 + i * .33; c.moveTo(Math.cos(a) * 8, 2 + Math.sin(a) * 7); c.bezierCurveTo(Math.cos(a + .2) * 20, Math.sin(a + .2) * 18, Math.cos(a - .2) * 30, Math.sin(a - .2) * 26, Math.cos(a) * 42, 2 + Math.sin(a) * 36); } }); P(c, 'rgba(255,255,255,.2)', () => c.ellipse(-12, -26, 16, 6, -.4, 0, 7)); },
+  branch(c, r, col) { c.strokeStyle = col; c.lineCap = 'round'; for (let i = 0; i < 6; i++) twig(c, r, -12 + i * 5, 4, -2.5 + i * .37, 24 + r() * 8, 8); },
+  table(c, r, col) { P(c, 'rgba(70,45,35,.7)', () => { c.moveTo(-9, 6); c.lineTo(-13, -30); c.lineTo(13, -30); c.lineTo(9, 6); }); P(c, col, () => { c.moveTo(-60, -34); c.quadraticCurveTo(0, -50, 60, -36); c.quadraticCurveTo(30, -22, 0, -22); c.quadraticCurveTo(-34, -22, -60, -34); }); P(c, 'rgba(255,255,255,.22)', () => c.ellipse(0, -39, 48, 4, .02, 0, 7)); },
+  tubes(c, r, col) { for (let i = 0; i < 5; i++) { const x = -26 + i * 12, h = 28 + r() * 40, w = 8 + r() * 3; P(c, col, () => { c.moveTo(x - w * .7, 6); c.lineTo(x - w, -h); c.lineTo(x + w, -h); c.lineTo(x + w * .7, 6); }); P(c, 'rgba(30,15,35,.55)', () => c.ellipse(x, -h, w, 3.4, 0, 0, 7)); } },
+  fan(c, r, col) { c.strokeStyle = col; c.lineCap = 'round'; for (let i = 0; i < 5; i++) twig(c, r, 0, 4, -2.25 + i * .34, 25 + r() * 6, 5); c.globalAlpha = .22; P(c, col, () => { c.moveTo(0, 4); c.quadraticCurveTo(-66, -28, -40, -74); c.quadraticCurveTo(0, -100, 40, -74); c.quadraticCurveTo(66, -28, 0, 4); }); c.globalAlpha = 1; },
+  rock(c, r, col) { P(c, col, () => { c.moveTo(-70, 12); for (let i = 0; i <= 8; i++) { const a = 3.14 + i * .3927; c.lineTo(Math.cos(a) * (58 + r() * 14), Math.sin(a) * (44 + r() * 20) + 8); } }); P(c, 'rgba(255,255,255,.09)', () => { c.moveTo(-50, -10); c.lineTo(-20, -48); c.lineTo(14, -52); c.lineTo(-8, -18); }); for (let i = 0; i < 7; i++) P(c, ['#d9743a', '#c9486a', '#7aa05a'][i % 3], () => c.arc(-44 + r() * 88, -6 - r() * 26, 2.4 + r() * 3, 0, 7)); },
+  grass(c, r, col) { for (let i = 0; i < 16; i++) { const x = -44 + i * 6, h = 26 + r() * 30, b = (r() - .5) * 20; L(c, col, 3.4, () => { c.moveTo(x, 6); c.quadraticCurveTo(x, -h * .6, x + b, -h); }); } },
+  anemone(c, r, col) { P(c, '#a8586e', () => c.ellipse(0, 2, 24, 12, 0, 3.14, 0)); for (let i = 0; i < 17; i++) { const a = 3.4 + i * .165; L(c, i % 2 ? col : '#f2c6a8', 5, () => { c.moveTo(Math.cos(a) * 17, -4); c.quadraticCurveTo(Math.cos(a) * 30, -14 + Math.sin(a) * 12, Math.cos(a) * (34 + r() * 6), Math.sin(a) * 34 - 2); }); } },
+  urchin(c) { L(c, '#1c1826', 1.8, () => { for (let i = 0; i < 24; i++) { const a = i * .262; c.moveTo(0, -8); c.lineTo(Math.cos(a) * 20, -8 + Math.sin(a) * 20); } }); P(c, '#2b2338', () => c.arc(0, -8, 9, 0, 7)); },
+};
+const GARDEN = { mamsha: [['brain', '#d39a55', 5], ['brain', '#a9b06a', 3], ['branch', '#e6b97c', 5], ['branch', '#c98fb0', 3], ['table', '#c7a06b', 4], ['tubes', '#b06fa8', 2], ['grass', '#5f9a58', 7]], zonte: [['rock', '#4a4448', 8], ['rock', '#5a5150', 5], ['fan', '#c0467c', 5], ['fan', '#e0913a', 4], ['tubes', '#d8a43c', 2], ['urchin', '#000', 4]] };
+const SWAY = { fan: .05, grass: .16, anemone: .07, branch: 0 }, ink = {};
+function sprite(kind, col, v) { const id = kind + col + v; if (ink[id]) return ink[id]; const k = document.createElement('canvas'); k.width = 480; k.height = 380; const c = k.getContext('2d'); c.setTransform(2, 0, 0, 2, 240, 330); GROWS[kind](c, dice(v * 77 + kind.length * 13 + 5), col); return ink[id] = k; }
+export class Reef {
+  constructor(beach, items) {
+    this.beach = beach; const S = this.sea = SEAS[beach], r = dice(beach === 'zonte' ? 4242 : 1717), G = GARDEN[beach], all = G.reduce((a, g) => a + g[2], 0); this.look = LOOK[beach]; this.grown = [];
+    for (let x = 40; x < S.long; x += 34 + r() * 88) { if (S.trench && x > 4300 && x < 5400 && r() < .7) continue; let q = r() * all, g = G[0]; for (g of G) if ((q -= g[2]) <= 0) break; this.grown.push({ x, k: g[0], pic: sprite(g[0], g[1], Math.floor(r() * 3)), z: .55 + r() * .75, flip: r() < .5, p: r() * 6 }); }
+    if (S.wreck) this.grown = this.grown.filter(g => Math.abs(g.x - S.wreck) > 330 || g.k === 'grass');
+    for (const o of items) if (o.kind === 'clownfish') this.grown.push({ x: o.x, k: 'anemone', pic: sprite('anemone', '#e89ab0', 1), z: 1.15, p: 1 });
+    this.schools = Array.from({ length: 7 }, (_, i) => ({ x: 400 + (i + r()) / 7 * (S.long - 800), d: .3 + r() * .4, col: this.look.small[i % 3], n: 12 + Math.floor(r() * 9), p: r() * 6, shy: 0 }));
+  }
+  floor(x) { return bed(this.beach, x); }
+  // The water behind everything.
+  water(c, V, t) {
+    const { x0, y0, x1, y1 } = V, K = this.look, g = c.createLinearGradient(0, 0, 0, this.beach === 'zonte' ? 1500 : 900); g.addColorStop(0, css(K.top)); g.addColorStop(.38, css(K.mid)); g.addColorStop(1, css(K.low)); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    for (const [p, a, up] of [[.35, .3, 150], [.62, .5, 70]]) { c.fillStyle = css(mix(K.far, K.low, a), .55); c.beginPath(); c.moveTo(x0, y1 + 9); for (let x = x0; x <= x1 + 30; x += 30) { const X = (x - x0) + x0 * p + 900 * p, w = Math.sin(X * .008) * 40 + Math.sin(X * .021) * 22 + Math.abs(Math.sin(X * .047)) * 26; c.lineTo(x, (this.floor(x0 + (x1 - x0) / 2) - up - w - y0) * (.7 + p * .3) + y0 + (1 - p) * 40); } c.lineTo(x1 + 30, y1 + 9); c.fill(); }
+    const s = clamp(1 - y0 / 900); if (s > .02) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = Math.floor(x0 / 210) - 3; i < x1 / 210 + 1; i++) { const x = i * 210 + Math.sin(t * .0002 + i * 1.7) * 50, w = 34 + 26 * Math.sin(i * 2.9), a = (.07 + .05 * Math.sin(t * .0007 + i * 2.1)) * s; if (a <= 0) continue; const q = c.createLinearGradient(0, 0, 0, 760); q.addColorStop(0, `rgba(255,255,235,${a * 1.8})`); q.addColorStop(1, 'rgba(255,255,235,0)'); c.fillStyle = q; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w, 0); c.lineTo(x + w * 2.6 + 260, 760); c.lineTo(x + 210, 760); c.fill(); } c.restore(); }
+  }
+  // The bed and what grows on it.
+  ground(c, V, t) {
+    const { x0, y0, x1, y1 } = V, K = this.look; for (const g of this.grown) if (g.x > x0 - 160 && g.x < x1 + 160) { const wide = (g.k === 'rock' ? 52 : 20) * g.z, y = Math.max(this.floor(g.x), this.floor(g.x - wide), this.floor(g.x + wide)), w = SWAY[g.k] ? Math.sin(t * .0012 + g.p) * SWAY[g.k] : 0; if (y < y0 - 20 || y > y1 + 220) continue; c.save(); c.translate(g.x, y + 6); c.transform(g.flip ? -g.z : g.z, 0, w, g.z, 0, 0); c.drawImage(g.pic, -120, -165, 240, 190); c.restore(); }
+    const line = d => { c.beginPath(); c.moveTo(x0 - 20, y1 + 20); for (let x = Math.floor(x0 / 20) * 20 - 20; x <= x1 + 40; x += 20) c.lineTo(x, this.floor(x) + d); c.lineTo(x1 + 40, y1 + 20); c.closePath(); }; const m = this.floor((x0 + x1) / 2), g = c.createLinearGradient(0, m - 60, 0, m + 260); g.addColorStop(0, css(K.sand)); g.addColorStop(1, css(K.under)); line(0); c.fillStyle = g; c.fill(); line(16); c.fillStyle = css(K.under, .18); c.fill();
+    c.strokeStyle = css(K.under, .5); c.lineWidth = 2; for (let i = Math.floor(x0 / 46) - 1; i < x1 / 46 + 1; i++) { const x = i * 46 + (i * 31) % 23, y = this.floor(x) + 22 + (i * 17) % 40; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 10, y - 4, x + 22, y + 1); c.stroke(); }
+  }
+  wreck(c, V) { // an old pearling dhow, on its side in the sand
+    const x = this.sea.wreck; if (!x || x < V.x0 - 420 || x > V.x1 + 420) return; const y = this.floor(x) + 26; c.save(); c.translate(x, y); c.rotate(-.07);
+    P(c, '#4d3a2b', () => { c.moveTo(-300, 20); c.quadraticCurveTo(-330, -70, -350, -128); c.quadraticCurveTo(-250, -76, -90, -74); c.quadraticCurveTo(120, -72, 262, -120); c.lineTo(286, -112); c.quadraticCurveTo(262, -30, 236, 24); }); P(c, '#241b18', () => { c.moveTo(-30, -62); c.quadraticCurveTo(20, -76, 74, -58); c.quadraticCurveTo(66, -16, 30, -14); c.quadraticCurveTo(-16, -18, -30, -62); });
+    L(c, '#6b523b', 5, () => { for (const d of [0, 22, 44]) { c.moveTo(-332 + d * .4, -92 + d); c.quadraticCurveTo(-160, -52 + d, -40, -52 + d); c.moveTo(80, -52 + d); c.quadraticCurveTo(190, -62 + d, 268 - d * .5, -92 + d); } }); L(c, '#5d4632', 8, () => { for (const q of [-230, -170, -110]) { c.moveTo(q, -72); c.quadraticCurveTo(q - 8, -110, q + 8, -138 + (q + 230) * .2); } }); L(c, '#5a4431', 13, () => { c.moveTo(120, -60); c.lineTo(188, -262); }); L(c, '#5a4431', 7, () => { c.moveTo(74, -214); c.lineTo(262, -196); }); L(c, '#8d8a70', 1.6, () => { c.moveTo(188, -258); c.quadraticCurveTo(210, -170, 250, -116); });
+    for (let i = 0; i < 26; i++) P(c, ['#7aa05a', '#d08a4a', '#c98fb0'][i % 3], () => c.arc(-310 + i * 22, -70 + Math.sin(i * 4.7) * 40, 3 + i % 4, 0, 7)); c.restore();
+  }
+  fish(c, V, t, dt, d) { // schools: each fish follows its own small path inside the school, and all scatter from the diver
+    for (const s of this.schools) { s.x += Math.cos(t * .00009 + s.p) * 34 * dt; const y = this.floor(s.x) * s.d + Math.sin(t * .0004 + s.p) * 20, away = Math.hypot(d.x - s.x, d.y - y); s.shy += ((away < 150 ? 1 : 0) - s.shy) * Math.min(1, dt * 3); if (s.x < V.x0 - 260 || s.x > V.x1 + 260) continue; const dir = Math.cos(t * .00009 + s.p) < 0 ? -1 : 1; for (let i = 0; i < s.n; i++) { const w = t * .0011 + i * 1.9, r = 1 + s.shy * 1.5, x = s.x + (Math.sin(i * 2.4) * 74 + Math.sin(w) * 12) * r, Y = y + (Math.cos(i * 3.7) * 34 + Math.cos(w * 1.3) * 7) * r; c.save(); c.translate(x, Y); c.scale(dir, 1); P(c, s.col, () => { c.ellipse(0, 0, 8, 3.4, 0, 0, 7); c.moveTo(-6, 0); c.lineTo(-12, -4 + Math.sin(w * 9)); c.lineTo(-12, 4 + Math.sin(w * 9)); }); P(c, 'rgba(20,40,60,.55)', () => { c.rect(-5, -1, 9, 1.4); c.arc(5, -.8, 1, 0, 7); }); c.restore(); } }
+  }
+  // The surface from below, and the boat.
+  surface(c, V, t, S) {
+    const { x0, y0, x1 } = V; if (y0 > 30) return; const y = x => Math.sin(x * .011 + t * .0011) * 5 + Math.sin(x * .027 - t * .0008) * 3; c.beginPath(); c.moveTo(x0 - 20, y0 - 40); for (let x = Math.floor(x0 / 16) * 16 - 16; x <= x1 + 32; x += 16) c.lineTo(x, y(x)); c.lineTo(x1 + 40, y0 - 40); c.closePath(); c.fillStyle = css(mix(S.L.low, [255, 255, 255], .25 * (1 - S.L.night))); c.fill(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.beginPath(); for (let x = Math.floor(x0 / 16) * 16 - 16; x <= x1 + 32; x += 16) c.lineTo(x, y(x)); c.stroke();
+    const b = this.sea.boat; if (b < x0 - 260 || b > x1 + 260) return; c.save(); c.translate(b, y(b) - 4); c.rotate(Math.sin(t * .0009) * .02); L(c, '#e6e0cf', 2, () => { c.moveTo(66, 8); c.lineTo(66, 230); }); P(c, '#f7931a', () => { c.moveTo(-150, -26); c.lineTo(150, -30); c.quadraticCurveTo(128, 26, 70, 30); c.lineTo(-110, 30); c.quadraticCurveTo(-142, 22, -150, -26); }); P(c, '#fff', () => c.rect(-146, -32, 294, 9)); P(c, '#33404c', () => { c.roundRect(-172, -16, 20, 40, 4); c.ellipse(-162, 32, 13, 4, 0, 0, 7); }); L(c, '#c9d2d6', 3, () => { for (const k of [84, 100]) { c.moveTo(k, -30); c.lineTo(k, 78); } for (const h of [40, 58, 76]) { c.moveTo(84, h); c.lineTo(100, h); } }); c.restore();
+  }
+}
+// Darkness: it grows with depth and at night. The torch clears it around the diver. Worked out on a small canvas, then laid over the picture.
+let shade; export const gloom = (beach, y, night) => clamp((beach === 'zonte' ? clamp((y - 420) / 1150) * .93 : clamp((y - 300) / 1500) * .4) + night * .8, 0, .95);
+export function dark(c, V, S, d, beach) {
+  shade ||= document.createElement('canvas'); const W = Math.max(8, Math.round((V.x1 - V.x0) / 7)), H = Math.max(8, Math.round((V.y1 - V.y0) / 7)); if (shade.width !== W || shade.height !== H) { shade.width = W; shade.height = H; } const q = shade.getContext('2d'), N = S.L.night, tint = y => { const g = gloom(beach, y, N); return css(mix(mix([255, 255, 255], S.L.amb, .55 * (1 - N)), [18, 30, 62], g)); };
+  q.globalCompositeOperation = 'source-over'; const g = q.createLinearGradient(0, 0, 0, H); for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, tint(V.y0 + (V.y1 - V.y0) * i / 6)); q.fillStyle = g; q.fillRect(0, 0, W, H);
+  const n = clamp((gloom(beach, d.y, N) - .16) * 1.9); if (n > 0) { const x = (d.x + Math.cos(d.a) * 105 - V.x0) / 7, y = (d.y + Math.sin(d.a) * 105 - V.y0) / 7, l = q.createRadialGradient(x, y, 2, x, y, 38); l.addColorStop(0, `rgba(255,248,222,${n})`); l.addColorStop(.45, `rgba(255,240,205,${n * .72})`); l.addColorStop(1, 'rgba(255,236,200,0)'); q.fillStyle = l; q.fillRect(0, 0, W, H); }
+  c.save(); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(shade, V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); c.restore();
+}
