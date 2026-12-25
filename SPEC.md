@@ -85,7 +85,7 @@ A plot is called by its name and number, such as "Villa #5". Until payments open
 - Whoever puts down the first sand has the plot. Others can watch the castle grow, a few seconds behind, but not touch it.
 - While it is quiet, one person may hold several plots. Once half the plots of a kind are taken, it is one each. A whole network, such as a home, may then have up to 5.
 
-**Playing together.** One server keeps the castles on the free plots for everyone (`server/`). Tapping the beach sign shows how many people are here. There are no accounts: the phone holds a random key that proves an unfinished castle is its own. If the server cannot be reached, building goes on, and what was built goes up when it is back.
+**Playing together.** One server keeps the castles on the free plots for everyone (`server/`). Tapping the beach sign shows how many people are here. You need no account to build: the phone holds a random key that proves an unfinished castle is its own. If the server cannot be reached, building goes on, and what was built goes up when it is back.
 
 ## 4. Building
 
@@ -168,15 +168,17 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 - **Critters** are seen, not taken. They run off when you come close.
 - **Rubbish** counts as cleaned up.
 - **Every hour** the beach is laid out afresh, the same for everybody at that beach. What you have already picked up does not come back until then.
-- **Finds** shows everything you have found, with how many of each. It is kept on the phone.
+- **Some things are far rarer.** Of 118 things on a beach in an hour, 80% are common, 17% uncommon, 2.5% rare and 0.3% very rare. That is about three rare ones an hour on each beach, and a very rare one every three hours or so.
+- **Finds** shows everything you have found, the rarest first in each group, and when new things wash up.
+- **Keeping them.** At the foot of Finds you can sign in, with an email address and the six-digit code sent to it, or with a Nostr key in a browser that has one (NIP-07). Your finds are then kept on the server and are there on any phone you sign in with. Until then they are only on the phone. What you found before is brought along. The server checks that each new find really lay there that hour, and counts it once. You can sign out, or delete the account and everything in it.
 
 | Group | What there is |
 |---|---|
-| Shells | Scallop, cockle, auger, and the rarer cowrie |
-| From the sea | Sand dollar, starfish, driftwood, smooth stone, gull feather, and sea glass: green, blue and, rarest, red |
-| Critters | Hermit crab, ghost crab, and at El Zonte, now and then, a baby sea turtle on its way to the sea |
-| Rubbish | Soda can, plastic bottle, bottle cap, plastic bag, can ring |
-| Buried | Old coin, silver coin, rusty key, and rarely a lost ring or a gold coin |
+| Shells | Common: scallop, cockle, auger. Uncommon: cowrie. Very rare: pearl |
+| From the sea | Common: driftwood, smooth stone. Uncommon: sand dollar, gull feather, green sea glass. Rare: starfish, blue sea glass, shark tooth. Very rare: red sea glass, a message in a bottle |
+| Critters | Common: hermit crab. Uncommon: ghost crab. Very rare, and only at El Zonte: a baby sea turtle on its way to the sea |
+| Rubbish | Common: soda can, plastic bottle, bottle cap, can ring. Uncommon: plastic bag |
+| Buried | Common: old coin. Uncommon: silver coin, rusty key. Rare: lost ring. Very rare: gold coin |
 
 **Hidden sats** are part of the plan below. Until payments work there are none on the beach. 
 
