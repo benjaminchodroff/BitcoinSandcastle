@@ -25,10 +25,7 @@ Castles that are over or taken down are kept in the table `past`, the last 1,000
 
 ## Signing in
 
-Finds can be kept in an account. `accounts.js` has the rules. A code by email needs two secrets in Cloudflare (Worker → Settings → Variables and Secrets):
-
-- `RESEND_KEY`: an API key from [Resend](https://resend.com) that may only send
-- `MAIL_FROM`: the sender, such as `Bitcoin Sandcastle <login@example.com>`, at a domain verified with Resend. Without it, the test address `onboarding@resend.dev` is used, which reaches only the owner of the Resend account.
+Finds can be kept in an account. `accounts.js` has the rules. A code by email needs two secrets in Cloudflare, `RESEND_KEY` and `MAIL_FROM`. [SETUP.md](SETUP.md) says how to set them up, step by step.
 
 `MAIL_API` is only for the tests: it sends the emails to a pretend mailbox instead of Resend.
 
