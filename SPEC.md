@@ -188,7 +188,7 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
   - **El Zonte:** bottlenose dolphins, brown pelicans, olive ridley turtles, humpback whales from November to March, seldom a shark and, very rarely, a giant squid.
 - **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton.
 - **On the sand:** crabs, a kid with a kite by day, and footprints along the Path.
-- **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers.
+- **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
 - **The bucket and metal detector** start a walk. **The "Rent Me" board, the surfboards and the dive flag** open a card about what is coming.
 - Signs and gear stand in the gaps, so that nothing covers a plot. The dive flag is by the palms at the left end, the surfboards by those at the right.
 

@@ -65,7 +65,7 @@ function frame(ms) {
   else if (!T.busy && to !== T.id) { T.start(to, G.t, G.fast ? QUICK : G.peeked ? PEEK : REAL); G.peeked = false; }
   const times = T.update(dt, G.t); G.radio.tune(T.id);
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
-  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, cam: G.cam, vw: G.vw, music: G.radio.on, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
+  G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, cam: G.cam, vw: G.vw, music: G.radio.playing, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
   G.life.update(G.S, dt);
   if (G.walk.open) { G.walk.frame(dt, G.S); requestAnimationFrame(frame); return; }
   if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
