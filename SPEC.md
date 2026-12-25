@@ -233,6 +233,8 @@ The first version of diving had other things to find, which nobody loses: oyster
 
 **The giant squid** is in the deepest part of either sea, on 3% of dives. Come close, and it **watches** you. Stay, and it **hunts**. You swim faster than it does. If it catches you, it **holds on**: five cuts set you free. After 9 seconds it lets go by itself. The knife drives it off in a cloud of ink, and it stays away for 80 seconds. It is never killed.
 
+**Other divers.** Whoever is diving off the same beach at the same moment swims faintly in the background, each in a colour of their own, and their balloons go up too. Up to 10 see each other; more than that are split into groups. Nobody can help or hinder: everybody has their own gear to clear. Nobody is told who the others are.
+
 **Nobody can cheat the reef.** The server makes up each dive, so it knows what was there and when it began. It checks every result, turns away what cannot be true, and works out the kilograms itself. Without a connection you can still dive, but that gear does not count for the reef.
 
 ## 11. Surfing
