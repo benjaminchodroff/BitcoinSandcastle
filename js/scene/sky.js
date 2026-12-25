@@ -1,18 +1,14 @@
 import { W, HZ } from './layout.js';
 import { css, mix, clamp } from './palette.js';
+import { drawStars } from './stars.js';
 import { drawVolcano } from './volcano.js';
-const stars = Array.from({ length: 130 }, (_, i) => ({ x: (i * 0.6180339) % 1, y: ((i * 0.7548777) % 1) * .9, r: .5 + (i * .37 % 1) * .9, s: i * 1.7 }));
 
 export function drawSky(c, S) {
   const g = c.createLinearGradient(0, 0, 0, HZ), L = S.L;
   g.addColorStop(0, css(L.top)); g.addColorStop(.55, css(L.mid)); g.addColorStop(1, css(L.low));
   c.fillStyle = g; c.fillRect(0, 0, S.vw, HZ + 1);
-  if (L.night > .15) {
-    c.fillStyle = '#fff';
-    for (const s of stars) { c.globalAlpha = (L.night - .15) * (.55 + .4 * Math.sin(S.now * .0015 + s.s)); c.beginPath(); c.arc(s.x * S.vw, s.y * HZ, s.r, 0, 7); c.fill(); }
-    c.globalAlpha = 1;
-  }
   c.save(); c.beginPath(); c.rect(0, 0, S.vw, HZ); c.clip();
+  for (const b of S.views) if (b.a > .01) drawStars(c, S, b);
   for (const b of S.views) if (b.a > .01) { c.globalAlpha = b.a; drawMoon(c, S, b); drawSun(c, S, b); }
   c.restore();
 }

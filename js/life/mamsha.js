@@ -8,14 +8,13 @@ export function dhow(c, t, e) { // the wooden sailing boat of the Gulf
   P(c, '#7a4b26', () => { c.moveTo(-42, -21); c.lineTo(-30, -20); c.quadraticCurveTo(-20, -9, 20, -9); c.quadraticCurveTo(40, -11, 54, -20); c.quadraticCurveTo(44, 0, 26, 4); c.lineTo(-26, 4); c.quadraticCurveTo(-38, 0, -42, -21); });
   P(c, '#e8d3a4', () => { c.moveTo(-36, -8); c.quadraticCurveTo(-8, -2, 42, -9); c.lineTo(41, -6); c.quadraticCurveTo(-8, 1, -35, -5); }); ripple(c, 42, 4);
 }
-export function dugong(c, t, e) { // a mother and calf coming up to breathe
-  for (const [dx, k, off] of [[0, 1, 0], [-40, .55, 1.1]]) {
-    const up = Math.max(0, Math.sin(t * .0011 + off + e.r * 6)); c.save(); c.translate(dx, 10 * (1 - up) * k); c.scale(k, k); c.beginPath(); c.rect(-60, -40, 120, 42 - 10 * (1 - up)); c.clip();
-    P(c, '#8f8378', () => { c.moveTo(34, 5); c.quadraticCurveTo(37, -8, 25, -12); c.quadraticCurveTo(0, -22, -26, -4); c.lineTo(-34, 8); c.lineTo(30, 10); });
-    P(c, '#a89c8f', () => c.ellipse(31, -3, 6, 6.5, .3, 0, 7)); P(c, '#3a322d', () => c.arc(24, -7, 1.3, 0, 7)); P(c, '#3a322d', () => c.arc(33, -7.5, 1, 0, 7)); c.restore();
-    if (up > .1) { c.save(); c.translate(dx, 0); ripple(c, 40 * k, 2); c.restore(); }
-  }
-  const f = Math.max(0, Math.sin(t * .0011 + 2.6 + e.r * 6)); if (f > .2) P(c, '#7d7268', () => { c.moveTo(-46, 4); c.lineTo(-58, -14 * f); c.quadraticCurveTo(-46, -10 * f, -38, -16 * f); c.closePath(); }); // tail
+export function dugong(c, t, e) { // a long grey grazer with a blunt, down-turned snout and a tail like a dolphin's. It breathes, then dives tail up
+  const q = e.age ?? .4, up = Math.min(1, q * 7, (1 - q) * 5), dive = Math.max(0, Math.min(1, (q - .66) / .16)), bob = Math.sin(t * .0013) * 1.5;
+  const body = () => { c.moveTo(58, 9); c.quadraticCurveTo(62, 0, 54, -5); c.quadraticCurveTo(46, -9, 38, -7); c.quadraticCurveTo(8, -19, -24, -6); c.quadraticCurveTo(-42, 1, -54, 1); c.quadraticCurveTo(-68, -7, -76, -6); c.quadraticCurveTo(-69, 2, -75, 11); c.quadraticCurveTo(-64, 11, -54, 6); c.quadraticCurveTo(-20, 15, 20, 13); c.quadraticCurveTo(40, 14, 50, 14); c.quadraticCurveTo(57, 14, 58, 9); };
+  c.save(); c.translate(0, bob + 6 * (1 - up) + 9 * dive); c.rotate(dive * .22); c.save(); c.globalAlpha *= .5 * up; P(c, '#4f5f66', body); P(c, '#46555c', () => c.ellipse(26, 14, 5, 12, .7, 0, 7)); c.restore(); // seen through the water
+  c.restore(); c.save(); c.beginPath(); c.rect(dive > 0 ? -44 : -90, -60, 180, 60); c.clip(); c.translate(0, bob + 6 * (1 - up) + 9 * dive); c.rotate(dive * .22); P(c, '#8d8a86', body); c.globalAlpha *= .5; P(c, '#b3b0aa', () => { c.moveTo(40, -6); c.quadraticCurveTo(8, -17, -24, -5); c.quadraticCurveTo(8, -12, 40, -6); }); P(c, '#4a4642', () => { c.ellipse(55, -3.5, 1.4, .9, .5, 0, 7); }); c.restore();
+  if (up > .2 && dive < .9) ripple(c, 46, 2);
+  if (dive > 0) { const h = Math.sin(Math.min(1, dive) * Math.PI / 2) * Math.min(1, (1 - q) * 7); c.save(); c.translate(-58, 3); c.beginPath(); c.rect(-40, -50, 80, 50); c.clip(); c.translate(0, 26 * (1 - h)); P(c, '#77736f', () => { c.moveTo(-5, 4); c.quadraticCurveTo(-3, -12, -2, -17); c.quadraticCurveTo(-12, -28, -25, -25); c.quadraticCurveTo(-14, -32, 0, -24); c.quadraticCurveTo(14, -32, 25, -25); c.quadraticCurveTo(12, -28, 2, -17); c.quadraticCurveTo(3, -12, 5, 4); }); c.restore(); c.save(); c.translate(-58, 3); ripple(c, 13, 1); c.restore(); }
 }
 export function flamingos(c, t, e) { // a long loose line
   for (let i = 0; i < 8; i++) {

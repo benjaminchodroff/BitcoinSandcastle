@@ -16,7 +16,8 @@ export class View {
   spot(px, py, z) { const [X, Y] = this.flat(px, py, z), [x, y] = this.grid(Math.round(X), Math.round(Y)); return { x, y, z }; } // the cell on layer z under a point on the screen
   pick(s, px, py) { for (let z = TALL - 1; z > -.5; z -= .2) { const [X, Y] = this.flat(px, py, z), a = Math.round(X), b = Math.round(Y), c = Math.round(z); if (a < 0 || b < 0 || a >= N || b >= N) continue; const [x, y] = this.grid(a, b); if (s.mat[at(x, y, c)]) return { x, y, z: c }; } return null; } // the first grain the eye meets
   // Sunlight for this moment, from where the sun really is: over the sea, to one side, or behind you. Straight in front or behind is eased to the side, to show the castle's shape. At night, the moon's soft light.
-  light(sun, night) { const a = (night > .5 ? -50 : sun.rel) * Math.PI / 180, h = clamp(sun.alt / 60, .28, .85); let side = Math.sin(a), sea = Math.cos(a) * .5; if (Math.abs(side) < .45) side = side < 0 ? -.45 : .45; const v = [side * .62 - sea * .5 + .16, -side * .62 - sea * .5 + .16, h + .25], n = Math.hypot(...v); this.sun = v.map(q => q / n); this.night = night; }
+  // The light comes from where the sun or moon really is. Only its height is kept within bounds, so that shadows neither vanish nor run off the plot.
+  light(lamp, night) { const a = lamp.rel * Math.PI / 180, h = clamp(lamp.alt, 16, 72) * Math.PI / 180, side = Math.sin(a) * Math.cos(h), sea = Math.cos(a) * Math.cos(h); this.sun = [(side - sea) * Math.SQRT1_2, (-side - sea) * Math.SQRT1_2, Math.sin(h)]; this.night = night; }
   // The castle on its own clear sheet. changed: the sand moved since last time.
   render(s, w, h, { changed = true, beach = true } = {}) {
     const f = surface(); if (!f.ok || f.lost) return null; const stamp = `${this.local.map(v => v | 0)}`; if (changed || f.of !== s || f.stamp !== stamp) { f.load(s, this.local, COLOURS); f.of = s; f.stamp = stamp; } f.water(s);

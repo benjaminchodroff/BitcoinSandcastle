@@ -6,7 +6,7 @@ import { W, depth } from '../scene/layout.js';
 import { css, clamp } from '../scene/palette.js';
 import { wave, crest, WAVES } from '../scene/sea.js';
 // day: goes home before dark. at: seen at one beach only. months: seen in those months only (0 is January).
-// every: average seconds between visits. speed: world units a second. y: [from, to]. size: sky things have no depth.
+// every: average seconds between visits. life: stays this many seconds. dives: comes up and goes down. speed: world units a second. y: [from, to]. size: sky things have no depth.
 export const CAST = {
   gull: { day: 1, every: 7, max: 9, speed: 34, y: [18, 118], size: .8, sky: 1, start: 5 },
   cloud: { day: 1, every: 45, max: 5, speed: 5, y: [22, 75], size: 1, sky: 1, start: 3 },
@@ -14,22 +14,25 @@ export const CAST = {
   sailboat: { day: 1, every: 26, max: 4, speed: 9, y: [166, 206], start: 3 },
   windsurfer: { every: 55, max: 2, speed: 38, y: [205, 240], day: 1, start: 1 },
   jetski: { every: 60, max: 1, speed: 95, y: [195, 235], day: 1 },
-  dolphin: { every: 200, max: 1, speed: 30, y: [190, 215], rare: 1 },
-  turtle: { every: 260, max: 1, speed: 8, y: [235, 255], rare: 1 },
-  shark: { every: 280, max: 1, speed: 20, y: [200, 235], rare: 1 },
-  squid: { every: 2400, max: 1, life: 14, y: [196, 206], rare: 1 },
   // Mamsha: the Gulf
   dhow: { day: 1, at: 'mamsha', every: 60, max: 2, speed: 7, y: [172, 200], start: 1 },
-  flamingos: { at: 'mamsha', every: 150, max: 1, speed: 40, y: [40, 90], size: .8, sky: 1, day: 1, tail: 260, rare: 1 },
-  dugong: { at: 'mamsha', every: 200, max: 1, speed: 6, y: [212, 236], rare: 1 },
   // Playa El Zonte: the Pacific
-  pelicans: { at: 'zonte', every: 55, max: 1, speed: 48, y: [200, 232], day: 1, tail: 330, start: 1 },
   lancha: { day: 1, at: 'zonte', every: 70, max: 1, speed: 24, y: [184, 214], start: 1 },
-  whale: { at: 'zonte', every: 240, max: 1, life: 13, y: [186, 204], months: [10, 11, 0, 1, 2], rare: 1 }, // humpbacks come for the winter
   surfer: { every: 14, max: 4, day: 1 },
-  crab: { every: 90, max: 1, speed: 16, y: [451, 455], start: 1, shore: 1 },
+  crab: { every: 300, max: 1, speed: 16, y: [451, 455], shore: 1 },
+  // Wild animals: one at a time, and minutes apart. wild: how often each comes, against the others at that beach. at is left out only for those that live in both seas.
+  // The Arabian Gulf off Abu Dhabi has humpback dolphins, hawksbill turtles, dugongs, blacktip sharks and flamingos. El Salvador's Pacific has bottlenose dolphins, olive ridley turtles, brown pelicans, sharks, humpback whales in winter, and deep water for the squid.
+  dolphin: { wild: 5, max: 1, speed: 30, y: [190, 215], rare: 1, day: 1 },
+  turtle: { wild: 2, max: 1, speed: 5, life: 26, dives: 1, y: [235, 255], rare: 1, day: 1 },
+  shark: { wild: .5, max: 1, speed: 14, life: 22, dives: 1, y: [200, 235], rare: 1, day: 1 },
+  flamingos: { at: 'mamsha', wild: 3, max: 1, speed: 40, y: [40, 90], size: .8, sky: 1, day: 1, tail: 260, rare: 1 },
+  dugong: { at: 'mamsha', wild: 1.5, max: 1, speed: 3, life: 24, y: [212, 236], rare: 1, day: 1 },
+  pelicans: { at: 'zonte', wild: 5, max: 1, speed: 48, y: [200, 232], day: 1, tail: 330, rare: 1 },
+  whale: { at: 'zonte', wild: 2, max: 1, life: 13, y: [186, 204], months: [10, 11, 0, 1, 2], rare: 1, day: 1 }, // humpbacks come for the winter
+  squid: { at: 'zonte', wild: .08, max: 1, life: 14, y: [196, 206], rare: 1 },
 };
 const draw = { ...shared, ...mamsha, ...zonte };
+export const REST = [240, 540]; // seconds of empty sea between one animal and the next
 const pick = a => a[Math.random() * a.length | 0], span = ([a, b]) => a + Math.random() * (b - a);
 const here = (S, id) => S.views.find(v => v.id === id).a; // fades out as the beach changes
 export const daylight = S => clamp((.55 - S.L.night) / .35); // 1 by day, fading to 0 as it gets dark
@@ -48,12 +51,17 @@ export class Director {
   call(kind, S) { const e = this.add(kind, S.cam + S.vw * (kind === 'plane' ? .75 : .5)); if (CAST[kind].speed && kind !== 'plane') e.x -= e.dir * S.vw * .2; return e; }
   update(S, dt) {
     this.settle(S); const night = S.L.night > .5, month = new Date(S.t).getUTCMonth();
-    for (const k in CAST) { const d = CAST[k], n = this.all.filter(e => e.kind === k).length; if (n < d.max && (!d.at || d.at === this.home) && (!d.months || d.months.includes(month)) && !(d.day && night) && Math.random() < dt / d.every) this.add(k); }
+    this.wild(S, dt, night, month); for (const k in CAST) { const d = CAST[k]; if (!d.every) continue; const n = this.all.filter(e => e.kind === k).length; if (n < d.max && (!d.at || d.at === this.home) && (!d.months || d.months.includes(month)) && !(d.day && night) && Math.random() < dt / d.every) this.add(k); }
     this.all = this.all.filter(e => {
       const d = CAST[e.kind]; if (d.at && here(S, d.at) < .01 || d.day && !this.light) return false; if (e.kind === 'surfer') return this.surf(e, S, dt);
-      if (d.life) { e.age += dt / d.life; return e.age < 1; }
+      if (d.life) { e.age += dt / d.life; e.x += e.dir * (d.speed || 0) * dt; return e.age < 1; }
       e.x += e.dir * d.speed * dt; return e.dir > 0 ? e.x < W + e.tail : e.x > -e.tail;
     });
+  }
+  // One wild animal at a time, where the player is looking, then a long rest.
+  wild(S, dt, night, month) {
+    if (this.all.some(e => CAST[e.kind].wild)) { this.rest = span(REST); return; } this.rest = (this.rest ?? span([50, 150])) - dt; if (this.rest > 0) return; this.rest = span(REST);
+    const may = Object.keys(CAST).filter(k => { const d = CAST[k]; return d.wild && (!d.at || d.at === this.home) && (!d.months || d.months.includes(month)) && !(d.day && (night || !this.light)); }); let r = Math.random() * may.reduce((a, k) => a + CAST[k].wild, 0); for (const k of may) if ((r -= CAST[k].wild) <= 0) { const e = this.add(k); if (CAST[k].life) e.x = S.cam + S.vw * (.2 + .6 * Math.random()); return; }
   }
   surf(e, S, dt) {
     if (e.wave === null) { // wait for a fresh wave
@@ -67,7 +75,7 @@ export class Director {
   draw(c, S, layer) {
     const list = this.all.filter(e => { const d = CAST[e.kind], l = d.sky ? 'sky' : d.shore ? 'shore' : 'sea'; return l === layer && e.y !== undefined && !(S.plain && l === 'sea' && (e.kind === 'surfer' || e.y > S.shore - 16)) && e.x > S.cam - 100 && e.x < S.cam + S.vw + 560; }).sort((a, b) => a.y - b.y);
     for (const e of list) {
-      const d = CAST[e.kind], s = d.size || depth(e.y) * (d.shore ? 1 : 1.25);       c.save(); c.globalAlpha = (d.at ? here(S, d.at) : 1) * (d.day ? daylight(S) : 1); c.translate(e.x, e.y); c.scale(s * (e.dir < 0 ? -1 : 1), s); if (layer === 'sky') e.tint = css(S.L.amb); draw[e.kind](c, S.now, e); c.restore();
+      const d = CAST[e.kind], s = d.size || depth(e.y) * (d.shore ? 1 : 1.25); c.save(); c.globalAlpha = (d.at ? here(S, d.at) : 1) * (d.day ? daylight(S) : 1) * (d.dives ? clamp(Math.min(e.age, 1 - e.age) * 9) : 1); c.translate(e.x, e.y); c.scale(s * (e.dir < 0 ? -1 : 1), s); if (layer === 'sky') e.tint = css(S.L.amb); draw[e.kind](c, S.now, e); c.restore();
     }
   }
 }
