@@ -2,6 +2,7 @@ import { W, H, HZ, SEMI, POWDER, PLOTS } from './layout.js';
 import { css, mix, BASE, clamp } from './palette.js';
 import { edge } from './sea.js';
 let grain = {};
+export const grainOf = id => speckle(id);
 function speckle(id) { // fine grains, drawn once per beach
   if (grain[id]) return grain[id]; const k = document.createElement('canvas'); k.width = k.height = 256; const c = k.getContext('2d'); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .55 ? BASE[id].speckD : BASE[id].speckL; const z = .5 + r() * 1.1; c.fillRect(r() * 256, r() * 256, z, z); }

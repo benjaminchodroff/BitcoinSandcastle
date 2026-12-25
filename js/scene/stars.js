@@ -21,7 +21,7 @@ export function chart(loc, t) {
 }
 const kept = {};
 export function drawStars(c, S, b) {
-  if (b.sun.alt > -3) return; let k = kept[b.id]; if (!k || Math.abs(b.t - k.t) > 15000) k = kept[b.id] = { t: b.t, stars: chart(b.loc, b.t) };
+  if (b.sun.alt > -3) return; let k = kept[b.id]; if (!k || Math.abs(b.t - k.t) > 15000 || Math.abs(b.loc.faces - k.faces) > .2) k = kept[b.id] = { t: b.t, faces: b.loc.faces, stars: chart(b.loc, b.t) };
   for (const s of k.stars) {
     const x = s.x - S.cam; if (x < -3 || x > S.vw + 3) continue; const out = clamp((-b.sun.alt - 4 - s.m * 1.5) / 3); if (out <= 0) continue; // the brightest come out first
     const low = clamp((HZ - s.y) / 14, .25, 1), bright = clamp((6.2 - s.m) / 4.2, .28, 1), tw = s.m < 2.6 ? .82 + .18 * Math.sin(S.now * .004 + s.s) : 1, r = s.m > 4.6 ? .45 : clamp(2.45 - s.m * .4, .62, 3); c.globalAlpha = b.a * out * low * bright * tw * s.k; c.fillStyle = COLOURS[s.c];
