@@ -73,11 +73,25 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 | **Path** | `path` | 13 | Damp | 30 minutes after it is finished | Free |
 | **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
 
-A plot is called by its name and number, such as "Villa #5". Until payments open, every plot can be built on without paying, but castles on Villas and Beach plots are seen only on the phone that made them.
+A plot is called by its name and number, such as "Villa #5". Every plot can be built on without paying, but castles on Villas, and on Beach plots that are not rented, are seen only on the phone that made them.
 
 **Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. In Play every castle is seen from the same distance, so that grains look the same size; a very big one from further back. Zoom, the countdown and the camera are along the bottom. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
-**The pay buttons** are in place on Villas (Bid), Beach plots (Rent) and the "Rent Me" board. They open a sheet with the amount and "Pay with Lightning", which says that payments are not open yet. Nothing is charged. `js/pay/pay.js` is the one place to connect them.
+**The pay buttons** are on Villas (Bid), Beach plots (Rent) and the "Rent Me" board. Bids and the board are not open yet, and say so.
+
+**Renting a Beach plot** works once the owner's BTCPay Server is connected (see [server/BTCPAY.md](server/BTCPAY.md)). Until then it says "Not open yet", and nothing is charged.
+
+1. Tap an empty Beach plot, then the key. The sheet shows the price.
+2. Pay the Lightning invoice: open your wallet, copy it, or scan the QR code. It is good for 5 minutes, and the plot is held for you meanwhile.
+3. Once BTCPay says it is paid, the plot is yours until the sea next takes it. Everybody sees what you build, and only you can change it.
+
+- **The price** is 1 sat while fewer than half of the 15 plots are rented. Then it doubles with each one more, up to 256 sats for the last.
+- **Not before high tide:** a plot cannot be rented in the last half hour before the water comes, or while it is there.
+- **A castle you had built there before** is shown to everybody as soon as you rent the plot. If somebody else rents it, yours is kept, and can be put on another plot.
+- **If the game is closed while you pay,** the plot is yours when you open it again.
+- **If BTCPay is down,** the game says "🛟", makes no invoice, and charges nothing.
+- **Your rent belongs to this phone.** Another phone cannot use it, even with the same account.
+- **The server decides** the price, makes the invoice, and asks BTCPay itself whether it is paid. The phone never does. If a payment ever arrives when somebody else already has the plot, it is written down as owed, for the owner to pay back by hand.
 
 **Free plots: Path and Surf.** Nobody signs in there, so nobody can prove a castle is theirs.
 
@@ -287,13 +301,11 @@ A castle is only lost in the ways the game means it to be: the tide, a visitor o
 
 None of this is built yet. Details may change.
 
-**Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Payments go to the owner's BTCPay Server. If it is down:
+**Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Paying for a Beach plot is built. The rest is not. If BTCPay is down:
 
 - free plots, surfing and diving are open to all at no charge
 - Villas stay as they are
 - the beach shows a "lifeguard off duty" sign, with a stormy sky and sea
-
-**Beach plots** cost from 1 sat, more when many people want one, and last until high tide.
 
 **Villas** go to the highest bidder.
 

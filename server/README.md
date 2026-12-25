@@ -25,7 +25,7 @@ Castles that are over or taken down are kept in the table `past`, the last 1,000
 
 ## Signing in
 
-Finds can be kept in an account. `accounts.js` has the rules. A code by email needs two secrets in Cloudflare, `RESEND_KEY` and `MAIL_FROM`. [SETUP.md](SETUP.md) says how to set them up, step by step. [BTCPAY.md](BTCPAY.md) does the same for payments, which have no code yet.
+Finds can be kept in an account. `accounts.js` has the rules. A code by email needs two secrets in Cloudflare, `RESEND_KEY` and `MAIL_FROM`. [SETUP.md](SETUP.md) says how to set them up, step by step. [BTCPAY.md](BTCPAY.md) does the same for payments: `btcpay.js` talks to BTCPay, and `pays.js` keeps the book of payments and rents.
 
 `MAIL_API` is only for the tests: it sends the emails to a pretend mailbox instead of Resend.
 
@@ -66,6 +66,9 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | phone | `{k:"ask", id, do:"dived", dive, gear, notes, secs}` | A dive is over: `gear` is `[which, slips]` for each piece sent up, `notes` the photos and finds. Answered with `{kg, reef}`, or `no` and why |
 | phone | `{k:"swim", b, x, y, a, up}` | Where I am diving, about every 1.5 seconds. `{k:"swim", out:1}` when I am out of the water |
 | server | `{k:"swim", i, x, y, a, up}` | Another diver, under a number made up for this dive. `gone` when they leave. Passed on, never kept |
+| phone | `{k:"ask", id, do:"rent", p}` | An invoice for a Beach plot. Answered with `{pay, request, sats, due}`, or `no` and why |
+| phone | `{k:"ask", id, do:"paid", pay}` | Is it paid? Answered with `{state}`: `new`, `paid`, `owed`, `over` or `down` |
+| server | `{k:"rents", pay, price, rents}` | Which Beach plots are rented, until when, and whether by you. Never by whom |
 | server | `{k:"reef", reef}` | Kilograms of gear removed at each beach, by everybody |
 | server | `{k:"said", id, ...}` | The answer, or `no` and why not |
 

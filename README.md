@@ -2,7 +2,7 @@
 
 A mobile beach game, best played sideways. Upright phones get a taller beach to swipe along. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
 
-**Done:** the living beach; castle building and sand physics; walking the beach for finds; sharing the free plots with everyone; scuba diving; surfing. **Next:** Lightning payments. Nothing here takes or sends money yet.
+**Done:** the living beach; castle building and sand physics; walking the beach for finds; sharing the free plots with everyone; scuba diving; surfing; renting a Beach plot over Lightning, once the owner's BTCPay Server is connected. **Next:** bidding for Villas.
 
 - **[SPEC.md](SPEC.md)**: what the game is and how everything works, live and planned
 - **[CASTLE-FORMAT.md](CASTLE-FORMAT.md)**: the castle file format, for tools that make their own sandcastles
