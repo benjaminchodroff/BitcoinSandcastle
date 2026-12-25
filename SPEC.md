@@ -71,7 +71,7 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 
 A plot is called by its name and number, such as "Villa #5". Until payments open, every plot can be built on without paying, but castles on Villas and Beach plots are seen only on the phone that made them.
 
-**Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and Polaroid. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
+**Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
 **The pay buttons** are in place on Villas (Bid), Beach plots (Rent), surfing, scuba and the "Rent Me" board. They open a sheet with the amount and "Pay with Lightning", which says that payments are not open yet. Nothing is charged. `js/pay/pay.js` is the one place to connect them.
 
@@ -120,6 +120,7 @@ The sand moves in steps of a tenth of a second. The full rules are in `js/build/
 - **Load.** Every grain's weight goes down, and sideways through an overhang to whatever holds it up. So a wide slab puts all its weight on a narrow neck. Each grain can carry only so much. With too much, it cracks, then gives way at an open side and weakens its neighbours. Cracks can be seen before a wall goes.
 - **Overhangs.** How far sand can stick out depends on its grip and how thick it is there: twice as thick reaches about 1.4 times as far, and never more than 8 cells. An arch held at both ends reaches about two and a half times as far. Slender shapes from a stencil, such as the bar of a letter or the top of a gate, always hold when they are half wet.
 - **Breaking.** An overhang that is too long cracks at its root, and about half a second later it goes. Half wet sand snaps into chunks that tumble outwards. The drier it is, the smaller the pieces, down to sand that simply crumbles into a heap.
+- **At rest, it stays.** Once sand has stopped moving it stays exactly as it is, however close to its limit. Opening a castle, in Build or Play, never brings any of it down. Sand is only let go where something changes for it: it loses its support, has to carry clearly more, is soaked, or has the sea at its foot. So a finished Villa castle never wears away.
 - **Needles** one or two grains wide do not stand, unless they were dripped.
 - **Wetness spreads.** Water above half wet trickles down and out, so soaked sand laid on dry sand evens out, and may wash some of the dry sand away. Sand close to the water table draws water up.
 - **Digging** reaches water sooner near the sea: the water table is higher on the Surf than on the Villas.
@@ -151,7 +152,7 @@ The Path and the Villas are never reached by the tide.
 Tap the castle's name at the top, or **More** in Build.
 
 - **Name.** Letters and digits of any language, with spaces, up to 24 characters. Anything else is left out. It is shown when someone taps the plot. A finished castle's name cannot be changed.
-- **Polaroid.** A picture of the castle as it stands, at this moment's light and tide, in a white frame with its name, the beach and the date. A PNG, 1160 × 1400, to download, or to share where the phone allows it. Polaroids are made on the phone and not sent anywhere.
+- **Polaroid** (the camera button). A picture of the castle as it stands, at this moment's light and tide, in a white frame with its name, the beach and the date. A PNG, 1160 × 1400, to download, or to share where the phone allows it. Polaroids are made on the phone and not sent anywhere.
 - **Export** writes the castle to a file. **Import** puts a castle from a file on the open plot, in place of what is there; Undo brings that back.
 - **Other tools** may make castle files. The format is published in [CASTLE-FORMAT.md](CASTLE-FORMAT.md), with a schema, an example and a checker. A file that breaks any rule is refused with the reason, and nothing changes. An accepted castle still has to stand up: the sand obeys the same physics.
 
