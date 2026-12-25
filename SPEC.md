@@ -91,7 +91,9 @@ A plot is called by its name and number, such as "Villa #5". Until payments open
 
 ## 4. Building
 
-Buttons are pictures, so that people need less English to play. Each has a name for screen readers. Words are kept where a wrong tap cannot be undone.
+The whole game uses as few words as it can, so that people need less English to play. Buttons, cards and messages are pictures and numbers. Each picture has words for screen readers, and tapping one on a card shows them. A few words are left: names of places and finds, errors, and deleting an account.
+
+**New versions** load by themselves, within about a quarter of an hour, but only while nobody is building, walking, diving, surfing or reading a card.
 
 Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change. There, drag with one finger or twist with two to walk around it: along the shore to either side, and behind it to an endless beach under a cliff, of pale sand at Mamsha and of dark earth with green on top at El Zonte. The sun, the shadows, the stars and the sea all turn with you. Behind a Surf or Beach castle the water is on your side, and comes in past you towards it; from a Villa, the sea is then behind you. Fit goes back to the front.
 
@@ -243,9 +245,11 @@ Tap the surfboards. You have **10 minutes of surfing**, and ride one wave after 
 
 - **One finger.** Hold to drop down the wave, which gives speed. Let go to climb. Hit the top fast enough and you fly. Hold in the air to spin, and let go to level out. The space bar and the down arrow work too. A finger on the screen shows beginners when to press.
 - **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**.
-- **A wave** lasts 24 seconds. Then it dies down and the next one rises: a little bigger and a little faster each time.
+- **A wave** lasts 24 seconds. Then it dies down and the next one rises. They come in sets of 6, each a little bigger and a little faster than the last, and then the set starts again.
+- **Surfing together.** Up to 10 surfers share each beach. Everybody has the same wave at the same moment, by the server's clock, and sees the others ride it. Each has a board and shirt in another colour. The colours with their points are at the top, best first; an arrow at the edge shows who is out of sight. Tap 🤙 to greet. Nobody can push or block anybody.
+- **When a beach is full**, or there is no connection, you surf the same waves alone.
 - **Points:** 10 a second for staying up, 40 a second more in the tube, 25 for a good jump, 150 for a spin, and more for two or three in one jump.
-- **Falling** ends the ride. You are back on the first wave two seconds later. Your best ride is kept on the phone.
+- **Falling** ends the ride. You are back on the wave two seconds later. Your best ride is kept on the phone.
 - **Two different seas.** The waves off Mamsha are small and gentle. Those of El Zonte are bigger and faster.
 - **After dark** there is no surfing.
 
@@ -298,7 +302,7 @@ None of this is built yet. Details may change.
 - If they do not, the Villa passes to the challenger. Bids are spent: an owner who loses a Villa is not refunded.
 - Alerts go out over Nostr.
 
-**Paid surfing.** Surfing is free until payments work, and everybody has the sea to themselves. Then it costs from 10 sats for 10 minutes, more when it is busy, with up to 10 surfers at once who can see each other.
+**Paid surfing.** Surfing is free until payments work. Then it costs from 10 sats for 10 minutes, more when it is busy.
 
 **Paid diving.** Diving is free until payments work, and whenever they are down. Then a dive costs the same as surfing. Hidden sats may then also lie under gear. They come from the same 2% pool as those on the beach, never on top of it, and the server decides where and how much.
 

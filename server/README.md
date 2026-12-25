@@ -56,7 +56,11 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | server | `{k:"no", id, p, why, now, castle}` | Not kept: `taken`, `finished`, `one`, `network`, `over`, `closed`, `slow`, `bad` or `newer`, with the castle that is there |
 | server | `{k:"castle", now, castle}` | Someone's castle has changed: `{p, s, t, f, n, mine}` |
 | server | `{k:"gone", p}` | A plot was cleared |
-| server | `{k:"people", n}` | How many are on the beach |
+| server | `{k:"people", n, surf}` | How many are on the beach, and how many are surfing at each |
+| phone | `{k:"surf", do:"in", beach}`, `{k:"surf", do:"out"}` | Start and stop surfing |
+| server | `{k:"surf", at, you}` or `{k:"surf", full:true}` | Your place on the wave, 0 to 9, or no room |
+| server | `{k:"surf", came}`, `{k:"surf", left}` | Somebody came or went |
+| both | `{k:"surf", v:[14 numbers]}` | Where a surfer is (`pack` in `js/surf/ride.js`). The server adds `i`, the place, and passes it to the others on that beach. It keeps nothing. About 3 to 7 a second with company, one every 4 seconds alone, at most 15 a second |
 | phone | `{k:"ask", id, do, ...}` | About an account: `code`, `enter`, `dare`, `nostr`, `save`, `out` or `forget` |
 | phone | `{k:"ask", id, do:"dive", beach}` | Starts a dive. Answered with `{dive, seed, at, reef}`. No account needed |
 | phone | `{k:"ask", id, do:"dived", dive, gear, notes, secs}` | A dive is over: `gear` is `[which, slips]` for each piece sent up, `notes` the photos and finds. Answered with `{kg, reef}`, or `no` and why |
