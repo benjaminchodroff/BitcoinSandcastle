@@ -13,7 +13,8 @@ import { PROPS, drawPlanting, drawLights } from './props.js';
 // t: game time. now: animation clock. zonteK: 0 Mamsha, 1 El Zonte, between while the sign turns.
 // times: what each beach's sky shows, which runs ahead of or behind t during a handover.
 export function makeState({ t, times, now, zonteK, cam, vw, music, spin, spinFrom, volcano, beach, castles, visitors }) {
-  const views = [['mamsha', 1 - zonteK], ['zonte', zonteK]].map(([id, a]) => ({ id, a, sun: sun(BEACHES[id], times[id]), moon: moon(BEACHES[id], times[id]) }));
+  const views = [['mamsha', 1 - zonteK], ['zonte', zonteK]].map(([id, a]) => ({ id, a, loc: BEACHES[id], t: times[id], sun: sun(BEACHES[id], times[id]), moon: moon(BEACHES[id], times[id]) }));
+  for (const v of views) v.lamp = v.sun.alt > -5 ? v.sun : v.moon.alt > 4 && v.moon.lit > .12 ? v.moon : { rel: -50, alt: 38 }; // what castles are lit by: the sun, then the moon, then starlight
   const [m, z] = views.map(v => light(v.sun.alt)), L = {};
   for (const k of ['top', 'mid', 'low', 'amb']) L[k] = mix(m[k], z[k], zonteK);
   L.night = m.night + (z.night - m.night) * zonteK;
