@@ -22,6 +22,8 @@ It is then at `https://bitcoin-sandcastle.benjaminchodroff.workers.dev`, which s
 
 To take a castle down, bring one back, or remove a rude name, add a line to `orders.js` and push it. Only people who can change this repository can do that, so there is no password to keep. The server does it once, within a minute or two, when Cloudflare has published the change. Orders are public, like the rest of the repository.
 
+`hide sats` adds sats of your own to the pool of hidden ones: see [HIDDEN-SATS.md](HIDDEN-SATS.md).
+
 Castles that are over or taken down are kept in the table `past`, the last 1,000 of them.
 
 ## Signing in
@@ -68,7 +70,13 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | phone | `{k:"ask", id, do:"dived", dive, gear, notes, secs}` | A dive is over: `gear` is `[which, slips]` for each piece sent up, `notes` the photos and finds. Answered with `{kg, reef}`, or `no` and why |
 | phone | `{k:"swim", b, x, y, a, up}` | Where I am diving, about every 1.5 seconds. `{k:"swim", out:1}` when I am out of the water |
 | server | `{k:"swim", i, x, y, a, up}` | Another diver, under a number made up for this dive. `gone` when they leave. Passed on, never kept |
-| phone | `{k:"ask", id, do:"score", score, name}` | A surfing score, with any name; an empty name takes the player off. Answered like `board`, or `no`: `taken`, `often` or `bad` |
+| phone | `{k:"ask", id, do:"ride", beach}` | A minute of surfing begins. Answered with `{run}`, good once |
+| phone | `{k:"ask", id, do:"rode", run, rides, name}` | It is over: what the finger did, as `js/surf/tape.js` writes it. The server rides it again and counts the points. Answered like `board`, or `no` |
+| phone | `{k:"coil", b, x, y}` | Where the detector is, when signed in. Answered with `{k:"coil", v}`: how loud, 0 to 1 |
+| phone | `{k:"ask", id, do:"dig", b, x, y}` | Digs for hidden sats. `{find: {id, n, until}}` if there were any |
+| phone | `{k:"ask", id, do:"claim", find, token}` | The answer of the captcha. The find then has a `link` for wallets |
+| phone | `{k:"ask", id, do:"took", find}` | Has the wallet taken them? `{state}`. `mine` lists those that wait |
+| phone | `{k:"ask", id, do:"score", name}` | A surfing score, with any name; an empty name takes the player off. Answered like `board`, or `no`: `taken`, `often` or `bad` |
 | phone | `{k:"ask", id, do:"board"}` | The high scores. Answered with `{top: [{n, s, ok, me}], all, me, rank}`; `ok` is a name that belongs to an account |
 | phone | `{k:"ask", id, do:"rent", p}` | An invoice for a Beach plot. Answered with `{pay, request, sats, due}`, or `no` and why: `built` if somebody else has a castle there |
 | phone | `{k:"ask", id, do:"paid", pay}` | Is it paid? Answered with `{state}`: `new`, `paid`, `owed`, `over` or `down` |

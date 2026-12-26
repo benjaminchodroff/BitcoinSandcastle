@@ -22,9 +22,11 @@ export class Board {
     const show = () => { const t = this.last?.top[0]; el.innerHTML = [records(mine), t ? `All-time record <b>${t.s.toLocaleString('en')}</b> by ${t.me ? 'you' : esc(t.n)}` : ''].filter(Boolean).join('<br>'); }; show(); if (!this.last || Date.now() - (this.asked || 0) > 6e4) { this.asked = Date.now(); this.G.shared.ask('board').then(r => { if (!r.no) { this.last = r; show(); } }); }
   }
   say(t) { this.$('.said').textContent = t; }
-  // Sends our best, if we have a name. The server keeps whichever is higher.
-  async send(name = nameOf(), was = name) { const b = best(); if (!b.score || !name && !was) return null; const r = await this.G.shared.ask('score', { score: b.score, name }); if (!r.no) { this.last = r; this.draw(); } return r; }
-  async open() { this.el.hidden = false; this.say(''); this.$('#surfName').value = nameOf(); this.draw(); const r = nameOf() && best().score ? await this.send() : await this.G.shared.ask('board'); if (r && !r.no) { this.last = r; this.draw(); } else if (r?.no === 'taken') this.say(WHY.taken); else if (!this.last) this.$('ol').innerHTML = `<li class="none">${WHY.line}</li>`; }
+  // Puts our name to what the server has counted for us, or takes it off.
+  async send(name = nameOf(), was = name) { if (!name && !was) return null; const r = await this.G.shared.ask('score', { name }); if (!r.no) { this.last = r; this.draw(); } return r.no || r.rank || !name ? r : null; }
+  // Sends a minute of surfing. The server rides it again and counts the points itself: see tape.js.
+  async prove(run, rides) { if (!run) return { no: 'line' }; const r = await this.G.shared.ask('rode', { run, rides, name: nameOf() }); if (r.top) { this.last = r; this.draw(); } return r; }
+  async open() { this.el.hidden = false; this.say(''); this.$('#surfName').value = nameOf(); this.draw(); const r = nameOf() && await this.send() || await this.G.shared.ask('board'); if (r && !r.no) { this.last = r; this.draw(); } else if (r?.no === 'taken') this.say(WHY.taken); else if (!this.last) this.$('ol').innerHTML = `<li class="none">${WHY.line}</li>`; }
   draw() {
     const r = this.last; if (!r) { this.$('ol').innerHTML = '<li class="none">Looking…</li>'; this.$('.mine').textContent = ''; return; }
     this.$('ol').innerHTML = r.top.map((d, i) => `<li${d.me ? ' class="me"' : ''}><i>${i + 1}</i><span>${esc(d.n)}${d.ok ? `<b class="ok" title="Signed in">${icon('done')}</b>` : ''}</span><b>${d.s.toLocaleString('en')}</b></li>`).join('') || '<li class="none">Nobody yet. Be the first.</li>';

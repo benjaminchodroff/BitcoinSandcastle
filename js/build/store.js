@@ -3,7 +3,7 @@ import { Sand, FORMAT, N, GROUND } from './sand.js';
 import { PLOTS } from '../scene/layout.js';
 import { cleanName } from './file.js';
 import { due, trample, hitsBy, CLEAR } from './free.js';
-import { flooded } from './flood.js';
+import { gone } from './flood.js';
 let shared = null; export const join = s => { shared = s; };
 const on = p => !!shared?.on(p), rentedOut = p => { const r = shared.rented(p); return !!r && !r.mine; };
 const key = p => `castle:${p.zone}:${p.n}`;
@@ -30,7 +30,7 @@ export function clear(p) { try { localStorage.removeItem(key(p)); } catch { /* p
 export const hasLost = p => { try { return !!localStorage.getItem(lost(p)); } catch { return false; } };
 export function rescue(p) { try { const d = JSON.parse(localStorage.getItem(lost(p))); localStorage.removeItem(lost(p)); return d ? Sand.load(d.s, p.zone) : null; } catch { return null; } }
 // Every castle still standing now. sand() builds it, which takes a moment; `same` changes only when it would look different.
-export function standing(now = Date.now()) { const out = []; for (const p of PLOTS) { const d = peek(p); if (!d || !d.s) continue; if (flooded(p, d.t, now)) { if (load(p).locked) continue; wash(p); continue; } const at = due(p, d), s = (now - at) / 1000; if (s * 1000 > CLEAR) { if (load(p).locked) continue; clear(p); continue; } const n = s > 0 ? hitsBy(s) : 0; out.push({ plot: p, at, same: `${n}:${d.s}`, sand: () => { const k = load(p); return !k || k.locked ? null : n ? trample(k.sand, n) : k.sand; } }); } return out; }
+export function standing(now = Date.now()) { const out = []; for (const p of PLOTS) { const d = peek(p); if (!d || !d.s) continue; if (gone(p, d, now)) { if (load(p).locked) continue; wash(p); continue; } const at = due(p, d), s = (now - at) / 1000; if (s * 1000 > CLEAR) { if (load(p).locked) continue; clear(p); continue; } const n = s > 0 ? hitsBy(s) : 0; out.push({ plot: p, at, same: `${n}:${d.s}`, sand: () => { const k = load(p); return !k || k.locked ? null : n ? trample(k.sand, n) : k.sand; } }); } return out; }
 
 // ---- keeping in step with the shared beach
 const open = PLOTS, find = k => open.find(p => `${p.zone}:${p.n}` === k);
@@ -45,7 +45,7 @@ export function meet(now = Date.now()) {
   // The very same castle, of an account we have left, needs no putting aside.
   let kept = 0; for (const p of open) {
     if (!on(p)) continue; if (shared.wait.has(`${p.zone}:${p.n}`)) continue; let d; try { d = JSON.parse(raw(p)); Sand.load(d.s, p.zone); } catch { continue; } const r = shared.get(p);
-    if (flooded(p, d.t, now)) { try { localStorage.setItem(lost(p), raw(p)); localStorage.removeItem(key(p)); } catch { /* full */ } continue; } if (now > due(p, d) + CLEAR) { try { localStorage.removeItem(key(p)); } catch { /* private */ } continue; }
+    if (gone(p, d, now)) { try { localStorage.setItem(lost(p), raw(p)); localStorage.removeItem(key(p)); } catch { /* full */ } continue; } if (now > due(p, d) + CLEAR) { try { localStorage.removeItem(key(p)); } catch { /* private */ } continue; }
     if (r && !r.mine || !r && d.u || rentedOut(p)) { if (r && d.u && r.s === d.s) { try { localStorage.removeItem(key(p)); } catch { /* private */ } } else if (aside(p)) kept++; } else if (!d.u && (!r || !r.f && d.t > r.t)) shared.put(p, d.s, { done: d.f || 0, name: d.n || '', t: d.f || d.t });
   } return kept;
 }

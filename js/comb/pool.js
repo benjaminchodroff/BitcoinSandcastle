@@ -1,5 +1,5 @@
 // The sats that are hidden on the beach: how they are set aside, and how they are spread out.
-// Nothing here runs in the game yet. It is meant for the server, which alone will know where sats are buried and who may have them.
+// Used by the server alone (server/hoard.js), which is the only one to know where sats are buried.
 export const SHARE = 2, SPREAD = 14, LEAST = 1; // percent of what comes in; days it takes, on average, to hand most of it out; smallest find
 // received: sats that came in, ever. given: sats that were found, ever. buried: sats lying hidden now.
 export const inPool = p => Math.max(0, Math.floor(p.received * SHARE / 100) - p.given - p.buried);

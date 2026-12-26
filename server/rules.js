@@ -3,7 +3,7 @@
 import { PLOTS } from '../js/scene/layout.js';
 import { SIZE, N, GROUND, LOCAL } from '../js/build/grid.js';
 import { FREE, STAYS, CLEAR, half } from '../js/build/free.js';
-import { flooded } from '../js/build/flood.js';
+import { gone } from '../js/build/flood.js';
 import { cleanName } from '../js/build/file.js';
 export const FORMAT = '2', EACH = 1, NETWORK = 5, BIGGEST = 7e5; // once a zone is half full, how many castles one phone, and one network, may have there; the longest save
 export const plotOf = id => PLOTS.find(p => `${p.zone}:${p.n}` === id);
@@ -18,7 +18,7 @@ export function look(text) {
   }
   return i === SIZE ? { some } : null;
 }
-export const over = (p, d, now) => p.zone === 'path' ? now > (d.f || d.t) + STAYS + CLEAR : flooded(p, d.t, now); // has the beach taken it back?
+export const over = (p, d, now) => p.zone === 'path' ? now > (d.f || d.t) + STAYS + CLEAR : gone(p, d, now); // has the beach taken it back?
 
 export class Beach {
   // rent(plot, now): who has rented it, { o }, or null.

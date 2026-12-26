@@ -2,7 +2,7 @@
 
 Status on 25 December 2026: **the code is ready, and payments are off** until the secrets of step 6 are in Cloudflare. Adding them **opens renting Beach plots to everybody, with real sats**. Until then nothing is charged, and everything that is free stays free.
 
-The game uses BTCPay's Greenfield API with an API key. Bids for Villas, the "Rent Me" board and hidden sats are not connected yet. Surfing and diving are free.
+The game uses BTCPay's Greenfield API with an API key. It is used for Beach plots and the "Rent Me" board. Bids for Villas are not connected yet. Hidden sats have a guide of their own: [HIDDEN-SATS.md](HIDDEN-SATS.md). Surfing and diving are free.
 
 You need a BTCPay Server, a Lightning node behind it that can receive, and the Cloudflare account that runs the game's server. The menu names below are those of BTCPay Server 2.5. An older version may differ a little.
 
@@ -43,7 +43,7 @@ Then open **Settings** → **General**, and copy the **store ID**. You need it i
 
 3. For **both**, choose **Select specific stores**, and pick `Bitcoin Sandcastle`.
 
-Such a key can ask for money, and see whether it came. It cannot send any, and it cannot see your other stores. Do not tick anything about payouts, pull payments, wallets or the Lightning node. Paying out hidden sats will get a key of its own, much later.
+Such a key can ask for money, and see whether it came. It cannot send any, and it cannot see your other stores. Do not tick anything about payouts, pull payments, wallets or the Lightning node. Paying out hidden sats has a key of its own: see [HIDDEN-SATS.md](HIDDEN-SATS.md).
 
 ## 5. Make a webhook
 
