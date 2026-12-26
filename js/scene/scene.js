@@ -31,7 +31,7 @@ export function drawScene(c, S, life) {
   c.save(); c.translate(-S.cam, 0);
   life.draw(c, S, 'sky');
   c.save(); c.beginPath(); c.rect(0, HZ, W, H); c.clip(); drawSand(c, S); drawWetTrace(c, S); drawSea(c, S); drawEdgeFoam(c, S); drawPath(c, S); drawPlots(c, S); c.restore();
-  acrossHorizon(c, S, x => life.draw(x, S, 'sea')); drawKite(c, S); drawPlanting(c, S);
+  acrossHorizon(c, S, x => life.draw(x, S, 'sea')); drawKite(c, S); drawPlanting(c, S); life.touch.draw(c, S, 'sand');
   drawCastles(c, S, z => z !== 'powder');
   for (const v of S.visitors || []) drawWalker(c, v.kind, v, v.x, v.y, 1.05, S.now);
   for (const p of PROPS) { if (p.x < S.cam - 120 || p.x > S.cam + S.vw + 120) continue; c.save(); c.translate(p.x, p.y); c.scale(p.s, p.s); p.draw(c, S); c.restore(); }

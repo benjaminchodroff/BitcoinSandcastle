@@ -83,14 +83,16 @@ function radio(c, S) {
 }
 
 // Scenery that changes with the beach: just palms at each end, to keep the sand clear.
+export const PALMS = [[8, LINE - 6, 1.25], [46, LINE + 4, 1.7], [1792, LINE - 6, 1.35], [1752, LINE + 4, 1.6]]; // x, y, size
+export const crown = ([x, y, s], zonteK) => [x + (zonteK > .5 ? 12 : 0) * s, y - 104 * s]; // where the leaves start
 export function drawPlanting(c, S) {
   for (const b of S.views) {
     if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; const z = b.id === 'zonte', green = z ? '#2f8f3c' : '#3f8a4a';
-    palm(c, S, 8, LINE - 6, 1.25, green, z); palm(c, S, 46, LINE + 4, 1.7, green, z); palm(c, S, 1792, LINE - 6, 1.35, green, z); palm(c, S, 1752, LINE + 4, 1.6, green, z); c.restore();
+    for (const p of PALMS) palm(c, S, p[0], p[1], p[2], green, z, p.shake || 0); c.restore();
   }
 }
-function palm(c, S, x, y, s, green, coco) {
-  c.save(); c.translate(x, y); shadow(c, S, 0, 0, 16, 90); c.scale(s, s); const sw = Math.sin(S.now * .0009 + x) * 3;
+function palm(c, S, x, y, s, green, coco, shake) {
+  c.save(); c.translate(x, y); shadow(c, S, 0, 0, 16, 90); c.scale(s, s); const sw = Math.sin(S.now * .0009 + x) * 3 + Math.sin(S.now * .032) * 6 * shake * shake;
   c.strokeStyle = coco ? '#8b6b4b' : '#93724c'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(coco ? 16 : 3, -50, coco ? 12 + sw : sw, -104); c.stroke();
   c.strokeStyle = 'rgba(50,30,10,.3)'; c.lineWidth = 1.5; for (let i = 1; i < 9; i++) { c.beginPath(); c.moveTo(-4 + (coco ? i * 1.4 : 0), -i * 11); c.lineTo(5 + (coco ? i * 1.4 : 0), -i * 11 - 2); c.stroke(); }
   c.translate((coco ? 12 : 0) + sw, -104);

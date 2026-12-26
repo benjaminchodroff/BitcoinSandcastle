@@ -36,7 +36,7 @@ const G = {
 G.t = Date.now() + G.offset; G.live = beachAt(G.t); if (q.has('peek')) G.peek = true;
 const shown = () => G.peek ? (G.live === 'mamsha' ? 'zonte' : 'mamsha') : G.live;
 G.turn = new Handover(shown()); G.radio.tune(G.beach);
-G.shared = link(G, store); G.wear = new Wear(castles); G.account = new Account(G.shared, store); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.dive = new Dive(G); G.surf = new Surf(G); G.castles = null;
+G.shared = link(G, store); G.wear = new Wear(castles); G.account = new Account(G.shared, store); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.dive = new Dive(G); G.surf = new Surf(G); G.castles = null; G.life.touch.loud = () => G.sound.want;
 
 function resize() {
   const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
@@ -53,10 +53,16 @@ cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.client
 cv.addEventListener('pointercancel', () => { drag = null; });
 cv.addEventListener('pointerup', e => {
   if (!drag) return; const d = drag; drag = null; if (d.moved) { if (e.timeStamp - d.lt > 80) G.glide = 0; return; }
-  const k = cv.height / innerHeight / G.k, id = hit(G.cam + e.clientX * k, e.clientY * k); if (id) G.tap(id); else G.ui.hide();
+  const k = cv.height / innerHeight / G.k; touch(G.cam + e.clientX * k, e.clientY * k);
 });
+const prop = (x, y) => PROPS.find(p => x >= p.x + p.hit[0] && x <= p.x + p.hit[0] + p.hit[2] && y >= p.y + p.hit[1] && y <= p.y + p.hit[1] + p.hit[3]);
+// A tap goes to whatever is in front: the things on the beach, a crab, castles and plots, the palms, then the sea and the sky.
+function touch(x, y) {
+  const T = G.life.touch, crab = !prop(x, y) && G.life.at(x, y, true); if (crab) { T.tap(crab, x); return; } const id = hit(x, y); if (id) { G.tap(id); return; }
+  G.ui.hide(); if (!T.palm(x, y, G.S.zonteK) && T.tap(G.life.at(x, y), x) === 'surf') G.tap('surf');
+}
 export function hit(x, y) {
-  const p = PROPS.find(p => x >= p.x + p.hit[0] && x <= p.x + p.hit[0] + p.hit[2] && y >= p.y + p.hit[1] && y <= p.y + p.hit[1] + p.hit[3]); if (p) return p.id;
+  const p = prop(x, y); if (p) return p.id;
   const k = [...G.castles || []].reverse().find(({ plot: q, h }) => plotFree(G.S, q) && y > q.y + q.h / 2 + 8 - h && y < q.y + q.h / 2 && Math.abs(x - q.x) < q.w * .42), s = PLOTS.find(p => plotFree(G.S, p) && inDiamond(p, x, y)) || k?.plot; return s && `plot:${s.zone}:${s.n}:${s.y}`;
 }
 
@@ -69,7 +75,7 @@ function frame(ms) {
   const to = shown(), T = G.turn;
   if (G.cut) { if (to !== T.id || T.busy) T.snap(to); G.cut = false; }           // testing: moved the clock
   else if (!T.busy && to !== T.id) { T.start(to, G.t, G.fast ? QUICK : G.peeked ? PEEK : REAL); G.peeked = false; }
-  const times = T.update(dt, G.t); G.radio.tune(T.id);
+  const times = T.update(dt, G.t); G.radio.tune(G.surf.open ? 'surf' : T.id); // surfing has its own tune
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
   G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, cam: G.cam, vw: G.vw, music: G.radio.playing, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
   G.life.update(G.S, dt);

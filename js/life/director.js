@@ -2,7 +2,7 @@
 import * as shared from './creatures.js';
 import * as mamsha from './mamsha.js';
 import * as zonte from './zonte.js';
-import { W, depth } from '../scene/layout.js';
+import { W, HZ, depth } from '../scene/layout.js';
 import { css, clamp } from '../scene/palette.js';
 import { wave, crest, WAVES } from '../scene/sea.js';
 // day: goes home before dark. at: seen at one beach only. months: seen in those months only (0 is January).
@@ -19,7 +19,7 @@ export const CAST = {
   // Playa El Zonte: the Pacific
   lancha: { day: 1, at: 'zonte', every: 70, max: 1, speed: 24, y: [184, 214], start: 1 },
   surfer: { every: 14, max: 4, day: 1 },
-  crab: { every: 300, max: 1, speed: 16, y: [451, 455], shore: 1 },
+  crab: { every: 120, max: 1, speed: 16, y: [451, 455], shore: 1 },
   // Wild animals: one at a time, and minutes apart. wild: how often each comes, against the others at that beach. at is left out only for those that live in both seas.
   // The Arabian Gulf off Abu Dhabi has humpback dolphins, hawksbill turtles, dugongs, blacktip sharks and flamingos. El Salvador's Pacific has bottlenose dolphins, olive ridley turtles, brown pelicans, sharks, humpback whales in winter, and deep water for the squid.
   dolphin: { wild: 5, max: 1, speed: 30, y: [190, 215], rare: 1, day: 1 },
@@ -31,13 +31,14 @@ export const CAST = {
   whale: { at: 'zonte', wild: 2, max: 1, life: 13, y: [186, 204], months: [10, 11, 0, 1, 2], rare: 1, day: 1 }, // humpbacks come for the winter
   squid: { at: 'zonte', wild: .08, max: 1, life: 14, y: [196, 206], rare: 1 },
 };
+import { Touch } from './touch.js';
 const draw = { ...shared, ...mamsha, ...zonte };
 export const REST = [240, 540]; // seconds of empty sea between one animal and the next
 const pick = a => a[Math.random() * a.length | 0], span = ([a, b]) => a + Math.random() * (b - a);
 const here = (S, id) => S.views.find(v => v.id === id).a; // fades out as the beach changes
 export const daylight = S => clamp((.55 - S.L.night) / .35); // 1 by day, fading to 0 as it gets dark
 export class Director {
-  constructor() { this.all = []; }
+  constructor() { this.all = []; this.touch = new Touch(this); }
   settle(S) { this.home = S.zonteK > .5 ? 'zonte' : 'mamsha'; const light = daylight(S) > 0, was = this.light; this.light = light; if (this.ready && (was || !light)) return;
     const first = !this.ready; this.ready = true; for (const k in CAST) if ((first || CAST[k].day) && (light || !CAST[k].day) && (!CAST[k].at || CAST[k].at === this.home)) for (let i = 0; i < (CAST[k].start || 0); i++) this.add(k, Math.random() * W); }
   add(kind, x) {
@@ -50,12 +51,12 @@ export class Director {
   // Bring one into view now (testing panel).
   call(kind, S) { const e = this.add(kind, S.cam + S.vw * (kind === 'plane' ? .75 : .5)); if (CAST[kind].speed && kind !== 'plane') e.x -= e.dir * S.vw * .2; return e; }
   update(S, dt) {
-    this.settle(S); const night = S.L.night > .5, month = new Date(S.t).getUTCMonth();
+    this.settle(S); this.touch.step(dt); const night = S.L.night > .5, month = new Date(S.t).getUTCMonth();
     this.wild(S, dt, night, month); for (const k in CAST) { const d = CAST[k]; if (!d.every) continue; const n = this.all.filter(e => e.kind === k).length; if (n < d.max && (!d.at || d.at === this.home) && (!d.months || d.months.includes(month)) && !(d.day && night) && Math.random() < dt / d.every) this.add(k); }
     this.all = this.all.filter(e => {
-      const d = CAST[e.kind]; if (d.at && here(S, d.at) < .01 || d.day && !this.light) return false; if (e.kind === 'surfer') return this.surf(e, S, dt);
+      if (e.gone) return false; const moved = this.touch.move(e, dt), d = CAST[e.kind]; if (d.at && here(S, d.at) < .01 || d.day && !this.light) return false; if (e.kind === 'surfer') return this.surf(e, S, dt);
       if (d.life) { e.age += dt / d.life; e.x += e.dir * (d.speed || 0) * dt; return e.age < 1; }
-      e.x += e.dir * d.speed * dt; return e.dir > 0 ? e.x < W + e.tail : e.x > -e.tail;
+      if (!moved) e.x += e.dir * d.speed * dt * (e.lean ?? 1); return e.dir > 0 ? e.x < W + e.tail : e.x > -e.tail;
     });
   }
   // One wild animal at a time, where the player is looking, then a long rest.
@@ -72,10 +73,14 @@ export class Director {
     if (e.wiped) { e.wiped += dt / 1.6; return e.wiped < 5; }
     e.x += e.dir * 42 * dt; e.p = w.p; e.y = crest(w, e.x) + 5; if (w.p > e.falls) e.wiped = .001; return w.p < .8 && e.x > -40 && e.x < W + 40;
   }
+  size(e) { const d = CAST[e.kind]; return d.size || depth(e.y) * (d.shore ? 1 : 1.25); }
+  // What is under a finger. shore: only what is on the sand.
+  at(x, y, shore) { return this.touch.find(x, y, k => !!CAST[k].shore === !!shore, e => this.size(e)); }
   draw(c, S, layer) {
-    const list = this.all.filter(e => { const d = CAST[e.kind], l = d.sky ? 'sky' : d.shore ? 'shore' : 'sea'; return l === layer && e.y !== undefined && !(S.plain && l === 'sea' && (e.kind === 'surfer' || e.y > (S.limit ? S.limit(e.x - S.cam) : S.shore - 16))) && e.x > S.cam - 100 && e.x < S.cam + S.vw + 560; }).sort((a, b) => a.y - b.y);
+    if (!S.plain) this.touch.draw(c, S, layer);
+    const list = this.all.filter(e => { const d = CAST[e.kind], l = e.dive && e.y > HZ - 14 ? 'sea' : d.sky ? 'sky' : d.shore ? 'shore' : 'sea'; return l === layer && !e.under && e.y !== undefined && !(S.plain && l === 'sea' && (e.kind === 'surfer' || e.y > (S.limit ? S.limit(e.x - S.cam) : S.shore - 16))) && e.x > S.cam - 100 && e.x < S.cam + S.vw + 560; }).sort((a, b) => a.y - b.y);
     for (const e of list) {
-      const d = CAST[e.kind], s = d.size || depth(e.y) * (d.shore ? 1 : 1.25); c.save(); c.globalAlpha = (d.at ? here(S, d.at) : 1) * (d.day ? daylight(S) : 1) * (d.dives ? clamp(Math.min(e.age, 1 - e.age) * 9) : 1); c.translate(e.x, e.y); c.scale(s * (e.dir < 0 ? -1 : 1), s); if (layer === 'sky') e.tint = css(S.L.amb); draw[e.kind](c, S.now, e); c.restore();
+      const d = CAST[e.kind], s = this.size(e); c.save(); c.globalAlpha = (d.at ? here(S, d.at) : 1) * (d.day ? daylight(S) : 1) * (d.dives ? clamp(Math.min(e.age, 1 - e.age) * 9) : 1); c.translate(e.x, e.y); c.scale(s * (e.dir < 0 ? -1 : 1) * (e.lean ?? 1), s * (1 - (e.dig || 0))); e.tint = layer === 'sky' ? css(S.L.amb) : '#fff'; draw[e.kind](c, S.now, e); c.restore();
     }
   }
 }
