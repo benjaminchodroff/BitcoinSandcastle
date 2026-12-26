@@ -10,7 +10,8 @@ export class Shop {
       this.busy = true; const r = await G.shared.ask(...a === 'cash' ? ['cash'] : ['sell', { keep: a === 'spare' }]); this.busy = false; this.sure = ''; if (r.market) this.m = r.market; if (r.sats) G.shared.sats = r.sats; if (r.me) G.account.learn(r.me); this.said = r.no ? WHY[r.no] || 'That did not work.' : r.sold ? `Sold for ${many(r.sold, 'point')}.` : ''; this.draw(); if (r.find) took(r.find);
     });
   }
-  show(m) { this.m = m; this.sure = this.said = ''; this.draw(); }
+  opened() { this.sure = this.said = ''; this.draw(); }
+  show(m) { this.m = m; if (!this.busy) this.draw(); }
   draw() {
     const m = this.m; if (!m?.open || !this.G.account.in) { this.el.innerHTML = this.G.shared.sats.open && !this.G.account.in ? '<p class="fine">Sign in before you pick things up, and you can sell them for sats.</p>' : ''; return; }
     const days = Math.max(1, Math.ceil((m.ends - Date.now() - this.G.shared.off) / 864e5)), b = (a, t, c = '') => `<button type="button" data-s="${a}"${c && ` class="${c}"`}>${t}</button>`, some = m.spare.n && m.spare.n < m.all.n, l = this.sure && m[this.sure];

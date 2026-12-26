@@ -7,7 +7,7 @@ const START = [190, 300], ASIDE = 110, EARLY = 5000, LATE = 10 * 6e4, SLACK = 30
 export class Tape {
   constructor(beach) { this.beach = beach; this.rides = []; this.taps = 0; this.seated = false; }
   // at: the time of the shared sea, in milliseconds. d: how far ahead of the curl.
-  begin(at, d) { this.at = Math.round(at); const w = sea(this.at / 1000); this.ride = new Ride(this.beach, w.n, w.t); this.ride.d = Math.round(d); this.k = 0; this.last = 0; this.down = false; this.tapped = -TAP_GAP; this.moved = 0; this.now = { at: this.at, d: this.ride.d, k: 0, ev: [] }; this.rides.push(this.now); return this.ride; }
+  begin(at, d) { this.at = Math.round(at); const w = sea(this.at / 1000), so = this.ride?.score || 0; this.ride = new Ride(this.beach, w.n, w.t); this.ride.score = so; /* a fall costs time, not points */ this.ride.d = Math.round(d); this.k = 0; this.last = 0; this.down = false; this.tapped = -TAP_GAP; this.moved = 0; this.now = { at: this.at, d: this.ride.d, k: 0, ev: [] }; this.rides.push(this.now); return this.ride; }
   note(what, v = 0) { this.now.ev.push(this.k - this.last, what, v); this.last = this.k; }
   get time() { return this.at + this.k * 1000 * STEP + this.moved; } // of the sea, as this ride has it
   step(hold) { if (hold !== this.down) { this.down = hold; this.note(hold ? DOWN : UP); } this.now.k = ++this.k; return this.ride.step(STEP, hold); }
