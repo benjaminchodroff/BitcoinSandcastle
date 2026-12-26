@@ -18,6 +18,12 @@ In the Cloudflare dashboard: Workers & Pages → Create → Import a repository 
 
 It is then at `https://bitcoin-sandcastle.benjaminchodroff.workers.dev`, which says how many people and castles there are. The game looks for it there (`js/net/server.js`). Every push to `main` publishes it again.
 
+## Emails about sales, and taking things down
+
+Add the secret `OWNER_MAIL` in Cloudflare: your email address, the way [SETUP.md](SETUP.md) adds the others. From then on `sales.js` emails you about every payment, with a link to what was paid for. An email waits in the table `news` until Resend has taken it, for a week at most.
+
+Sign in to the game with the same address, and the cards of other people's castles, Villas, rented plots and the board have **Take down**. The Worker's own page shows under `emails` whether this is on.
+
 ## Orders from the owner
 
 To take a castle down, bring one back, or remove a rude name, add a line to `orders.js` and push it. Only people who can change this repository can do that, so there is no password to keep. The server does it once, within a minute or two, when Cloudflare has published the change. Orders are public, like the rest of the repository.
@@ -44,7 +50,7 @@ The totals are in the table `reefs`. To change how anything about dives is kept,
 
 The phone makes up a random key, which proves that an unfinished castle is its own. The server stores only a hash of it, and a salted hash of the network address, to stop one person taking every plot. Neither is ever sent to other players.
 
-An account holds counts of finds, and how its owner signs in: a salted hash of the email address, or a Nostr public key. The address itself passes through to Resend to send the code, and is not stored here, with one exception: the owner of a Villa can ask for an email when somebody bids. Then the address is kept until they stop it or delete the account. "Delete account" removes all of it.
+An account holds counts of finds, and how its owner signs in: a salted hash of the email address, or a Nostr public key. The address itself passes through to Resend to send the code, and is not stored here, with one exception: the owner of a Villa can ask for an email when somebody bids. Then the address is kept until they stop it or delete the account. The address of the owner of the beach is a secret in Cloudflare. "Delete account" removes all of it.
 
 ## Messages
 
