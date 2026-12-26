@@ -25,6 +25,7 @@
 </style>
 <!-- files -->
 <link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/build/craft.js">
 <link rel="modulepreload" href="js/build/effects.js">
 <link rel="modulepreload" href="js/build/extras.js">
 <link rel="modulepreload" href="js/build/file.js">
@@ -100,10 +101,11 @@
 <link rel="modulepreload" href="js/surf/ride.js">
 <link rel="modulepreload" href="js/surf/surf.js">
 <link rel="modulepreload" href="js/surf/wave.js">
-<link rel="modulepreload" href="js/ui/account.js">
+<link rel="modulepreload" href="js/ui/ad.js">
 <link rel="modulepreload" href="js/ui/cards.js">
 <link rel="modulepreload" href="js/ui/dom.js">
 <link rel="modulepreload" href="js/ui/loading.js">
+<link rel="modulepreload" href="js/ui/signin.js">
 <link rel="modulepreload" href="js/world.js">
 <!-- /files -->
 </head>
@@ -124,7 +126,7 @@
 <canvas id="beach" aria-label="A beach with sea, sand plots, a sign and a radio"></canvas>
 <nav id="things" class="sr" aria-label="Things on the beach"></nav>
 <section id="card" class="panel" hidden>
-  <button id="cardClose" class="x" aria-label="Close">×</button><h2 id="cardTitle"></h2><div id="cardBody"></div><div class="acts"><button id="cardAction" class="go" hidden></button><button id="cardPay" class="go pay" hidden></button></div><button id="cardTest" class="plain" hidden>Testing</button>
+  <button id="cardClose" class="x" aria-label="Close">×</button><h2 id="cardTitle"></h2><div id="cardBody"></div><div class="acts"><button id="cardAction" class="go" hidden></button><button id="cardPay" class="go pay" hidden></button></div><div id="cardAcc" hidden></div><button id="cardTest" class="plain" hidden>Testing</button>
 </section>
 <section id="test" class="panel" hidden>
   <button id="testClose" class="x" aria-label="Close">×</button><h2>Testing</h2>

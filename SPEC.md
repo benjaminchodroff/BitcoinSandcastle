@@ -77,7 +77,7 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 
 **Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. In Play every castle is seen from the same distance, so that grains look the same size; a very big one from further back. Zoom, the countdown and the camera are along the bottom. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
-**The pay buttons** are on Villas (Bid), Beach plots (Rent) and the "Rent Me" board. Bids and the board are not open yet, and say so.
+**The pay buttons** are on Villas (Bid), Beach plots (Rent) and the "Rent Me" board. Bids are not open yet, and say so.
 
 **Renting a Beach plot** works once the owner's BTCPay Server is connected (see [server/BTCPAY.md](server/BTCPAY.md)). Until then it says "Not open yet", and nothing is charged.
 
@@ -93,7 +93,15 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 - **Your rent belongs to this phone.** Another phone cannot use it, even with the same account.
 - **The server decides** the price, makes the invoice, and asks BTCPay itself whether it is paid. The phone never does. If a payment ever arrives when somebody else already has the plot, it is written down as owed, for the owner to pay back by hand.
 
-**Free plots: Path and Surf.** Nobody signs in there, so nobody can prove a castle is theirs.
+**The board.** One board stands on both beaches, and anybody can rent it: **30,000 sats** for 30 days, which is 1,000 a day.
+
+- **You sign in first,** by email or Nostr. That is how you change and renew it later, in any browser.
+- **It shows** your picture (1200 × 600; the game cuts any picture to shape), and, when tapped, a name and a link.
+- **You can change it** 4 times in each month. The first picture does not count.
+- **Renewing** is open to you in the last 7 days, and adds a month to the end. Until then nobody else can rent it.
+- **The owner of the beach** can take a picture down (`server/README.md`).
+
+**Free plots: Path and Surf.** Nobody has to sign in there, so nobody can prove a castle is theirs.
 
 - The green tick is always the same. When there is sand on the plot, it first asks: "Finish this castle? Once it is finished, nobody can change it any more, not even you."
 - A finished castle cannot be changed, renamed or replaced by anyone, including its builder. Anyone may look at it.
@@ -125,9 +133,22 @@ Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on th
 | Knife | Scoops from the side, for doors, windows and tunnels |
 | Pat | Flattens and packs. Breaks a thin roof |
 | Water | Pours for as long as you hold. Runs downhill, makes puddles, sinks in |
+| Shape | Ball, dome, ring or cylinder, up to 41 grains wide, solid or hollow. Rings and cylinders stand up or lie flat |
+| Tube | Follows your finger through the air, for arches, tails and tentacles, or lies along the layer |
+| Paint | Changes the colour of what you touch. Adds no sand, and nothing comes loose |
+| Copy | Drag a box around a piece to pick it up. Then copy or move it, and turn it |
 | Look | Tells you about one grain: colour, wetness, grain, packing, layer, load, and whether it is cracking |
 
-Bucket, Stencil, Sand and the others that have a size come in S, M and L. Holding a bucket or stencil in place shows where it will land; it is set down when you let go.
+Bucket, Stencil, Sand and the others that have a size come in S, M and L. Holding a bucket, stencil, shape or piece in place shows where it will land; it is set down when you let go.
+
+**Close up, everything gets finer.** Zoom in, and every brush covers fewer grains, down to a single grain. Layers are then one grain high, with half steps in between. A label says how wide the brush is.
+
+**Helpers** beside the tools:
+
+- **Hollow** takes out the inside of everything thick. A shell two grains thick stays, with walls across it, so that big things weigh less.
+- **Hold still** stops falling and flowing while you build. When you let go, or go to Play or leave, the rules are back, and what cannot stand comes down. Undo brings it back.
+- **Mirror** repeats what you do on the other side, or on all four.
+- **Strength** colours the sand by how near it is to breaking: green, yellow, red.
 
 **Moving around.** Buttons or a two-finger twist turn the castle in quarters, and the sides are marked Front, Right, Back and Left. Two fingers or − and + zoom. Fit shows the whole castle. Undo goes back up to 15 steps.
 
@@ -282,11 +303,20 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 - **Tap them.** A surfer takes you surfing. A gull dives, and comes up with a fish. A cloud goes poof. A sailboat, a windsurfer, a dhow or a fishing boat turns around. A crab runs off and digs itself in. A palm drops a coconut.
 - **The radio** plays original music, made live by the browser with no recordings: one tune for each beach, and a surf band for surfing. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
 - **The bucket and metal detector** start a walk. **The surfboards** start a surf. **The "Rent Me" board** opens a card about what is coming.
-- Signs and gear stand in the gaps, so that nothing covers a plot. The bucket and metal detector are by the palms at the left end, the surfboards by those at the right end.
+- Signs and gear stand in the gaps, so that nothing covers a plot. The bucket and metal detector are by the palms at the left end, the surfboards by those at the right end. While one of them is out of sight, a small button at that edge of the screen takes you there.
+
+## 12b. Signing in
+
+You can play everything without an account. Only renting the board needs one.
+
+- **One account for the whole game.** Castles, finds, scores and the board all use the same sign-in sheet (`js/ui/signin.js`), and you sign in once. The browser remembers it for 180 days after your last visit.
+- **By email:** you get a code of six digits that works once, for ten minutes. No password, and no address is stored. This works once the owner has set up Resend (`server/SETUP.md`).
+- **With Nostr:** your signer signs a challenge. This needs a browser with a Nostr signer (NIP-07).
+- **What you made before signing in** in this browser goes to the account.
 
 ## 13. Saving, and never losing a castle
 
-Every castle is kept on the server, and your own in the browser that built them too. They stand until the tide, a visitor or their builder takes them. After clearing the browser's data, or from a private tab, your castles still stand, but they can no longer be changed. Export keeps a copy.
+Every castle is kept on the server, and your own in the browser that built them too. They stand until the tide, a visitor or their builder takes them. If you sign in, your castles belong to your account, and you can go on building in any browser where you sign in. If you do not, only this browser can change them, and once its data is cleared nobody can. Export keeps a copy.
 
 **Nobody may lose a castle to a new version of the game.** So:
 
@@ -331,11 +361,9 @@ None of this is built yet. Details may change.
 - **Limits** on how often one player, wallet or network can win keep it fair. Walking is always free, and paying for anything never improves the chances.
 - Finds can also decorate a castle.
 
-**The advertising board.** Rented by the month, in sats. The renter's picture is 1200 × 600 and can be changed up to 4 times a month.
-
 ## 15. Open questions
 
-- Is each advert looked at by a person before it goes up?
+- Is each picture on the board looked at by a person before it goes up? Today it goes up at once, and the owner of the beach can take it down.
 - How are castle names checked, now that strangers can see them? Today they are letters and digits only, and the owner of the beach can take a castle down or remove its name (`server/README.md`).
 - May anyone export a castle that somebody else built? Today they cannot; they can take a Polaroid.
 - Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the first real payout.
