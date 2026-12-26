@@ -59,6 +59,7 @@ let drag = null;
 cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cam: G.cam, moved: false }; drag.lx = e.clientX; drag.lt = e.timeStamp; G.glide = 0; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 8) drag.moved = true; if (drag.moved) { const k = cv.height / size.h / G.k, dt = Math.max(1, e.timeStamp - drag.lt); G.glide = .6 * -(e.clientX - drag.lx) * k / dt * 1000 + .4 * G.glide; drag.lx = e.clientX; drag.lt = e.timeStamp; G.cam = drag.cam - dx * k; clampCam(); } });
 cv.addEventListener('pointercancel', () => { drag = null; });
+cv.addEventListener('touchend', e => e.preventDefault(), { passive: false }); // or the same tap would also press a button of the card that it has just opened
 cv.addEventListener('pointerup', e => {
   if (!drag) return; const d = drag; drag = null; if (d.moved) { if (e.timeStamp - d.lt > 80) G.glide = 0; return; }
   const b = cv.getBoundingClientRect(), x = cv.width / b.width / G.k, y = cv.height / b.height / G.k; touch(G.cam + (e.clientX - b.left) * x, (e.clientY - b.top) * y);

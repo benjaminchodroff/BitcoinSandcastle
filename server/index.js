@@ -16,10 +16,13 @@ import { Relay, SUBS, wants } from './relay.js';
 import { Hoard } from './hoard.js';
 import { Captcha } from './captcha.js';
 import { Market } from './market.js';
+import { dump, pour, DAY } from './copies.js';
+export { Vault } from './vault.js';
 import { Guard } from './guard.js';
 import { Sales, words, nameOf } from './sales.js';
 import { beachAt } from '../js/world.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const GREAT = ['drill', 'rewind', 'restore copy', 'restore castle'];
 const LIVE = 1, PAST = 1000, CROWD = 500, LINES = 150; // version of the messages; castles kept after they are over; most phones at once; most lines to the relay
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 
@@ -49,7 +52,7 @@ export class Beach extends DurableObject {
     this.scores = new Scores(rows); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b), (...a) => this.market.picked(...a)); this.market = new Market(rows, { took: () => this.pays.income(), accounts: this.accounts, hoard: this.hoard }); this.env = env; this.guard = new Guard(rows, this.btcpay, this.villas); this.sales = new Sales(rows); this.pays.sold = (d, does) => this.sold(does, d.ref, d.sats, Date.now());
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answers without waking up
     this.lineup = new Lineup((w, m) => this.send(w, m), () => this.people()); for (const w of ctx.getWebSockets()) { const s = w.deserializeAttachment()?.surf; if (s) this.lineup.sit(w, s.beach, s.i, Date.now()); } // awake again: who was surfing?
-    this.orders(); ctx.blockConcurrencyWhile(async () => { const to = mailOf(env.OWNER_MAIL); this.owner = to && await this.accounts.hide('mail:' + to); this.hands(Date.now()); });
+    this.orders(); ctx.blockConcurrencyWhile(async () => { const to = mailOf(env.OWNER_MAIL); this.owner = to && await this.accounts.hide('mail:' + to); this.hands(Date.now()); }); ctx.waitUntil(this.great());
   }
   async fetch(req) {
     if (new URL(req.url).pathname === '/relay') { if (this.ctx.getWebSockets('relay').length >= LINES) return new Response('Busy', { status: 503 }); const [mine, theirs] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(theirs, ['relay']); theirs.serializeAttachment({ relay: {} }); return new Response(null, { status: 101, webSocket: mine }); }
@@ -70,8 +73,31 @@ export class Beach extends DurableObject {
     this.wake(now); return moved;
   }
   // The clock rings for the next Villa to be decided, or the next email to the owner of the beach.
-  wake(now) { const t = [this.villas.next(now), this.owner ? this.sales.next(now) : 0, this.guard.next(this.here().length, this.villas.status().bids)].filter(Boolean); if (t.length) this.ctx.storage.setAlarm(Math.max(now + 500, Math.min(...t))); }
-  async alarm() { await this.duty(); this.hands(Date.now()); await this.post(); }
+  wake(now) { const t = [this.villas.next(now), this.owner ? this.sales.next(now) : 0, this.guard.next(this.here().length, this.villas.status().bids), this.fact('copy next') || 1].filter(Boolean); if (t.length) this.ctx.storage.setAlarm(Math.max(now + 500, Math.min(...t))); }
+  async alarm() { await this.duty(); this.hands(Date.now()); await this.post(); await this.copy(Date.now()); }
+  fact(k, v) { if (v === undefined) return +(this.sql.exec('SELECT v FROM facts WHERE k = ?', k).toArray()[0]?.v || 0); this.sql.exec('INSERT OR REPLACE INTO facts VALUES (?, ?)', k, String(v)); return v; }
+  get vault() { return this.env.VAULT.getByName('vault'); }
+  // Once a day, a copy of everything goes to the second database. If that fails, again in an hour.
+  async copy(now, must) {
+    if (this.copying || !must && now < this.fact('copy next')) return false; this.copying = true;
+    try { const parts = dump((s, ...a) => this.sql.exec(s, ...a).toArray()), v = this.vault; for (const [i, p] of parts.entries()) await v.put(now, i, p); const n = await v.done(now, parts.length); this.fact('copy next', now + DAY); console.log('copied:', n, 'castles'); return true; }
+    catch (e) { console.log('copy failed:', String(e?.message || e)); this.fact('copy next', now + 36e5); return false; } finally { this.copying = false; this.wake(Date.now()); }
+  }
+  // The great orders, see orders.js. Each is done once, however often the server starts: that is written down in the second database, because a rewind makes this one forget.
+  async great() {
+    const now = Date.now(), l = ORDERS.filter(o => GREAT.includes(o.do) && now - Date.parse(o.at) < 36e5); if (!l.length) return; const v = this.vault, news = await v.note('news'); if (news) { await v.note('news', null); this.sales.add(...news, 'ad', now); this.wake(now); }
+    for (const o of l) if (await v.first(o.id)) try { console.log('great order', o.id, o.do); await this.obey(o, v, now); } catch (e) { console.log('great order failed:', o.id, String(e?.message || e)); await v.note('rewound', `order ${o.id} failed: ${String(e?.message || e).slice(0, 200)}`).catch(() => {}); }
+  }
+  async obey(o, v, now) {
+    if (o.do === 'drill') { const d = () => this.env.VAULT.getByName('drill'); try { await d().drill(); } catch { /* it stops itself on purpose */ } const got = await d().note('drill'); await v.note('drill', got === 'first' ? `worked on ${new Date(now).toISOString().slice(0, 10)}` : `did not work: ${got}`); return; }
+    const from = Date.parse(o.from); if (!(from < now && from > now - 30 * DAY)) throw new Error('from must be a time in the last 30 days');
+    if (o.do === 'restore castle') { const c = await v.castle(from, o.plot), w = c && villaAt(c.p) && this.villas.get(c.p); if (!c) throw new Error('no such castle in that copy'); if (w && w.o !== c.o) throw new Error('that Villa has another owner now'); if (this.rules.db.get(c.p)) this.rules.db.remove(c.p, now, 'replaced'); this.rules.db.put({ ...c, t: now, f: c.f ? now : 0 }); this.hands(now); for (const w of this.here()) this.send(w, { k: 'castle', now, castle: this.say(this.rules.db.get(c.p), this.me(w.deserializeAttachment())) }); return; }
+    for (let i = 0; this.copying && i < 100; i++) await new Promise(d => setTimeout(d, 200)); if (!await this.copy(now, true)) throw new Error('no copy could be made first'); // so that this can be taken back
+    const paid = this.sql.exec("SELECT what, ref, sats, paid FROM pays WHERE state = 'paid' AND paid > ?", from).toArray(), when = t => new Date(t).toUTCString().slice(5, 22) + ' UTC', tell = to => v.note('news', [`The beach is back as it was on ${when(to)}`, `${paid.length ? `The game has forgotten these payments, made after that:\n${paid.map(d => `${when(d.paid)}: ${d.sats} sats, ${d.ref}`).join('\n')}` : 'Nobody had paid for anything after that.'}\nEverything as it was before is in the copy of ${when(now)}.`]);
+    if (o.do === 'rewind') { const mark = await this.ctx.storage.getBookmarkForTime(from), undo = await this.ctx.storage.onNextSessionRestoreBookmark(mark); await v.note('undo', undo); await tell(from); await v.note('rewound', `to ${new Date(from).toISOString()}`); this.ctx.abort('rewind'); return; }
+    const at = await v.at(from); if (!at) throw new Error('no copy that old'); const parts = []; for (let i = 0, n = await v.many(at); i < n; i++) parts.push(await v.piece(at, i));
+    this.ctx.storage.transactionSync(() => pour((s, ...a) => this.sql.exec(s, ...a).toArray(), parts)); this.fact('copy next', now + DAY); await this.ctx.storage.sync(); await tell(at); await v.note('rewound', `from the copy of ${new Date(at).toISOString()}`); this.ctx.abort('restored');
+  }
   // Is BTCPay there? Looks if it is time to, or at once if something has just failed. Tells everybody when it changes.
   async duty(now) { const t = this.guard.next(this.here().length, this.villas.status().bids); if (!now && !(t && t <= Date.now() + 500)) return; const news = await this.guard.look(); if (news) { console.log('lifeguard', this.guard.off ? 'off duty: BTCPay does not answer' : 'back'); this.tell({ k: 'guard', duty: !this.guard.off }); this.hands(Date.now()); this.rental(); } else this.wake(Date.now()); }
   async post() {
@@ -170,7 +196,7 @@ export class Beach extends DurableObject {
   async hook(text, sig) { if (!await this.btcpay.signed(text, sig)) return 401; let m; try { m = JSON.parse(text); } catch { return 400; } if (typeof m?.invoiceId !== 'string') return 200; const r = await this.pays.check({ inv: m.invoiceId }, Date.now()); this.granted(r); return r.state === 'down' ? 503 : 200; }
   webSocketClose(ws) { if (ws.deserializeAttachment()?.relay) return; this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
   webSocketError(ws) { if (ws.deserializeAttachment()?.relay) return; this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
-  async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); const p = await this.btcpay.purse(); this.purse = !this.btcpay.payout && !this.captcha.site && !this.captcha.secret ? 'off' : p !== 'on' ? p : this.captcha.ready ? 'on' : 'TURNSTILE_SITE or TURNSTILE_SECRET is missing'; } return { beach: 'open', payments: this.health, lifeguard: this.guard.off ? `off duty since ${new Date(this.guard.since).toISOString()}` : 'on duty', emails: !this.env.RESEND_KEY ? 'off' : this.owner ? 'on' : this.env.OWNER_MAIL ? 'OWNER_MAIL is not an address' : 'OWNER_MAIL is missing, so nobody hears of sales', ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: { ...this.pays.book(), income: this.pays.income() } } : {}), version: LIVE, hidden: { sats: this.purse, ...this.hoard.status() }, market: this.market.status(), villas: this.villas.status(), people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), board: (d => ({ until: d.until ? new Date(d.until).toISOString().slice(0, 10) : null, name: d.name, link: d.link, picture: d.ver ? `/ad/${d.ver}.jpg` : null }))(this.ad.say('', now)), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
+  async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); const p = await this.btcpay.purse(); this.saved = await this.vault.status().catch(() => 'cannot be reached'); this.purse = !this.btcpay.payout && !this.captcha.site && !this.captcha.secret ? 'off' : p !== 'on' ? p : this.captcha.ready ? 'on' : 'TURNSTILE_SITE or TURNSTILE_SECRET is missing'; } return { beach: 'open', payments: this.health, lifeguard: this.guard.off ? `off duty since ${new Date(this.guard.since).toISOString()}` : 'on duty', emails: !this.env.RESEND_KEY ? 'off' : this.owner ? 'on' : this.env.OWNER_MAIL ? 'OWNER_MAIL is not an address' : 'OWNER_MAIL is missing, so nobody hears of sales', ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: { ...this.pays.book(), income: this.pays.income() } } : {}), version: LIVE, backup: this.saved, hidden: { sats: this.purse, ...this.hoard.status() }, market: this.market.status(), villas: this.villas.status(), people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), board: (d => ({ until: d.until ? new Date(d.until).toISOString().slice(0, 10) : null, name: d.name, link: d.link, picture: d.ver ? `/ad/${d.ver}.jpg` : null }))(this.ad.say('', now)), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
   // Done once each, when a new version of the server starts.
   orders() { // the board: before the rules, which move the mark
     { const last = +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0); for (const o of ORDERS) if (o.do === 'clear board' && o.id > last && Date.now() - Date.parse(o.at) < 36e5) this.ad.clear(Date.now()); else if (o.do === 'hide sats' && o.id > last && Date.now() - Date.parse(o.at) < 36e5) this.hoard.gift(o.sats); else if (o.do === 'fill treasury' && o.id > last && Date.now() - Date.parse(o.at) < 36e5) this.market.gift(o.sats); }

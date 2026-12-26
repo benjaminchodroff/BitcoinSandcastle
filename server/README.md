@@ -24,6 +24,26 @@ Add the secret `OWNER_MAIL` in Cloudflare: your email address, the way [SETUP.md
 
 Sign in to the game with the same address, and the cards of other people's castles, Villas, rented plots and the board have **Take down**. The Worker's own page shows under `emails` whether this is on.
 
+## If something is lost
+
+Everything the beach keeps is in one database. There are two ways back, and both reach 30 days:
+
+- **Rewind.** Cloudflare can take the database back to any moment. Best after a mistake that touched everything.
+- **Daily copies.** Once a day `copies.js` puts a copy of everything into a second database (`vault.js`), which has nothing to do with the first. Best for one castle, or if the first database is damaged. Codes, sign-ins and castles that are over are not in it, so people sign in again.
+
+Add one of these to `orders.js`, with the next id and the time now, and push it:
+
+| Order | What it does |
+|---|---|
+| `{ id: 9, at: '…', do: 'restore castle', plot: 'powder:5', from: '2026-12-27T09:00:00Z' }` | One castle, from the last copy before `from`. What stands there now is put away. Not if the Villa has another owner now |
+| `{ id: 9, at: '…', do: 'rewind', from: '…' }` | The whole beach, as it was at that moment |
+| `{ id: 9, at: '…', do: 'restore copy', from: '…' }` | The whole beach, from the last daily copy before `from` |
+| `{ id: 9, at: '…', do: 'drill' }` | Checks that rewinding works, away from the beach |
+
+A copy is made before each of the great ones, so they can be taken back. The game then forgets payments made after `from`. An email to `OWNER_MAIL` lists them. Each order is done once. The Worker's own page shows under `backup` when the last copy was made, how many castles are in it, and whether the drill worked.
+
+Rewinding does not work on your own computer: Cloudflare has it only for the real server.
+
 ## Orders from the owner
 
 To take a castle down, bring one back, or remove a rude name, add a line to `orders.js` and push it. Only people who can change this repository can do that, so there is no password to keep. The server does it once, within a minute or two, when Cloudflare has published the change. Orders are public, like the rest of the repository.

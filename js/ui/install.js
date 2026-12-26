@@ -8,7 +8,7 @@ export class Install {
     this.on = system(navigator.userAgent, navigator.maxTouchPoints); this.ears = []; const el = this.el = document.createElement('section'); el.id = 'install'; el.className = 'panel'; el.hidden = true; document.body.append(el); el.addEventListener('click', e => { if (e.target.closest('.x, .go')) el.hidden = true; });
     addEventListener('beforeinstallprompt', () => this.tell()); addEventListener('appinstalled', () => { globalThis.offer = null; this.done = true; this.wanted = false; this.show('Installed', '<p>Bitcoin Sandcastle is on your home screen. Open it from there.</p>'); this.tell(); });
     // The offer came after it was asked for: a browser only shows its window on a tap, so the next one will do.
-    document.addEventListener('click', e => { if (this.wanted && globalThis.offer && !e.target.closest('.install')) { this.wanted = false; this.el.hidden = true; this.ask(); } });
+    for (const k of ['click', 'touchend']) document.addEventListener(k, e => { /* a tap on the beach gives no click */ if (this.wanted && globalThis.offer && !e.target.closest('.install')) { this.wanted = false; this.el.hidden = true; this.ask(); } });
   }
   // Is there anything to offer? Not when it runs from the home screen already.
   get can() { return !this.done && !navigator.standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; }

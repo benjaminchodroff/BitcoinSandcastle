@@ -362,6 +362,8 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 
 You can play everything without an account. Only renting the board needs one.
 
+**Rules and privacy** are on a page of their own, `rules.html`. The start screen, the card of the beach sign and the sheet for paying link to it. It says what is stored, so change it whenever that changes.
+
 - **One account for the whole game.** Castles, finds, scores and the board all use the same sign-in sheet (`js/ui/signin.js`), and you sign in once. The browser remembers it for 180 days after your last visit.
 - **By email:** you get a code of six digits that works once, for ten minutes. No password, and no address is stored. This works once the owner has set up Resend (`server/SETUP.md`).
 - **With Nostr:** your signer signs a challenge. If the browser has a signer (NIP-07), it is used. If not, the game shows a link, a QR code, and a field for a bunker link, for a signer app on this phone or another one (Nostr Connect, NIP-46). Your key never leaves the app.
@@ -378,6 +380,7 @@ Every castle is kept on the server, and your own in the browser that built them 
 - A castle that this version cannot read is left alone, never overwritten.
 - If somebody else had the plot first, or the castle was taken down, yours is kept on the phone. **My kept castle**, under More, puts it on another plot.
 - The server also keeps the last 1,000 castles that are over.
+- Once a day everything is copied to a second database, and kept for 30 days. The whole beach can also be taken back to any moment of the last 30 days (`server/README.md`, "If something is lost").
 
 A castle is only lost in the ways the game means it to be: the tide, a visitor on the Path, Clear or Import by its builder, and later, losing a Villa to a higher bid.
 
