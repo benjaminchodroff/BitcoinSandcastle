@@ -1,6 +1,6 @@
 # The shared beach
 
-A small Cloudflare Worker with one Durable Object. It keeps the castles on the free plots (Path and Surf) and passes changes on to every phone. The game itself still runs on the phones: the server does not simulate sand, it decides who may change what. Without the server the game plays alone.
+A small Cloudflare Worker with one Durable Object. It keeps every castle and passes changes on to every phone. The game itself still runs on the phones: the server does not simulate sand, it decides who may change what. Without the server the game plays alone.
 
 - `rules.js`: who may build where, and when a castle is over. No server in it, so `npm test` checks it.
 - `orders.js`: what the owner has asked for, such as taking a castle down, and names to hide from the high scores.
@@ -69,7 +69,7 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | server | `{k:"swim", i, x, y, a, up}` | Another diver, under a number made up for this dive. `gone` when they leave. Passed on, never kept |
 | phone | `{k:"ask", id, do:"score", score, name}` | A surfing score, with any name; an empty name takes the player off. Answered like `board`, or `no`: `taken`, `often` or `bad` |
 | phone | `{k:"ask", id, do:"board"}` | The high scores. Answered with `{top: [{n, s, ok, me}], all, me, rank}`; `ok` is a name that belongs to an account |
-| phone | `{k:"ask", id, do:"rent", p}` | An invoice for a Beach plot. Answered with `{pay, request, sats, due}`, or `no` and why |
+| phone | `{k:"ask", id, do:"rent", p}` | An invoice for a Beach plot. Answered with `{pay, request, sats, due}`, or `no` and why: `built` if somebody else has a castle there |
 | phone | `{k:"ask", id, do:"paid", pay}` | Is it paid? Answered with `{state}`: `new`, `paid`, `owed`, `over` or `down` |
 | server | `{k:"rents", pay, price, rents}` | Which Beach plots are rented, until when, and whether by you. Never by whom |
 | server | `{k:"reef", reef}` | Kilograms of gear removed at each beach, by everybody |

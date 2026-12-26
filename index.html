@@ -13,12 +13,113 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.3.1/latin-400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.3.1/latin-500.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.3.1/latin-700.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.3.1/latin-400.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.3.1/latin-500.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5.3.1/latin-700.css" media="print" onload="this.media='all'">
+<style>
+#load { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: #2c2430; background: linear-gradient(#2f86d8, #ffd9a0 58%, #0d5796 58.2%, #3fb9c6 74%, #f6e3bd 74.3%); font: 700 16px/1.3 Figtree, system-ui, sans-serif; transition: opacity .4s; touch-action: none; }
+#load.gone { opacity: 0; pointer-events: none; } #load [hidden] { display: none; }
+#load img { background: #e9bf78; width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 8px 26px rgba(20, 15, 40, .3); } #load b { font: 34px/1.1 "Caveat Brush", cursive; color: #fff; text-shadow: 0 2px 8px rgba(10, 40, 80, .55); }
+#load .bar { width: 220px; height: 14px; border-radius: 9px; background: rgba(255, 255, 255, .75); overflow: hidden; } #load .bar i { display: block; height: 100%; width: 4%; border-radius: 9px; background: #f7931a; transition: width .25s; }
+#load p { margin: 0; min-height: 21px; } #load button { min-width: 180px; min-height: 52px; border: 0; border-radius: 14px; background: #c8402f; color: #fff; font: 700 19px Figtree, system-ui, sans-serif; cursor: pointer; }
+</style>
+<!-- files -->
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/build/effects.js">
+<link rel="modulepreload" href="js/build/extras.js">
+<link rel="modulepreload" href="js/build/file.js">
+<link rel="modulepreload" href="js/build/flood.js">
+<link rel="modulepreload" href="js/build/free.js">
+<link rel="modulepreload" href="js/build/grid.js">
+<link rel="modulepreload" href="js/build/icons.js">
+<link rel="modulepreload" href="js/build/loads.js">
+<link rel="modulepreload" href="js/build/panel.js">
+<link rel="modulepreload" href="js/build/photo.js">
+<link rel="modulepreload" href="js/build/sand.js">
+<link rel="modulepreload" href="js/build/shapes.js">
+<link rel="modulepreload" href="js/build/store.js">
+<link rel="modulepreload" href="js/build/surface.js">
+<link rel="modulepreload" href="js/build/tools.js">
+<link rel="modulepreload" href="js/build/view.js">
+<link rel="modulepreload" href="js/build/wear.js">
+<link rel="modulepreload" href="js/build/yard.js">
+<link rel="modulepreload" href="js/comb/bag.js">
+<link rel="modulepreload" href="js/comb/beeper.js">
+<link rel="modulepreload" href="js/comb/check.js">
+<link rel="modulepreload" href="js/comb/finds.js">
+<link rel="modulepreload" href="js/comb/strand.js">
+<link rel="modulepreload" href="js/comb/walk.js">
+<link rel="modulepreload" href="js/dive/cut.js">
+<link rel="modulepreload" href="js/dive/dive.js">
+<link rel="modulepreload" href="js/dive/diver.js">
+<link rel="modulepreload" href="js/dive/gear.js">
+<link rel="modulepreload" href="js/dive/log.js">
+<link rel="modulepreload" href="js/dive/mates.js">
+<link rel="modulepreload" href="js/dive/paint.js">
+<link rel="modulepreload" href="js/dive/record.js">
+<link rel="modulepreload" href="js/dive/reef.js">
+<link rel="modulepreload" href="js/dive/rules.js">
+<link rel="modulepreload" href="js/dive/sea.js">
+<link rel="modulepreload" href="js/dive/species.js">
+<link rel="modulepreload" href="js/dive/squid.js">
+<link rel="modulepreload" href="js/handover.js">
+<link rel="modulepreload" href="js/life/banner.js">
+<link rel="modulepreload" href="js/life/creatures.js">
+<link rel="modulepreload" href="js/life/director.js">
+<link rel="modulepreload" href="js/life/kite.js">
+<link rel="modulepreload" href="js/life/mamsha.js">
+<link rel="modulepreload" href="js/life/touch.js">
+<link rel="modulepreload" href="js/life/walkers.js">
+<link rel="modulepreload" href="js/life/zonte.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/music.js">
+<link rel="modulepreload" href="js/net/account.js">
+<link rel="modulepreload" href="js/net/fresh.js">
+<link rel="modulepreload" href="js/net/link.js">
+<link rel="modulepreload" href="js/net/server.js">
+<link rel="modulepreload" href="js/net/shared.js">
+<link rel="modulepreload" href="js/pay/pay.js">
+<link rel="modulepreload" href="js/pay/qr.js">
+<link rel="modulepreload" href="js/scene/around.js">
+<link rel="modulepreload" href="js/scene/coast.js">
+<link rel="modulepreload" href="js/scene/horizon.js">
+<link rel="modulepreload" href="js/scene/layout.js">
+<link rel="modulepreload" href="js/scene/palette.js">
+<link rel="modulepreload" href="js/scene/props.js">
+<link rel="modulepreload" href="js/scene/sand.js">
+<link rel="modulepreload" href="js/scene/scene.js">
+<link rel="modulepreload" href="js/scene/sea.js">
+<link rel="modulepreload" href="js/scene/sky.js">
+<link rel="modulepreload" href="js/scene/starfaint.js">
+<link rel="modulepreload" href="js/scene/starlist.js">
+<link rel="modulepreload" href="js/scene/stars.js">
+<link rel="modulepreload" href="js/sound.js">
+<link rel="modulepreload" href="js/surf/board.js">
+<link rel="modulepreload" href="js/surf/fun.js">
+<link rel="modulepreload" href="js/surf/mates.js">
+<link rel="modulepreload" href="js/surf/ride.js">
+<link rel="modulepreload" href="js/surf/surf.js">
+<link rel="modulepreload" href="js/surf/wave.js">
+<link rel="modulepreload" href="js/ui/account.js">
+<link rel="modulepreload" href="js/ui/cards.js">
+<link rel="modulepreload" href="js/ui/dom.js">
+<link rel="modulepreload" href="js/ui/loading.js">
+<link rel="modulepreload" href="js/world.js">
+<!-- /files -->
 </head>
 <body>
+<div id="load"><img src="icon.svg" alt="" fetchpriority="high"><b>Bitcoin Sandcastle</b><div class="bar"><i></i></div><button hidden></button><p role="status">Loading</p></div>
+<script>
+// How much has arrived: counts the files of the game as they come in.
+(function () {
+  var el = document.getElementById('load'), all = document.querySelectorAll('link[rel=modulepreload]').length, best = 4, t0 = Date.now();
+  window.loaded = function (n) { best = Math.max(best, n); el.querySelector('i').style.width = best + '%'; if (el.querySelector('button').hidden) el.querySelector('p').textContent = 'Loading ' + Math.round(best) + '%'; };
+  var again = function (why) { var b = el.querySelector('button'); if (!el.isConnected || !b.hidden) return; b.hidden = false; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; el.querySelector('p').textContent = why; };
+  var timer = setInterval(function () { if (document.documentElement.dataset.ready || !el.isConnected) return clearInterval(timer); var n = performance.getEntriesByType('resource').filter(function (e) { return /\/js\/.*\.js/.test(e.name); }).length; window.loaded(Math.min(80, 80 * n / all)); if (Date.now() - t0 > 40000) { again('The connection is slow.'); clearInterval(timer); } }, 100);
+  addEventListener('error', function (e) { if (e.target && e.target.type === 'module' && !document.documentElement.dataset.ready) again('Part of the game did not arrive.'); }, true);
+})();
+</script>
+<link rel="stylesheet" href="style.css">
 <h1 class="sr">Bitcoin Sandcastle</h1>
 <canvas id="beach" aria-label="A beach with sea, sand plots, a sign and a radio"></canvas>
 <nav id="things" class="sr" aria-label="Things on the beach"></nav>
