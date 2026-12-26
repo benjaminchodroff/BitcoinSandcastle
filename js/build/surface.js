@@ -68,6 +68,7 @@ void main() {
   col = vec4(min(rgb, 1.) * amb * a, a);
 }`;
 
+const HOT = Array.from({ length: 33 }, (_, i) => { const v = i / 32, a = [70, 168, 88], b = [245, 200, 60], c = [214, 48, 36], [p, q, t] = v < .6 ? [a, b, v / .6] : [b, c, (v - .6) / .4]; return p.map((n, k) => n + (q[k] - n) * t); }), hot = v => HOT[Math.round(Math.min(1, v) * 32)];
 export class Surface {
   constructor() {
     this.cv = document.createElement('canvas'); const g = this.g = this.cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }); this.ok = !!g; if (!g) return;
@@ -81,9 +82,10 @@ export class Surface {
     g.pixelStorei(g.UNPACK_ALIGNMENT, 1); this.t = ['solid', 'tint', 'props', 'pool'].map((n, i) => { const t = g.createTexture(), D = n === 'pool' ? g.TEXTURE_2D : g.TEXTURE_3D; g.activeTexture(g.TEXTURE0 + i); g.bindTexture(D, t); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T, g.TEXTURE_WRAP_R]) g.texParameteri(D, k, g.CLAMP_TO_EDGE); g.texParameteri(D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.uniform1i(this.u[n], i); return t; });
   }
   // Turn the grains into a soft solid with colour. Lone grains must survive the softening.
-  load(s, local, colours) {
+  // heat: how near its limit each grain is, 0 to 1. If given, it is shown instead of the colour: green, yellow, red.
+  load(s, local, colours, heat = null) {
     const g = this.g, { mat, wet, coarse, crack } = s, { a, b, solid, tint, props } = this, M = N * N; let hi = GROUND; for (let i = mat.length - 1; i >= 0; i--) if (mat[i]) { hi = i / M | 0; break; } this.hi = hi; const top = Math.min(TALL, Math.max(hi + 3, this.last || 0)), n = top * M; this.last = hi + 3;
-    for (let i = 0; i < n; i++) { const m = mat[i], j = i * 4; a[i] = m ? 1 : 0; if (m) { const c = m === LOCAL ? local : colours[m]; tint[j] = c[0]; tint[j + 1] = c[1]; tint[j + 2] = c[2]; tint[j + 3] = 255; props[j] = wet[i] * 255; props[j + 1] = coarse[i] * 255; props[j + 2] = crack[i]; props[j + 3] = m === LOCAL ? 255 : 0; } else { tint[j] = tint[j + 1] = tint[j + 2] = tint[j + 3] = props[j] = props[j + 1] = props[j + 2] = props[j + 3] = 0; } }
+    for (let i = 0; i < n; i++) { const m = mat[i], j = i * 4; a[i] = m ? 1 : 0; if (m) { const c = m === LOCAL ? local : heat ? hot(heat[i]) : colours[m]; tint[j] = c[0]; tint[j + 1] = c[1]; tint[j + 2] = c[2]; tint[j + 3] = 255; props[j] = wet[i] * 255; props[j + 1] = coarse[i] * 255; props[j + 2] = crack[i]; props[j + 3] = m === LOCAL ? 255 : 0; } else { tint[j] = tint[j + 1] = tint[j + 2] = tint[j + 3] = props[j] = props[j + 1] = props[j + 2] = props[j + 3] = 0; } }
     const pass = (p, q, d, lim, size) => { for (let i = 0; i < n; i++) { const c = (i / d | 0) % size, v = p[i]; q[i] = v * .5 + (c > 0 ? p[i - d] : lim(i, v)) * .25 + (c < size - 1 && i + d < n ? p[i + d] : lim(i, v)) * .25; } };
     const edge = (i, v) => i < GROUND * M ? 1 : 0; pass(a, b, 1, edge, N); const c1 = this.c1 ||= new Float32Array(a.length); pass(b, c1, N, edge, N); pass(c1, b, M, (i, v) => i < M ? 1 : 0, TALL);
     for (let i = 0; i < n; i++) solid[i] = 255 * Math.min(1, a[i] * .42 + b[i] * .58);

@@ -39,4 +39,5 @@ export function cells(shape, turn, rot, X, Y, Z) {
   for (let w = 0; w < shape.h; w++) for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (shape.in(x * c + y * s, -x * s + y * c, w)) out.push([X + x, Y + y, Z + w]);
   return out;
 }
-export const brush = size => { const r = [1.2, 2.6, 4.6][size - 1], n = Math.ceil(r), out = []; for (let u = -n; u <= n; u++) for (let v = -n; v <= n; v++) if (u * u + v * v <= r * r) out.push([u, v]); return out; };
+// k: how close you are. Close by, a brush covers fewer grains, down to a single one.
+export const brush = (size, k = 1) => { const r = Math.max(.5, [1.2, 2.6, 4.6][size - 1] / k), n = Math.ceil(r), out = []; for (let u = -n; u <= n; u++) for (let v = -n; v <= n; v++) if (u * u + v * v <= r * r) out.push([u, v]); return out; };

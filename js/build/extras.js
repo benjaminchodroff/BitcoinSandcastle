@@ -1,6 +1,7 @@
 // The sheet behind the castle's name: its name, a Polaroid, and castle files in and out.
 import { cleanName, NAME_MAX, toText, fromText, fileName, FILE_MAX } from './file.js';
 import { icon, pic } from './icons.js';
+import { accountRow } from '../ui/signin.js';
 import { polaroid } from './photo.js';
 import { asides, putBack } from './store.js';
 const give = (blob, name) => { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
@@ -8,9 +9,9 @@ export function extras(yard, root) {
   const el = document.createElement('div'); el.id = 'more'; el.className = 'panel'; el.hidden = true;
   el.innerHTML = `<button class="x" data-more="close" aria-label="Close">×</button><h2 id="moreTitle"></h2>
   <form><label for="castleName">Name</label><input id="castleName" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Letters and numbers"></form>
-  <div class="btns"><button data-more="photo" class="ic" ${pic('camera', 'Photo')}</button><button data-more="export" class="ic" ${pic('out', 'Export')}</button><button data-more="import" class="ic" ${pic('in', 'Import')}</button><button data-more="again" class="ic" ${pic('kept', 'My kept castle')}</button></div><p id="moreNote" role="status"></p><input id="castleFile" type="file" accept=".json,.sandcastle,application/json" hidden>`;
+  <div class="btns"><button data-more="photo" class="ic" ${pic('camera', 'Photo')}</button><button data-more="export" class="ic" ${pic('out', 'Export')}</button><button data-more="import" class="ic" ${pic('in', 'Import')}</button><button data-more="again" class="ic" ${pic('kept', 'My kept castle')}</button></div><p id="moreNote" role="status"></p><div id="castleAcc"></div><input id="castleFile" type="file" accept=".json,.sandcastle,application/json" hidden>`;
   const shot = document.createElement('div'); shot.id = 'photo'; shot.hidden = true; shot.innerHTML = `<img alt="Photo of your castle"><div class="btns"><button data-more="download" class="ic" ${pic('out', 'Download')}</button><button data-more="share" class="ic" ${pic('share', 'Share')}</button><button data-more="back" class="ic" ${pic('close', 'Close')}</button></div>`; root.append(el, shot);
-  const $ = q => root.querySelector(q), input = $('#castleName'), say = t => { $('#moreNote').innerHTML = t; }; let blob = null, link = '';
+  const $ = q => root.querySelector(q); accountRow($('#castleAcc'), yard.G, 'Sign in to go on building in any browser.'); const input = $('#castleName'), say = t => { $('#moreNote').innerHTML = t; }; let blob = null, link = '';
   const act = {
     close() { el.hidden = true; input.blur(); }, back() { shot.hidden = true; URL.revokeObjectURL(link); $('#photo img').removeAttribute('src'); blob = null; },
     async photo() { act.close(); const cv = polaroid(yard, yard.G.S); blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob || !yard.open) return; link = URL.createObjectURL(blob); $('#photo img').src = link; const f = new File([blob], fileName(yard.name, '.png'), { type: 'image/png' }); $('[data-more=share]').hidden = !navigator.canShare?.({ files: [f] }); shot.hidden = false; },

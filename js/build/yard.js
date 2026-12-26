@@ -7,6 +7,8 @@ import { panel } from './panel.js';
 import * as store from './store.js';
 import { id } from '../net/shared.js';
 import { extras } from './extras.js';
+import { fine, thick, layerAt, mirrors, bead, reach, hollow, lift, turned } from './craft.js';
+import { strain } from './loads.js';
 import { drawEffects } from './effects.js';
 import { drawBackdrop, backdropY } from '../scene/scene.js';
 import { css, mix, clamp } from '../scene/palette.js';
@@ -23,8 +25,11 @@ const POURS = { drip: 1, water: 1 }, HOLDS = { shovel: 1, pat: 1 };
 
 export class Yard {
   constructor(G) {
-    this.G = G; this.view = new View(); this.o = { tool: 'sand', mat: 1, coarse: 0, wet: .5, size: 2, stencil: 'Wall', bucket: 'Castle', turn: 0, standing: false, rot: 0, layer: 1, mode: 'build', zone: 'powder' };
-    this.p = panel(this.o, { close: () => this.leave(), more: () => this.x.open(), bid: () => bid(this.plot), photo: () => this.x.photo(), undo: () => this.undo(), clear: async () => { if ((this.before || this.sand).built() && !await this.p.ask('Clear everything you have built here?', 'Clear it', 'Keep it')) return; if (!this.plot) return; this.mark(); const s = new Sand(this.plot.zone); this.sand = s; this.done(); this.free = false; this.fit(); }, turn: () => this.turn(1), left: () => this.turn(3), fit: () => { this.free = false; this.view.angle = 0; this.fit(); }, in: () => this.zoomBy(1.3), out: () => this.zoomBy(1 / 1.3), mode: m => this.mode(m), tide: () => this.testTide(), rescue: () => { const s = store.rescue(this.plot); if (s) { this.mark(); this.sand = s; this.done(); this.free = false; this.fit(); } this.p.note(''); }, changed: () => { this.dirty = true; } });
+    this.G = G; this.view = new View(); this.o = { tool: 'sand', mat: 1, coarse: 0, wet: .5, size: 2, stencil: 'Wall', bucket: 'Castle', turn: 0, standing: false, rot: 0, layer: 1, mode: 'build', zone: 'powder', k: 1, form: 'Ball', big: 6, tall: 16, up: true, hollow: false, still: false, mirror: 0, strain: false, piece: null, taking: 'copy' };
+    this.p = panel(this.o, { close: () => this.leave(), more: () => this.x.open(), bid: () => bid(this.plot), photo: () => this.x.photo(), undo: () => this.undo(), clear: async () => { if ((this.before || this.sand).built() && !await this.p.ask('Clear everything you have built here?', 'Clear it', 'Keep it')) return; if (!this.plot) return; this.mark(); const s = new Sand(this.plot.zone); this.sand = s; this.done(); this.free = false; this.fit(); }, turn: () => this.turn(1), left: () => this.turn(3), fit: () => { this.free = false; this.view.angle = 0; this.fit(); }, in: () => this.zoomBy(1.3), out: () => this.zoomBy(1 / 1.3), mode: m => this.mode(m), tide: () => this.testTide(), rescue: () => { const s = store.rescue(this.plot); if (s) { this.mark(); this.sand = s; this.done(); this.free = false; this.fit(); } this.p.note(''); }, changed: () => { this.dirty = true; },
+      picked: () => { this.letGo(); if (this.o.tool === 'piece') this.p.note('Drag a box around what you want to pick up. It takes everything from the layer you chose upwards.', 7000); if (this.o.tool === 'tube') this.p.note(this.o.up ? 'Draw in the air with your finger, up and down, for arches, tails and tentacles.' : 'Draw along the layer with your finger.', 6000); },
+      still: () => this.hold(!this.o.still), mirror: () => { this.o.mirror = { 0: 2, 2: 4, 4: 0 }[this.o.mirror]; if (this.o.mirror) this.p.note(this.o.mirror === 2 ? 'What you do on one side is done on the other side too.' : 'What you do is done on all four sides.', 4000); }, strain: () => { this.o.strain = !this.o.strain; this.dirty = true; if (this.o.strain) this.p.note('Green is strong. Yellow is near its limit. Red will not hold.', 6000); },
+      hollow: () => { this.mark(); const n = hollow(this.sand); if (n) { this.done(); this.keep(); } else this.past.pop(); this.p.note(n ? `Took ${n.toLocaleString('en')} grains out of the inside. Undo brings them back.` : 'Nothing here is thick enough to hollow out.', 5000); }, spin: () => { if (this.o.piece) this.o.piece = turned(this.o.piece); }, drop: () => this.letGo() });
     this.cv = this.p.canvas; this.c = this.cv.getContext('2d', { alpha: false }); this.layer = document.createElement('canvas'); this.back = document.createElement('canvas'); this.fingers = new Map(); this.fx = []; this.sharp = 1; this.x = extras(this, this.p.root); this.input();
     addEventListener('pagehide', () => this.keep()); document.addEventListener('visibilitychange', () => document.hidden && this.keep()); addEventListener('resize', () => this.fit());
   }
@@ -33,10 +38,13 @@ export class Yard {
   enter(plot, look) {
     this.o.testing = this.G.testing;    this.plot = plot; this.o.zone = plot.zone; let d = store.load(plot); this.locked = !!d?.locked; if (d && !d.locked && flooded(plot, d.t, Date.now())) { store.wash(plot); d = null; } const worn = d && !d.locked && this.G.wear.of(plot); this.wall = Date.now(); this.debt = worn ? worn.debt && { ...worn.debt } : d && !d.locked ? owe(plot, d.t, this.wall) : null; this.sand = worn ? worn.sand.copy() : d && !d.locked ? d.sand : new Sand(plot.zone, 1 + (Math.random() * 1e6 | 0));
     this.finished = d?.f || 0; this.other = !!d?.other; this.still = this.other || !!this.finished && this.G.shared.on(plot); this.name = d?.name || ''; this.o.done = !!this.finished || this.other; this.due = plot.zone === 'path' && d && !d.locked ? due(plot, d) : Infinity; this.hits = 0; if (this.due < Date.now() - CLEAR) { store.clear(plot); this.enter(plot); return; } // someone was here while nobody looked
-    this.p.tide(this.testName()); this.keptAt = 0; this.past = []; this.flood = null; this.edge = null; this.acc = 0; this.zoom = 1; this.px = this.py = 0; this.view.rot = this.o.rot = 0; this.view.angle = 0; this.free = false; this.o.layer = 1; this.backAt = 0; this.p.title(this.name || this.label0()); this.p.root.hidden = false; this.p.note(canDraw() ? '' : 'This browser cannot draw castles. Please update it.'); if (this.locked) this.p.note('This castle was made with a newer version. Please refresh the page. Your castle is safe.', 20000); if (canDraw() && !d && plot.zone === 'semi' && store.hasLost(plot)) this.p.note(`The tide took your last castle. <button data-act="rescue" ${pic('undo', 'Bring it back')}</button>`, 12000); this.grow = look ? 0 : 1; this.mode(this.finished || this.other || look ? 'play' : 'build'); this.p.show();
+    this.p.tide(this.testName()); this.keptAt = 0; this.past = []; this.flood = null; this.edge = null; this.acc = 0; this.zoom = 1; this.px = this.py = 0; this.view.rot = this.o.rot = 0; this.view.angle = 0; this.free = false; this.o.layer = 1; this.o.k = 1; this.o.still = this.o.strain = false; this.o.mirror = 0; this.letGo(); this.backAt = 0; this.p.title(this.name || this.label0()); this.p.root.hidden = false; this.p.note(canDraw() ? '' : 'This browser cannot draw castles. Please update it.'); if (this.locked) this.p.note('This castle was made with a newer version. Please refresh the page. Your castle is safe.', 20000); if (canDraw() && !d && plot.zone === 'semi' && store.hasLost(plot)) this.p.note(`The tide took your last castle. <button data-act="rescue" ${pic('undo', 'Bring it back')}</button>`, 12000); this.grow = look ? 0 : 1; this.mode(this.finished || this.other || look ? 'play' : 'build'); this.p.show();
   }
   label0() { return `${NAMES[this.plot.zone]} #${this.plot.n}`; }
   mine() { return !this.finished && !this.locked && !this.other; } // may it still be changed?
+  letGo() { this.o.piece = null; this.box = null; this.ghost = null; this.dirty = true; }
+  // Hold still: nothing falls, and no water moves, until it is let go. Then the rules are back, and what cannot stand comes down. Undo brings it back.
+  hold(on) { if (this.o.still === on) return; this.o.still = on; if (on) { this.p.note('Nothing falls while you build. Press it again to let go.', 5000); return; } this.sand.frozen = false; this.mark(); this.sand.quiet = 0; this.p.note('Let go. If something falls, Undo brings it back.', 5000); }
   rename(n) { if (!this.mine()) return; this.name = n; this.p.title(n || this.label0()); this.touched = true; this.keep(); }
   adopt(sand, name) { // a castle from a file
     if (!this.mine()) return false; if (this.before) this.testTide(); this.mark(); this.sand = sand; if (name) this.rename(name); this.mode('build'); this.done(); this.keep(); this.fit(); return true;
@@ -49,7 +57,7 @@ export class Yard {
   keep() { if (this.still) this.touched = false; if (this.debt) return; // it is saved once the waves it missed have been made up for
     if (this.plot && this.touched && !this.before && !this.locked && !this.hits) { if (!store.save(this.plot, this.sand, this.finished, this.name)) this.p.note('This phone is not letting the game save.'); if (this.plot.zone === 'path') this.due = this.sand.built() ? due(this.plot, { f: this.finished, t: Date.now() }) : Infinity; this.touched = false; } }
   // Lets what is still falling land before the castle is kept, because it will stand as it is left.
-  rest() { const s = this.sand; if (!this.mine() && !this.touched || this.other || this.hits || !isDry(this.plot.zone)) return; const t = performance.now(); for (let i = 0; i < 200 && s.quiet <= 25 && performance.now() - t < 900; i++) if (s.step(TICK)) this.touched = true; }
+  rest() { const s = this.sand; if (this.o.still) { this.o.still = false; s.frozen = false; s.quiet = 0; this.touched = true; } if (!this.mine() && !this.touched || this.other || this.hits || !isDry(this.plot.zone)) return; const t = performance.now(); for (let i = 0; i < 200 && s.quiet <= 25 && performance.now() - t < 900; i++) if (s.step(TICK)) this.touched = true; }
   // A practice run: the castle is safe, and comes back at a touch.
   testTide() {
     if (this.before) { const s = this.before; this.before = null; this.flood = null; this.hits = 0; this.due = this.trueDue; s.sea = null; s.fury = 1; s.quiet = 0; this.sand = s; this.dirty = true; this.p.tide(this.testName()); return; }
@@ -60,16 +68,16 @@ export class Yard {
   walkAround(a) { const v = this.view, h = (N - 1) / 2, c = this.heart(), at = () => { const [X, Y] = v.back(c[0], c[1]); return [(X - Y) * v.hw, (X + Y - 2 * h) * v.hw * FLAT]; }, was = at(); v.angle = (v.angle + a) % (Math.PI * 2); const now = at(); this.free = true; this.px += was[0] - now[0]; this.py += was[1] - now[1]; this.fit(); }
   heart() { let x = 0, y = 0, n = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (this.sand.top(i, j) >= GROUND) { x += i; y += j; n++; } return n ? [x / n, y / n] : [(N - 1) / 2, (N - 1) / 2]; }
   zoomBy(k) { this.free = true; const z = clamp(this.zoom * k, .35, 8), q = z / this.zoom, mid = this.mid * this.d; this.px *= q; this.py = mid - this.base().y - (mid - this.base().y - this.py) * q; this.zoom = z; this.fit(); }
-  mode(m) { if (m === 'build' && (this.finished || this.other)) return; if (m === 'build' && this.before) this.testTide(); this.o.mode = m; this.stopStroke(); this.free = false; this.view.angle = 0; if (m === 'play') this.view.rot = 0; else this.view.rot = this.o.rot; this.fit(); this.p.show(); }
+  mode(m) { if (m === 'build' && (this.finished || this.other)) return; if (m === 'build' && this.before) this.testTide(); this.o.mode = m; if (m === 'play' && this.o.still) { this.hold(false); this.p.show(); } this.letGo(); this.stopStroke(); this.free = false; this.view.angle = 0; if (m === 'play') this.view.rot = 0; else this.view.rot = this.o.rot; this.fit(); this.p.show(); }
   fit() {
     if (!this.plot) return; const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, wide = w > h, build = this.o.mode === 'build'; for (const k of [this.cv, this.layer, this.back]) { k.width = Math.round(w * d); k.height = Math.round(h * d); }
-    const room = wide ? { x: build ? 118 : 0, w: w - (build ? 260 : 0), y: 54, h: h - (build ? 74 : 116) } : { x: 0, w, y: build ? 104 : 60, h: h - (build ? 432 : 126) }; // what the buttons leave free
+    const room = wide ? { x: build ? 172 : 0, w: w - (build ? 318 : 0), y: 54, h: h - (build ? 74 : 116) } : { x: 0, w, y: build ? 104 : 60, h: h - (build ? h > 780 ? 520 : 470 : 126) }; // what the buttons leave free
     const base = Math.min(room.w / (2 * N + 1), room.h / (2 * N * FLAT + (build ? 18 : 26) * UP)) * (build ? 1 : .86);
     if (!this.free) { // stand back far enough to see the whole castle, top to bottom
       const h = this.sand.height(); this.zoom = Math.min(1, room.h / ((2 * N * FLAT + (h + 3) * UP) * base)); this.px = 0; this.py = (N * FLAT + .5) * base * d * (1 - this.zoom);
     }
     if (!this.free && !build) this.closeUp(room, base * d, d);
-    this.mid = room.y + room.h / 2; this.view.hw = base * d * this.zoom; this.view.cx = (room.x + room.w / 2) * d + this.px; this.view.cy = (room.y + room.h) * d - (N * FLAT + .5) * base * d + this.py - (build ? 0 : h * .03 * d); this.d = d; this.dirty = true; this.backAt = 0;
+    this.mid = room.y + room.h / 2; { const k = build ? fine(this.zoom) : 1; if (Math.abs(k - this.o.k) > .01) { this.o.k = k; if (thick(this.o) === 2) this.o.layer = Math.floor(this.o.layer); this.p.show(); } } this.view.hw = base * d * this.zoom; this.view.cx = (room.x + room.w / 2) * d + this.px; this.view.cy = (room.y + room.h) * d - (N * FLAT + .5) * base * d + this.py - (build ? 0 : h * .03 * d); this.d = d; this.dirty = true; this.backAt = 0;
   }
 
   // In Play the castle is in the middle, and always seen from the same distance, so that grains look the same size. Only a very big one is seen from further back.
@@ -96,17 +104,23 @@ export class Yard {
   start(px, py) {
     if (this.o.mode !== 'build') return; const o = this.o, hit = this.view.pick(this.sand, px, py); this.stroke = { t: performance.now(), px, py, hit, seen: new Set() }; const k = this.stroke;
     if (o.tool === 'look') { if (hit) { const d = describe(this.sand, hit); this.p.note(`<b>${d.title}</b><dl>${d.rows.map(([a, b, k]) => line(k, a, b)).join('')}</dl>`); } else this.p.note(''); return; }
-    k.z = GROUND + (o.layer - 1) * 2; if (o.tool === 'bucket' || o.tool === 'stencil') { this.aim(px, py); return; }
-    this.mark(); k.marked = true; this.drag(px, py, true);
+    k.z = layerAt(o); if (o.tool === 'piece' && !o.piece) { const c = this.view.spot(px, py, k.z); k.box = [c.x, c.y, c.x, c.y]; this.box = k.box; return; } if (['bucket', 'stencil', 'shape', 'piece'].includes(o.tool)) { this.aim(px, py); return; }
+    this.mark(); k.marked = true; if (o.tool === 'tube') { const c = hit && hit.z >= k.z ? hit : this.view.spot(px, py, k.z), [X, Y] = this.view.back(c.x, c.y); k.air = [X, Y, c.z, px, py]; k.last = [X, Y, c.z]; k.hold = true; } this.drag(px, py, true);
   }
   aim(px, py) { this.stroke.at = this.view.spot(px, py, this.stroke.z); this.ghost = outline(this.o, this.stroke.at); this.dirty = true; }
   drag(px, py, first) {
-    const k = this.stroke, o = this.o; if (!k || o.tool === 'look') return; if (o.tool === 'bucket' || o.tool === 'stencil') { this.aim(px, py); return; }
+    const k = this.stroke, o = this.o; if (!k || o.tool === 'look') return; if (k.box) { const c = this.view.spot(px, py, k.z); k.box[2] = c.x; k.box[3] = c.y; this.dirty = true; return; } if (['bucket', 'stencil', 'shape', 'piece'].includes(o.tool)) { this.aim(px, py); return; } if (o.tool === 'tube') { this.tube(px, py); return; }
+    if (o.tool === 'paint') { const n = first ? 1 : Math.max(1, Math.min(24, Math.ceil(Math.hypot(px - k.px, py - k.py) / (this.view.hw * reach(o))))); for (let i = 1; i <= n; i++) { const h = this.view.pick(this.sand, k.px + (px - k.px) * i / n, k.py + (py - k.py) * i / n); if (h) this.use({ hit: h, x: h.x, y: h.y }); } k.px = px; k.py = py; return; }
     if (o.tool === 'sand') { // fill in between two finger positions, always on the layer where the stroke began
-      const n = first ? 1 : Math.max(1, Math.ceil(Math.hypot(px - k.px, py - k.py) / (this.view.hw * [1.2, 2, 3][o.size - 1]))); for (let i = 1; i <= n; i++) { const c = this.view.spot(k.px + (px - k.px) * i / n, k.py + (py - k.py) * i / n, k.z); this.use(c); } k.px = px; k.py = py; return;
+      const n = first ? 1 : Math.max(1, Math.ceil(Math.hypot(px - k.px, py - k.py) / (this.view.hw * Math.max(.7, [1.2, 2, 3][o.size - 1] / o.k)))); for (let i = 1; i <= n; i++) { const c = this.view.spot(k.px + (px - k.px) * i / n, k.py + (py - k.py) * i / n, k.z); this.use(c); } k.px = px; k.py = py; return;
     }
-    if (o.tool === 'knife') { if (!first && Math.hypot(px - k.px, py - k.py) < this.view.hw * 1.6) return; k.px = px; k.py = py; const hit = this.view.pick(this.sand, px, py); if (hit) this.use({ hit }); return; }
+    if (o.tool === 'knife') { if (!first && Math.hypot(px - k.px, py - k.py) < this.view.hw * 1.6 / Math.min(2, o.k)) return; k.px = px; k.py = py; const hit = this.view.pick(this.sand, px, py); if (hit) this.use({ hit }); return; }
     k.px = px; k.py = py; if (first) this.held();
+  }
+  // Follows the finger through the air: on the upright plane that faces you, or along the layer.
+  tube(px, py) {
+    const k = this.stroke, o = this.o, v = this.view, [X, Y, z, x0, y0] = k.air, d = (px - x0) / (2 * v.hw), to = o.up ? [X + d, Y - d, Math.max(GROUND, z - (py - y0) / (v.hw * UP))] : [...v.flat(px, py, z), z], from = k.last, n = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / Math.max(.4, reach(o) * .5))); let any = 0;
+    for (let i = 1; i <= Math.min(n, 200); i++) { const p = from.map((a, j) => a + (to[j] - a) * i / n), [x, y] = v.grid(p[0], p[1]); any += bead(this.sand, o, x, y, p[2]); } k.last = to; if (any) { this.done(); k.used = true; }
   }
   held() { // tools that keep working while the finger rests
     const k = this.stroke, tool = this.o.tool; if (tool === 'drip') { // it pours on one spot until the finger moves away
@@ -116,8 +130,9 @@ export class Yard {
     this.use(c); if (tool === 'water') this.pour(c); if (tool === 'pat') this.fx.push({ kind: 'pat', x: c.x, y: c.y, z: this.sand.top(c.x, c.y), size: this.o.size, age: 0 });
   }
   pour(c) { if (inside(c.x, c.y, 0)) this.stream = { kind: this.o.tool, x: c.x, y: c.y, size: this.o.size, colour: COLOURS[this.o.mat], until: performance.now() + 220 }; }
-  use(c) { if (c.hit || inside(c.x, c.y, 0)) if (TOOLS[this.o.tool](this.sand, this.o, c)) { this.done(); this.stroke && (this.stroke.used = true); } }
-  end(ok) { const k = this.stroke; if (k && ok && k.at) { this.mark(); if (TOOLS[this.o.tool](this.sand, this.o, k.at)) this.done(); else this.past.pop(); } if (k && k.marked && !k.used) this.past.pop(); this.stopStroke(); this.keep(); const tall = this.sand.height(); if (!this.free && tall !== this.seen) { this.seen = tall; this.fit(); } }
+  use(c) { for (const [x, y] of mirrors(this.o, c.hit ? c.hit.x : c.x, c.hit ? c.hit.y : c.y)) { const q = { ...c, x, y, ...(c.hit ? { hit: { ...c.hit, x, y } } : {}) }; if (q.hit || inside(x, y, 0)) if (TOOLS[this.o.tool](this.sand, this.o, q)) { this.done(); this.stroke && (this.stroke.used = true); } } }
+  end(ok) { const k = this.stroke; if (k?.box) { this.box = null; const got = ok && lift(this.sand, k.box, k.z); this.o.piece = got || null; this.stopStroke(); this.dirty = true; this.p.note(got ? `Now ${this.o.taking === 'move' ? 'move' : 'copy'} it: put your finger where it should go, and let go.` : 'There is nothing in that box.', 5000); this.p.show(); return; }
+    if (k && ok && k.at) { this.mark(); if (TOOLS[this.o.tool](this.sand, this.o, k.at)) this.done(); else this.past.pop(); if (this.o.tool === 'piece' && this.o.taking === 'move') { this.letGo(); this.p.show(); } } if (k && k.marked && !k.used) this.past.pop(); this.stopStroke(); this.keep(); const tall = this.sand.height(); if (!this.free && tall !== this.seen) { this.seen = tall; this.fit(); } }
   stopStroke() { this.stroke = null; if (this.ghost) { this.ghost = null; this.dirty = true; } }
 
   // ---- every frame
@@ -129,14 +144,14 @@ export class Yard {
     if (this.flood !== null) { this.flood += dt; s.sea = Math.max(this.from, Math.min(9, -7 + this.flood * .5)); s.fury = 5; if (this.flood > 60) { this.flood = null; s.fury = 1; } }
     else if (!this.before) s.sea = isDry(z) ? null : seaAt(wade(S, this.plot));
     s.face = this.view.rot; const goal = this.before && this.flood !== null ? s.sea / SLOPE + .5 : wade(S, this.plot); this.edge = this.edge === null ? goal : this.edge + (goal - this.edge) * Math.min(1, dt * 3); this.up = (this.up || 0) + (this.runUp() - (this.up || 0)) * Math.min(1, dt * 7);
-    this.visit(s); while (this.acc >= TICK) { this.acc -= TICK; if (this.stroke && this.o.mode === 'build' && (POURS[this.o.tool] || HOLDS[this.o.tool] && performance.now() - this.stroke.t > 280 && (this.beat = !this.beat))) this.held(); ticked = true; if (s.step(TICK)) this.dirty = this.touched = true; }
+    this.visit(s); while (this.acc >= TICK) { this.acc -= TICK; if (this.stroke && this.o.mode === 'build' && (POURS[this.o.tool] || HOLDS[this.o.tool] && performance.now() - this.stroke.t > 280 && (this.beat = !this.beat))) this.held(); ticked = true; s.frozen = !this.before && (this.o.still || !!this.stroke?.hold); if (s.step(TICK)) this.dirty = this.touched = true; }
     if (this.acc > 1000) this.acc = 0; const waves = s.sea !== null && s.sea > -WAVE - SLOPE / 2 - .4, now = performance.now(), c = this.c;
     if (now - (this.keptAt || 0) > 4000) { this.keptAt = now; this.keep(); this.p.time(this.before ? null : this.left()); }
     if (now - this.backAt > (this.o.mode === 'play' || waves ? 30 : 450)) { this.backAt = now; const b = this.back.getContext('2d'); drawBackdrop(b, S, z, this.G.life, this.shore(), this.view.angle, 0, this.view.screen((N - 1) / 2, (N - 1) / 2, GROUND - .5)); }
     const base = S.base[z], amb = this.o.mode === 'build' ? mix(S.L.amb, [255, 255, 255], .3 * S.L.night) : S.L.amb, key = css(amb) + css(base); if (key !== this.lit) { this.lit = key; this.dirty = true; } this.view.local = base; this.view.sea = mix(S.base.shallow, S.base.sea, .35); const v = S.views[S.zonteK > .5 ? 1 : 0]; this.view.light(v.lamp, S.L.night);
     if (this.dirty || waves && ticked) { this.bake(amb); this.pace(dt); } // water only moves on a tick
     c.drawImage(this.back, 0, 0); c.drawImage(this.layer, 0, 0); this.dirty = false;
-    if (this.o.mode === 'build') { if (this.o.layer > 1 && ['sand', 'bucket', 'stencil'].includes(this.o.tool)) this.view.sheet(c, GROUND + (this.o.layer - 1) * 2); if (this.ghost) this.view.ghost(c, this.ghost, css(COLOURS[this.o.mat])); }
+    if (this.o.mode === 'build') { if (this.o.layer > 1 && ['sand', 'bucket', 'stencil', 'shape', 'piece', 'tube'].includes(this.o.tool)) this.view.sheet(c, layerAt(this.o)); if (this.box) this.view.frame(c, this.box, layerAt(this.o)); if (this.ghost) this.view.ghost(c, this.ghost, css(COLOURS[this.o.mat])); }
     const who = this.due < Infinity && visitor(this.plot, (Date.now() - this.due) / 1000); if (who) { const k = 2 * N * this.view.hw / this.plot.w, l = (who.x - this.plot.x) * N / this.plot.w, [x, y] = this.view.screen(...this.view.back(N * .62 + l, N * .62 - l), GROUND); if (Math.cos(this.view.angle) < 0) who.dir = -who.dir; drawLit(c, this.who(S), who, x, y, k * 1.05, S.now, css(amb.map(q => q * .3), 1 - (amb[0] + amb[1] + amb[2]) / 765)); }
     drawEffects(c, this, dt, now);
   }
@@ -152,7 +167,7 @@ export class Yard {
   pace(dt) { this.slow = (this.slow || 0) * .9 + dt * 100; if (this.slow > 90 && this.sharp > .5) { this.sharp = this.sharp > .7 ? .7 : .5; this.slow = 0; } }
   bake(amb) { // the castle on its own sheet, lit like everything around it
     const L = this.layer.getContext('2d'), { width: w, height: h } = this.layer, v = this.view, q = this.sharp; v.amb = amb.map(k => k / 255); L.clearRect(0, 0, w, h); if (this.o.mode === 'build' && (this.sand.sea === null || this.sand.sea < 0)) v.sides(L);
-    const keep = [v.hw, v.cx, v.cy]; v.hw *= q; v.cx *= q; v.cy *= q; const pic = v.render(this.sand, Math.round(w * q), Math.round(h * q)); [v.hw, v.cx, v.cy] = keep; if (pic) L.drawImage(pic, 0, 0, w, h);
+    const keep = [v.hw, v.cx, v.cy]; v.hw *= q; v.cx *= q; v.cy *= q; const heat = this.o.strain && this.o.mode === 'build' ? strain(this.sand) : null, pic = v.render(this.sand, Math.round(w * q), Math.round(h * q), { heat }); [v.hw, v.cx, v.cy] = keep; if (pic) L.drawImage(pic, 0, 0, w, h);
   }
   // The water's edge behind the plot, at the same place across the castle as on the beach map.
   // Each wave runs up from there and slides back, all along the beach at once.

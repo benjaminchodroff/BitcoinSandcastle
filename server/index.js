@@ -10,6 +10,7 @@ import { Lineup } from './surf.js';
 import { BTCPay } from './btcpay.js';
 import { Pays } from './pays.js';
 import { Scores } from './scores.js';
+import { Ad } from './ad.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const LIVE = 1, PAST = 1000, CROWD = 500; // version of the messages; castles kept after they are over; most phones at once
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -19,6 +20,7 @@ export default {
     const url = new URL(req.url), from = req.headers.get('Origin'), beach = env.BEACH.getByName('beach');
     if (url.pathname === '/live') { if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 }); if (!env.ALLOWED_ORIGINS.split(',').includes(from)) return new Response('Not from here', { status: 403 }); return beach.fetch(req); }
     if (url.pathname === '/btcpay' && req.method === 'POST') { if (+req.headers.get('Content-Length') > 65536) return new Response('Too long', { status: 413 }); const text = await req.text(); return new Response(null, { status: text.length > 65536 ? 413 : await beach.hook(text, req.headers.get('BTCPay-Sig')) }); }
+    { const m = /^\/ad\/([0-9a-f]{16})\.jpg$/.exec(url.pathname); if (m && req.method === 'GET') { const b = await beach.ad_(m[1]); return new Response(b, { status: b ? 200 : 404, headers: { 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', ...(b ? { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' } : {}) } }); } }
     if (url.pathname === '/') return Response.json(await beach.status()); return new Response('Not found', { status: 404 });
   },
 };
@@ -28,7 +30,7 @@ export class Beach extends DurableObject {
     super(ctx, env); const q = this.sql = ctx.storage.sql;
     q.exec('CREATE TABLE IF NOT EXISTS castles (p TEXT PRIMARY KEY, s TEXT, t INTEGER, f INTEGER, n TEXT, o TEXT, w TEXT)'); q.exec('CREATE TABLE IF NOT EXISTS past (id INTEGER PRIMARY KEY, p TEXT, s TEXT, t INTEGER, f INTEGER, n TEXT, o TEXT, at INTEGER, why TEXT)');
     q.exec('CREATE TABLE IF NOT EXISTS facts (k TEXT PRIMARY KEY, v TEXT)'); this.salt = q.exec("SELECT v FROM facts WHERE k = 'salt'").toArray()[0]?.v; if (!this.salt) q.exec("INSERT INTO facts VALUES ('salt', ?)", this.salt = crypto.randomUUID());
-    const rows = (s, ...a) => q.exec(s, ...a).toArray(); this.btcpay = new BTCPay(env); this.pays = new Pays(rows, this.btcpay);
+    const rows = (s, ...a) => q.exec(s, ...a).toArray(); this.btcpay = new BTCPay(env); this.ad = new Ad(rows); this.pays = new Pays(rows, this.btcpay, undefined, undefined, this.ad);
     this.rules = new Rules({
       all: () => q.exec('SELECT * FROM castles').toArray(), get: p => q.exec('SELECT * FROM castles WHERE p = ?', p).toArray()[0] || null,
       last: (p, n) => q.exec('SELECT * FROM past WHERE p = ?1 AND (?2 IS NULL OR n = ?2) ORDER BY id DESC LIMIT 1', p, n ?? null).toArray()[0] || null,
@@ -49,12 +51,19 @@ export class Beach extends DurableObject {
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch { /* just left */ } }
   tell(m, not) { for (const w of this.here()) if (w !== not) this.send(w, m); }
   say(d, who) { return { p: d.p, s: d.s, t: d.t, f: d.f, n: d.n, mine: d.o === who }; } // never says whose it is
+  me(a) { return a?.acct ? 'u:' + a.acct : a?.who; } // who somebody is: their account if they are signed in, and otherwise their browser
+  // What this browser made before signing in goes to the account; when the account is deleted, it comes back.
+  claim(from, to) { for (const [t, k] of [['castles', 'o'], ['rents', 'o'], ['pays', 'who']]) this.sql.exec(`UPDATE ${t} SET ${k} = ? WHERE ${k} = ?`, to, from); }
+  // Everything as it is now, for one phone: when it comes, and when it signs in or out.
+  greet(ws, a, now) { const me = this.me(a), { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, me)), people: this.here().length, surf: this.lineup.count, reef: this.dives.totals(), ad: this.ad.say(me, now), ...this.rented(me, now), mail: !!this.env.RESEND_KEY, me: a.acct ? this.accounts.bag(a.acct, now) : null }); }
+  ad_(ver) { return this.ad.picture(ver, Date.now()); }
+  board() { const now = Date.now(); for (const w of this.here()) this.send(w, { k: 'ad', now, ad: this.ad.say(this.me(w.deserializeAttachment()), now) }); }
   people() { this.tell({ k: 'people', n: this.here().length, surf: this.lineup.count }); }
   async webSocketMessage(ws, text) {
     let m; try { m = JSON.parse(text); } catch { m = null; } const now = Date.now(), a = ws.deserializeAttachment() || {}; if (!m || typeof text !== 'string' || typeof m !== 'object') return ws.close(1008, 'bad message');
     if (m.k === 'hello') {
-      if (typeof m.key !== 'string' || !/^[0-9a-f]{32,64}$/.test(m.key)) return ws.close(1008, 'bad key'); a.who = (await hash(this.salt + m.key)).slice(0, 32); a.acct = m.session ? await this.accounts.who(m.session, now) : null; ws.serializeAttachment(a);
-      const { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, a.who)), people: this.here().length, surf: this.lineup.count, reef: this.dives.totals(), ...this.rented(a.who, now), mail: !!this.env.RESEND_KEY, me: a.acct ? this.accounts.bag(a.acct, now) : null }); this.people(); this.ctx.waitUntil((async () => { for (const { id } of this.pays.waiting(a.who, now)) this.granted(await this.pays.check({ id }, Date.now(), a.who)); })()); return;
+      if (typeof m.key !== 'string' || !/^[0-9a-f]{32,64}$/.test(m.key)) return ws.close(1008, 'bad key'); a.who = (await hash(this.salt + m.key)).slice(0, 32); a.acct = m.session ? await this.accounts.who(m.session, now) : null; ws.serializeAttachment(a); if (a.acct) this.claim(a.who, this.me(a)); this.greet(ws, a, now); this.people();
+      this.ctx.waitUntil((async () => { for (const { id } of this.pays.waiting(this.me(a), now)) this.granted(await this.pays.check({ id }, Date.now(), this.me(a))); })()); return;
     }
     if (!a.who) return ws.close(1008, 'say hello first');
     if (m.k === 'surf') { if (m.v) return void this.lineup.move(ws, m.v, now); const s = m.do === 'in' ? this.lineup.join(ws, m.beach, now) : (this.lineup.leave(ws), null), b = ws.deserializeAttachment(); b.surf = s; ws.serializeAttachment(b); return; }
@@ -62,8 +71,8 @@ export class Beach extends DurableObject {
     if (m.k === 'ask') return this.ask(ws, m, now);
     if (m.k === 'put') {
       const id = String(m.id).slice(0, 20), quick = a.mark && now - a.mark < 6e4; a.mark = quick ? a.mark : now; a.puts = quick ? a.puts + 1 : 1; ws.serializeAttachment(a); if (a.puts > 40) return this.send(ws, { k: 'no', id, p: String(m.p), why: 'slow' });
-      const r = this.rules.put(m, a.who, a.net, now); if (r.no) return this.send(ws, { k: 'no', id, p: String(m.p).slice(0, 20), why: r.no, now, castle: r.castle && this.say(r.castle, a.who) });
-      this.send(ws, { k: 'ok', id, p: m.p, now, t: r.castle?.t, f: r.castle?.f }); for (const w of this.here()) if (w !== ws) this.send(w, r.empty ? { k: 'gone', p: m.p } : { k: 'castle', now, castle: this.say(r.castle, w.deserializeAttachment().who) });
+      const r = this.rules.put(m, this.me(a), a.net, now); if (r.no) return this.send(ws, { k: 'no', id, p: String(m.p).slice(0, 20), why: r.no, now, castle: r.castle && this.say(r.castle, this.me(a)) });
+      this.send(ws, { k: 'ok', id, p: m.p, now, t: r.castle?.t, f: r.castle?.f }); for (const w of this.here()) if (w !== ws) this.send(w, r.empty ? { k: 'gone', p: m.p, own: this.me(w.deserializeAttachment()) === this.me(a) } : { k: 'castle', now, castle: this.say(r.castle, this.me(w.deserializeAttachment())) });
     }
   }
   // Where a diver is, for the others in the water. Up to PARTY see each other; the next ones have a party of their own. Nothing of this is kept.
@@ -76,7 +85,7 @@ export class Beach extends DurableObject {
   // Questions about an account or a dive. Each gets one answer, with the same id.
   async ask(ws, m, now) {
     const A = this.accounts, a = ws.deserializeAttachment(), id = String(m.id).slice(0, 20), say = r => this.send(ws, { k: 'said', id, ...r }), quick = a.askMark && now - a.askMark < 6e4; a.askMark = quick ? a.askMark : now; a.asks = quick ? a.asks + 1 : 1; ws.serializeAttachment(a); if (a.asks > 40) return say({ no: 'slow' });
-    const enter = r => { if (r.no) return say(r); const b = ws.deserializeAttachment(); b.acct = r.acct; b.dare = null; ws.serializeAttachment(b); return say({ session: r.session, me: A.bag(r.acct, now) }); };
+    const enter = r => { if (r.no) return say(r); const b = ws.deserializeAttachment(); b.acct = r.acct; b.dare = null; ws.serializeAttachment(b); this.claim(b.who, this.me(b)); say({ session: r.session, me: A.bag(r.acct, now) }); this.greet(ws, b, now); };
     if (m.do === 'code') { if (!this.env.RESEND_KEY) return say({ no: 'closed' }); const r = await A.start(m.mail, a.net, now); return say(r.no ? r : await sendCode(this.env, r.to, r.code) ? { sent: true } : { no: 'unsent' }); }
     if (m.do === 'enter') return enter(await A.finish(m.mail, m.code, now, a.acct));
     if (m.do === 'dare') { a.dare = hexed(16); ws.serializeAttachment(a); return say({ dare: a.dare }); }
@@ -84,24 +93,26 @@ export class Beach extends DurableObject {
     if (m.do === 'dive') return say(this.dives.begin(m.beach, a.who, a.net, now)); // no account needed
     if (m.do === 'dived') { const r = this.dives.end(m.dive, a.who, m, now); say(r); if (r.fresh) this.tell({ k: 'reef', reef: this.dives.totals() }); return; }
     if (m.do === 'board') return say(this.scores.board(a.who, a.acct)); if (m.do === 'score') return say(this.scores.post(a.who, a.acct, m, a.net, now)); // no account needed either
-    if (m.do === 'rent') { if (this.rules.others(m.p, a.who, now)) return say({ no: 'built' }); const r = await this.pays.order(m.p, a.who, a.net, now); return say(r); }
-    if (m.do === 'paid') { const r = await this.pays.check({ id: m.pay }, now, a.who); this.granted(r); return say({ state: r.state }); }
+    if (m.do === 'ad') { const r = this.ad.change(this.me(a), m, now); say(r); if (r.ok) this.board(); return; }
+    if (m.do === 'rent') { if (this.rules.others(m.p, this.me(a), now)) return say({ no: 'built' }); const r = await this.pays.order(m.p, this.me(a), a.net, now); return say(r); }
+    if (m.do === 'paid') { const r = await this.pays.check({ id: m.pay }, now, this.me(a)); this.granted(r); return say({ state: r.state }); }
     if (!a.acct) return say({ no: 'out' });
     if (m.do === 'save') { const brought = A.bring(a.acct, m.old, a.who.slice(0, 12)); A.save(a.acct, m.items, now); return say({ brought, me: A.bag(a.acct, now) }); }
-    if (m.do === 'out' || m.do === 'forget') { if (m.do === 'forget') { A.forget(a.acct); this.scores.forget(a.acct); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.acct === a.acct && w !== ws) { b.acct = null; w.serializeAttachment(b); } } } else await A.out(m.session); a.acct = null; ws.serializeAttachment(a); return say({ out: true }); }
+    if (m.do === 'out' || m.do === 'forget') { if (m.do === 'forget') { this.ad.forget(this.me(a)); this.claim(this.me(a), a.who); A.forget(a.acct); this.board(); this.scores.forget(a.acct); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.acct === a.acct && w !== ws) { b.acct = null; w.serializeAttachment(b); } } } else await A.out(m.session); a.acct = null; ws.serializeAttachment(a); say({ out: true }); this.greet(ws, a, now); return; }
     say({ no: 'what' });
   }
   // Which Beach plots are rented, whether one can be rented now, and for how much. Never who has them.
   rented(who, now) { return { pay: this.btcpay.ready, price: this.pays.price(now), rents: this.pays.rents(now).map(r => ({ p: r.p, until: r.until, mine: r.o === who })) }; }
-  granted(r) { if (!r.fresh) return; const now = Date.now(); for (const w of this.here()) this.send(w, { k: 'rents', now, p: r.fresh, ...this.rented(w.deserializeAttachment().who, now) }); }
+  granted(r) { if (!r.fresh) return; if (r.fresh === 'ad') return this.board(); const now = Date.now(); for (const w of this.here()) this.send(w, { k: 'rents', now, p: r.fresh, ...this.rented(this.me(w.deserializeAttachment()), now) }); }
   // BTCPay says that something happened to an invoice. It is asked again before anything is given. 503 makes it try later.
   async hook(text, sig) { if (!await this.btcpay.signed(text, sig)) return 401; let m; try { m = JSON.parse(text); } catch { return 400; } if (typeof m?.invoiceId !== 'string') return 200; const r = await this.pays.check({ inv: m.invoiceId }, Date.now()); this.granted(r); return r.state === 'down' ? 503 : 200; }
   webSocketClose(ws) { this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
   webSocketError(ws) { this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
-  async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); } return { beach: 'open', payments: this.health, ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: this.pays.book() } : {}), version: LIVE, people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
+  async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); } return { beach: 'open', payments: this.health, ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: this.pays.book() } : {}), version: LIVE, people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), board: (d => ({ until: d.until ? new Date(d.until).toISOString().slice(0, 10) : null, name: d.name, link: d.link, picture: d.ver ? `/ad/${d.ver}.jpg` : null }))(this.ad.say('', now)), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
   // Done once each, when a new version of the server starts.
-  orders() {
+  orders() { // the board: before the rules, which move the mark
+    { const last = +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0); for (const o of ORDERS) if (o.do === 'clear board' && o.id > last && Date.now() - Date.parse(o.at) < 36e5) this.ad.clear(Date.now()); }
     const q = this.sql, last = +(q.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0), r = this.rules.obey(ORDERS, last, Date.now()); if (r.last > last) q.exec("INSERT OR REPLACE INTO facts VALUES ('orders', ?)", String(r.last));
-    for (const { p, castle } of r.changed) for (const w of this.here()) this.send(w, castle ? { k: 'castle', now: Date.now(), castle: this.say(castle, w.deserializeAttachment().who) } : { k: 'gone', p });
+    for (const { p, castle } of r.changed) for (const w of this.here()) this.send(w, castle ? { k: 'castle', now: Date.now(), castle: this.say(castle, this.me(w.deserializeAttachment())) } : { k: 'gone', p });
   }
 }

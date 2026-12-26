@@ -71,6 +71,9 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | phone | `{k:"ask", id, do:"board"}` | The high scores. Answered with `{top: [{n, s, ok, me}], all, me, rank}`; `ok` is a name that belongs to an account |
 | phone | `{k:"ask", id, do:"rent", p}` | An invoice for a Beach plot. Answered with `{pay, request, sats, due}`, or `no` and why: `built` if somebody else has a castle there |
 | phone | `{k:"ask", id, do:"paid", pay}` | Is it paid? Answered with `{state}`: `new`, `paid`, `owed`, `over` or `down` |
+| phone | `{k:"ask", id, do:"rent", p:"ad"}` | An invoice for the board. `out`: sign in first; `rented`; `early` to renew |
+| phone | `{k:"ask", id, do:"ad", pic, name, link}` | Its renter changes the board. `pic` is a JPEG of 1200 × 600 as base64 |
+| server | `{k:"ad", ad}` | The board has changed: price, days, until, name, link, and the number of its picture, which is at `/ad/<number>.jpg` |
 | server | `{k:"rents", pay, price, rents}` | Which Beach plots are rented, until when, and whether by you. Never by whom |
 | server | `{k:"reef", reef}` | Kilograms of gear removed at each beach, by everybody |
 | server | `{k:"said", id, ...}` | The answer, or `no` and why not |

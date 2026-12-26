@@ -42,11 +42,12 @@ export function putBack(zone) { for (const k of asides()) try { const d = JSON.p
 const sent = p => { try { const d = JSON.parse(raw(p)); if (d && d.s === shared.get(p)?.s) { d.u = 1; localStorage.setItem(key(p), JSON.stringify(d)); } } catch { /* full */ } }; // u: the server has it
 // On joining: castles made here while the server was out of reach go up, and those whose plot has gone to somebody else are put aside.
 export function meet(now = Date.now()) {
+  // The very same castle, of an account we have left, needs no putting aside.
   let kept = 0; for (const p of open) {
     if (!on(p)) continue; if (shared.wait.has(`${p.zone}:${p.n}`)) continue; let d; try { d = JSON.parse(raw(p)); Sand.load(d.s, p.zone); } catch { continue; } const r = shared.get(p);
     if (flooded(p, d.t, now)) { try { localStorage.setItem(lost(p), raw(p)); localStorage.removeItem(key(p)); } catch { /* full */ } continue; } if (now > due(p, d) + CLEAR) { try { localStorage.removeItem(key(p)); } catch { /* private */ } continue; }
-    if (r && !r.mine || !r && d.u || rentedOut(p)) { if (aside(p)) kept++; } else if (!d.u && (!r || !r.f && d.t > r.t)) shared.put(p, d.s, { done: d.f || 0, name: d.n || '', t: d.f || d.t });
+    if (r && !r.mine || !r && d.u || rentedOut(p)) { if (r && d.u && r.s === d.s) { try { localStorage.removeItem(key(p)); } catch { /* private */ } } else if (aside(p)) kept++; } else if (!d.u && (!r || !r.f && d.t > r.t)) shared.put(p, d.s, { done: d.f || 0, name: d.n || '', t: d.f || d.t });
   } return kept;
 }
 // What the server said about one plot. Returns true if a castle of ours was put aside.
-export function heard(k, why) { const p = find(k); if (!p) return false; if (why === 'kept') sent(p); if (why === 'over') wash(p); return ['removed', 'taken', 'finished', 'one', 'network', 'closed', 'rented'].includes(why) && aside(p); }
+export function heard(k, why) { const p = find(k); if (!p) return false; if (why === 'kept') sent(p); if (why === 'over') wash(p); if (why === 'cleared') { try { localStorage.removeItem(key(p)); } catch { /* private */ } return false; } return ['removed', 'taken', 'finished', 'one', 'network', 'closed', 'rented'].includes(why) && aside(p); }
