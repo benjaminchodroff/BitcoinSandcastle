@@ -22,7 +22,8 @@ export const over = (p, d, now) => p.zone === 'path' ? now > (d.f || d.t) + STAY
 
 export class Beach {
   // rent(plot, now): who has rented it, { o }, or null.
-  constructor(db, rent = () => null) { this.db = db; this.rent = rent; }
+  // villas: who may build on them, see villas.js.
+  constructor(db, rent = () => null, villas = null) { this.db = db; this.rent = rent; this.villas = villas; }
   // Every castle standing now. Those that are over are put away first. gone: the plots they stood on.
   sweep(now) { const all = [], gone = []; for (const d of this.db.all()) { const p = plotOf(d.p); if (!p || over(p, d, now)) { this.db.remove(d.p, now, 'over'); gone.push(d.p); } else all.push(d); } return { all, gone }; }
   others(id, who, now) { const p = plotOf(id), d = p && this.db.get(id); return !!d && d.o !== who && !over(p, d, now); } // does somebody else have a castle there?
@@ -34,8 +35,9 @@ export class Beach {
     if (d && d.o !== who) return { no: 'taken', castle: d }; if (d?.f) return { no: 'finished', castle: d };
     if (!seen.some) { if (d) this.db.remove(id, now, 'cleared'); return { empty: true }; }
     const t = now - Math.max(0, Math.min(3 * 864e5, +ago || 0)), next = { p: id, s, t, f: done ? t : 0, n: cleanName(n), o: who, w: net }; if (over(p, next, now)) return { no: 'over' };
+    if (p.zone === 'powder' && this.villas) { const no = this.villas.may(id, who); if (no) return { no }; }
     if (!d && FREE[p.zone]) { const same = this.sweep(now).all.filter(q => q.p.split(':')[0] === p.zone); if (same.length >= half(p.zone)) { if (same.filter(q => q.o === who).length >= EACH) return { no: 'one' }; if (same.filter(q => q.w === net).length >= NETWORK) return { no: 'network' }; } }
-    this.db.put(next); return { castle: next };
+    this.db.put(next); if (p.zone === 'powder') this.villas?.take(id, who, now); return { castle: next };
   }
   // The owner's orders (orders.js) that have not been done yet. Answers what changed, and the last id seen.
   obey(orders, last, now) {
