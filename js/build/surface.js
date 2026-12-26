@@ -38,7 +38,7 @@ void main() {
     if (!off && wet0 < 0.) { vec2 g = plot(v).xy; float w = texture(pool, (g + .5) / N).r * T; if (w > .05 && v.z <= w - .5) wet0 = t; }
     float d = off ? 0. : texture(solid, tex(plot(v))).r; if (d > .4) { hit = true; float a = t - .55, b = t; for (int j = 0; j < 5; j++) { float m = (a + b) * .5; if (dens(o + dir * m) > .4) b = m; else a = m; } t = b; v = o + dir * t; break; } t += .5;
   }
-  if (!beach && hit && v.z < G - .4) ground = true;
+  if (!beach && hit && v.z < G - .4 && v.z > G - 1.8) ground = true; // a small picture leaves out the bare beach, but not a hole or the water in it
   float line0 = still(v), under = smoothstep(-.9, .7, line0 - G + .5);
   if (ground) { // plain beach beside the plot: only the castle's shadow falls here
     float lit = shade(v + vec3(0, 0, .3), sun), far = length(max(abs(plot(v).xy - (N - 1.) * .5) - N * .5, 0.)); col = vec4(.16, .09, .05, 1.) * (1. - lit) * .42 * (1. - under) * (1. - smoothstep(18., 34., far)) * (1. - night * .8); return; }
