@@ -1,13 +1,13 @@
 // Castle files: how a build leaves the game and comes back, and how other tools can make one.
 // The format is described in CASTLE-FORMAT.md and castle.schema.json. No browser in here, so tools/check-castle.mjs uses it too.
 import { Sand, N, TALL, GROUND, LOCAL } from './sand.js';
-export const KIND = 'bitcoin-sandcastle', VERSION = 1, HIGH = TALL - GROUND, NAME_MAX = 24, FILE_MAX = 2e6;
+export const KIND = 'bitcoin-sandcastle', VERSION = 1, HIGH = TALL - GROUND, NAME_MAX = 20, NAME_FILE = 24, FILE_MAX = 2e6;
 const COLOURS = ['yellow', 'white', 'red', 'black', 'beach'], GRAINS = ['fine', 'coarse'], PACKED = ['loose', 'firm', 'hard', 'drip'];
 const ABOVE = N * N * HIGH, BELOW = N * N * GROUND;
 // A name is letters and digits, in any language, with single spaces between words.
 const ODD = /[^\p{L}\p{M}\p{N} ]/gu;
-export const cleanName = s => [...String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').replace(ODD, '')].slice(0, NAME_MAX).join('').replace(/ +/g, ' ').trim();
-export const goodName = s => typeof s === 'string' && s === cleanName(s);
+export const cleanName = (s, most = NAME_MAX) => [...String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').replace(ODD, '')].slice(0, most).join('').replace(/ +/g, ' ').trim();
+export const goodName = s => typeof s === 'string' && s === cleanName(s, NAME_FILE); // in a file: names were longer once, and are cut when they come in
 
 export function toFile(sand, name = '') {
   const kinds = [], index = new Map(), runs = (from, n) => {
@@ -28,7 +28,7 @@ export function fromText(text, zone = 'powder') {
   need(typeof text === 'string' && text.length <= FILE_MAX, 'The file is too big.'); let f; try { f = JSON.parse(text); } catch { throw new Error('This is not a sandcastle file.'); }
   need(f && typeof f === 'object' && !Array.isArray(f) && f.format === KIND, 'This is not a sandcastle file.');
   need(whole(f.version, 1, 1e6), 'The version is missing.'); need(f.version <= VERSION, 'This castle needs a newer version of the game.');
-  need(f.name === undefined || goodName(f.name), `The name must be letters and digits, ${NAME_MAX} at most.`);
+  need(f.name === undefined || goodName(f.name), `The name must be letters and digits, ${NAME_FILE} at most.`);
   need(Array.isArray(f.size) && f.size.length === 3 && f.size[0] === N && f.size[1] === N && f.size[2] === HIGH, `The size must be [${N}, ${N}, ${HIGH}].`);
   need(Array.isArray(f.kinds) && f.kinds.length > 0 && f.kinds.length <= 400, 'The list of kinds is missing or too long.');
   const kinds = f.kinds.map((k, i) => { const at = `Kind ${i + 1}: `; need(k && typeof k === 'object', at + 'not readable.'); const colour = COLOURS.indexOf(k.colour), grain = GRAINS.indexOf(k.grain ?? 'fine'), wet = k.wet ?? .5, pack = PACKED.indexOf(k.packed ?? 'firm');

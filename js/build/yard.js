@@ -170,11 +170,13 @@ export class Yard {
     const n = store.load(p); if (!n || n.locked) return; n.sand.now = this.sand.now; this.sand = n.sand; this.finished = n.f; this.name = n.name; this.due = p.zone === 'path' ? due(p, n) : Infinity; this.p.title(this.name || this.label0()); this.dirty = true; this.touched = false; if (!this.free) this.fit();
   }
   leaveBe(p) { this.touched = false; this.before = null; this.x.close(); this.stopStroke(); this.enter(p, true); }
-  // Small pictures of every castle, for the beach. Only those that changed are drawn again, unless the light has.
-  pictures(k, S) { const v = S.views[S.zonteK > .5 ? 1 : 0]; const light = `${k}:${Math.round(S.zonteK * 8)}`; if (light !== this.light || Math.abs(S.t - this.litAt) > 3e5) { this.light = light; this.litAt = S.t; this.album = new Map(); }
-    const album = new Map(), all = store.standing(); for (const g of all) {
-      const old = this.album.get(g.plot), w = this.G.wear.of(g.plot), same = w ? `${g.same}:${w.v}` : g.same; if (old?.same === same) { album.set(g.plot, old); continue; } const sand = w ? w.sand : g.sand(), { sea, now } = sand || {};
+  // Small pictures of every castle, for the beach. Only those that changed are drawn again, or all when the light has. A few at a time, so that the beach never stops moving; busy: how many are still to come. An old picture stays until the new one is there.
+  pictures(k, S) {
+    const v = S.views[S.zonteK > .5 ? 1 : 0], light = `${k}:${Math.round(S.zonteK * 8)}`; if (light !== this.light || Math.abs(S.t - this.litAt) > 3e5) { this.light = light; this.litAt = S.t; this.lamp = (this.lamp || 0) + 1; this.album ||= new Map(); }
+    const album = new Map(), all = store.standing(), from = performance.now(); this.busy = 0; let drawn = 0; for (const g of all) {
+      const old = this.album.get(g.plot), w = this.G.wear.of(g.plot), same = `${this.lamp}:${w ? `${g.same}:${w.v}` : g.same}`; if (old?.same === same) { album.set(g.plot, old); continue; } if (drawn && performance.now() - from > (this.G.load.on ? 120 : 12)) { if (old) album.set(g.plot, old); this.busy++; continue; } drawn++; const sand = w ? w.sand : g.sand(), { sea, now } = sand || {};
       album.set(g.plot, { same, bad: !sand, pic: sand && thumbnail(sand, g.plot, k, S.base[g.plot.zone], v.lamp, S.L.night, isDry(g.plot.zone) ? null : seaAt(wade(S, g.plot))) }); if (w) { sand.sea = sea; sand.now = now; }
     }
-    this.album = album; this.guests = all.filter(g => g.at < Infinity && !album.get(g.plot).bad); this.stage = undefined; return all.map(g => album.get(g.plot).pic).filter(Boolean); }
+    this.album = album; this.guests = all.filter(g => g.at < Infinity && !album.get(g.plot)?.bad); this.stage = undefined; return all.map(g => album.get(g.plot)?.pic).filter(Boolean);
+  }
 }
