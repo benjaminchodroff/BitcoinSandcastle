@@ -1,4 +1,4 @@
-// The shared beach, as this phone knows it: every castle on the free plots, kept in step with the server.
+// The shared beach, as this phone knows it: every castle on the beach, kept in step with the server.
 // Until the server has answered once, the game plays alone, exactly as before. If the line drops, changes wait here and go when it is back.
 import { FREE, half } from '../build/free.js';
 export const id = p => `${p.zone}:${p.n}`;
@@ -8,7 +8,7 @@ export class Shared {
   constructor({ url, keep, Socket = globalThis.WebSocket, clock = () => Date.now() }) {
     Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.reef = null; this.payable = false; this.price = 1; this.rents = new Map(); this.session = keep?.get?.('session') || '';
   }
-  on(p) { return this.known && (!!FREE[p.zone] || !!this.rented(p)); }   // is this plot shared? Beach plots are, while they are rented
+  on() { return this.known; }   // are castles shared? All of them are, once the server has answered
   rented(p) { const r = this.rents.get(id(p)); return r && r.until > this.clock() ? r : null; }   // { until, mine }
   lease(m) { if (!m.rents) return; this.payable = !!m.pay; this.price = m.price || 1; this.rents = new Map(m.rents.map(r => [r.p, { until: r.until - this.off, mine: r.mine }])); }
   get(p) { return this.map.get(id(p)) || null; }          // { s, t, f, n, mine }, with times by this phone's clock
