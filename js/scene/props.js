@@ -42,7 +42,7 @@ function track(c, S) { // a slim light line: the sun crosses from sunrise to sun
   c.fillStyle = S.bar.day ? '#ffc02e' : '#26324d'; c.beginPath(); c.arc(x, -25, 6.2, 0, 7); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.4; c.stroke();
 }
 // A slim glass-fronted light box on steel legs. The art window is 2:1, the same shape as the 1200 x 600 picture.
-export const ART = { x: -56, y: -92, w: 112, h: 56 };
+export const ART = { x: -56, y: -92, w: 112, h: 56, pic: null }; // pic: what is on it, see ui/ad.js
 function adBoard(c, S) {
   shadow(c, S, 0, 0, 122, 80);
   for (const x of [-40, 36]) { steel(c, x, -34, 4, 35); c.fillStyle = '#7d868d'; box(c, x - 5, -1, 14, 3, 1); c.fill(); }
@@ -52,7 +52,8 @@ function adBoard(c, S) {
   c.save(); box(c, ART.x, ART.y, ART.w, ART.h, 1.5); c.clip(); c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(-34, -92); c.lineTo(-8, -92); c.lineTo(-38, -36); c.lineTo(-64, -36); c.fill(); c.beginPath(); c.moveTo(0, -92); c.lineTo(7, -92); c.lineTo(-23, -36); c.lineTo(-30, -36); c.fill(); c.restore(); // light on the glass
   c.strokeStyle = 'rgba(40,52,62,.5)'; c.lineWidth = 1; box(c, ART.x, ART.y, ART.w, ART.h, 1.5); c.stroke();
 }
-function artPanel(c) { // the renter's picture goes here
+function artPanel(c) { // the renter's picture, once it is here
+  if (ART.pic) { c.save(); box(c, ART.x, ART.y, ART.w, ART.h, 1.5); c.clip(); c.imageSmoothingQuality = 'high'; c.drawImage(ART.pic, ART.x, ART.y, ART.w, ART.h); c.restore(); return; }
   const g = c.createLinearGradient(ART.x, ART.y, ART.x + ART.w, ART.y + ART.h); g.addColorStop(0, '#0f3d5e'); g.addColorStop(1, '#1b7f95'); c.fillStyle = g; box(c, ART.x, ART.y, ART.w, ART.h, 1.5); c.fill();
   c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 23px Figtree, system-ui, sans-serif'; c.fillText('Rent Me', 0, -63);
 }

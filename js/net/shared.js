@@ -35,7 +35,7 @@ export class Shared {
   surf(m) { this.tellNow({ k: 'surf', ...m }); } // see surf/mates.js
   mine(d) { return { ...d, t: d.t - this.off, f: d.f ? d.f - this.off : 0 }; } // the server's times, by our clock
   take(m) {
-    if (m.now) this.off = m.now - this.clock();
+    if (m.now) this.off = m.now - this.clock(); if (m.ad) this.onad?.(m.ad); if (m.k === 'ad') return; // the board
     if (m.reef) this.reef = m.reef; if (m.k === 'reef') return; if (m.k === 'swim') { this.onswim?.(m); return; } // kilograms of gear cleared from each sea, by everybody
     if (m.k === 'all') {
       this.lease(m);      const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people; this.surfing = m.surf || {};
@@ -47,7 +47,7 @@ export class Shared {
     if (m.k === 'people') { this.people = m.n; this.surfing = m.surf || {}; return; }
     if (m.k === 'surf') { this.onsurf?.(m); return; }
     if (m.k === 'castle') { const k = m.castle.p; if (m.castle.mine && this.wait.has(k)) return; this.map.set(k, this.mine(m.castle)); this.shout(k, 'castle'); return; }
-    if (m.k === 'gone') { const d = this.map.get(m.p); if (d?.mine && this.wait.has(m.p)) return; this.map.delete(m.p); this.shout(m.p, d?.mine ? 'removed' : 'gone'); return; }
+    if (m.k === 'gone') { const d = this.map.get(m.p); if (d?.mine && this.wait.has(m.p)) return; this.map.delete(m.p); this.shout(m.p, m.own ? 'cleared' : d?.mine ? 'removed' : 'gone'); return; } // own: we cleared it ourselves, on another phone
     const w = this.wait.get(m.p); if (!w || String(w.id) !== String(m.id)) { if (m.k === 'ok') this.shout(m.p, 'step'); return; } // answered, but it has changed since
     if (m.k === 'ok') { this.wait.delete(m.p); const d = this.map.get(m.p); if (d && m.t) { d.t = m.t - this.off; d.f = m.f ? m.f - this.off : 0; } this.shout(m.p, 'kept'); return; }
     if (m.k === 'no') {

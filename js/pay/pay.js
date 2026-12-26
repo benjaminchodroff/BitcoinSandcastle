@@ -1,9 +1,9 @@
 // The sheet for paying. The server makes the Lightning invoice, through the owner's BTCPay Server, and says when it is paid.
-// Renting a Beach plot works like this. Bids and the board are not open yet.
+// Renting a Beach plot and the board work like this. Bids are not open yet.
 import { icon, pic } from '../build/icons.js';
 import { picture } from './qr.js';
 export const BOLT = '<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 9-12h-6z"/></svg>', POLL = 3000;
-const SAID = { closed: 'Not open yet.', down: 'Lifeguard off duty: payments are down. Nothing was charged.', line: 'No connection. Nothing was charged.', taken: 'Somebody has just rented it.', held: 'Somebody is paying for it right now. Try again in a few minutes.', built: 'Somebody has a castle there.', tide: 'The water comes too soon. Try again after high tide.', often: 'Too many invoices. Try again later.' };
+const SAID = { closed: 'Not open yet.', down: 'Lifeguard off duty: payments are down. Nothing was charged.', line: 'No connection. Nothing was charged.', taken: 'Somebody has just rented it.', held: 'Somebody is paying for it right now. Try again in a few minutes.', rented: 'Somebody has already rented it.', early: 'It is too early to renew.', out: 'Sign in first.', built: 'Somebody has a castle there.', tide: 'The water comes too soon. Try again after high tide.', often: 'Too many invoices. Try again later.' };
 let el, turn = 0;
 // order: { what, note, sats, bid, buy, paid }. bid: the player types the amount, `sats` or more.
 // soon: why it cannot be paid for yet. buy(): asks the server for an invoice, { pay, request, sats, due } or { no }. look(pay): { state }. paid(): it is ours.
