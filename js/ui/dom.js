@@ -3,8 +3,7 @@ import { BEACHES, timeIn, nextSpin, DAY, HOUR } from '../world.js';
 import { CAST } from '../life/director.js';
 import { PROPS } from '../scene/props.js';
 import { card } from './cards.js';
-import { put, icon } from '../build/icons.js';
-import { W } from '../scene/layout.js';
+import { put } from '../build/icons.js';
 import { accountRow } from './signin.js';
 import { BOLT, close as closePay } from '../pay/pay.js';
 const $ = id => document.getElementById(id);
@@ -25,11 +24,9 @@ export function setupUI(G) {
   for (const k in CAST) if (CAST[k].rare) { const b = document.createElement('button'); b.textContent = k === 'squid' ? 'giant squid' : k; b.dataset.at = CAST[k].at || ''; b.onclick = () => G.life.call(k, G.S); $('sightings').append(b); }
   { const b = document.createElement('button'); b.textContent = 'hidden sats'; b.onclick = () => { $('test').hidden = true; G.walk.test = true; G.walk.enter(); }; $('sightings').append(b); }
   $('handover').onclick = () => { const s = nextSpin(G.t); G.setTime(s - 5000); G.peek = false; G.fast = false; };
-  // Two small buttons at the edges, while the walk or the surfboards are out of sight: a tap slides the beach there.
-  const ways = [['walk', 'Walk', 'left', () => 0, () => G.cam > 90], ['surf', 'Surf', 'right', () => W - G.vw, () => G.cam + G.vw < W - 90]].map(([k, label, side, to, far]) => { const b = document.createElement('button'); b.className = `edge ${side}`; b.hidden = true; b.innerHTML = `<i>${icon(side === 'left' ? 'back' : 'go')}</i>${icon(k)}<span>${label}</span>`; b.setAttribute('aria-label', `Go to: ${label}`); b.onclick = () => { hide(); G.glide = (to() - G.cam) * 3.3; }; document.body.append(b); return { b, far }; });
   let last = 0;
   return { show, hide, get open() { return open; }, refresh() {
-    if (performance.now() - last < 250) return; last = performance.now(); for (const { b, far } of ways) b.hidden = !far();
+    if (performance.now() - last < 250) return; last = performance.now();
     if (open === 'sign' || open?.startsWith?.('plot:path')) { const k = card(open, G); if (k.body !== shown) { $('cardTitle').textContent = k.title; $('cardBody').innerHTML = shown = k.body; put($('cardAction'), k.action.icon, k.action.text); } } // the countdown runs
     if (!$('test').hidden) { for (const x of $('sightings').children) x.hidden = !!x.dataset.at && x.dataset.at !== G.beach; $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `UAE: ${timeIn(BEACHES.mamsha, G.t)}   El Salvador: ${timeIn(BEACHES.zonte, G.t)}`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day'; }
   } };
