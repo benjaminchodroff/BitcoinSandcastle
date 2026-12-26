@@ -1,7 +1,7 @@
 // Riding a wave: the board, the wave and the curl that chases it. No drawing in here, so that npm test can ride too.
 // Distances are in units: a surfer is about 60 tall. d: how far ahead of the curl. h: how high up the face, from 0 at the bottom. a: the way the board points, up is positive.
-export const SESSION = 60, BEACH = { mamsha: { tall: 135, fast: 176 }, zonte: { tall: 190, fast: 196 } }; // seconds of surfing; the waves of the Gulf are small, those of El Zonte are not
-export const WAVE = 24, LULL = 4.4, FACE = 430, TUBE = 62, CAUGHT = -78, G = 430, SPIN = 8.6, LEAN = .82, TURN = 3.7; // seconds on one wave, and between two; how far the good part reaches; where the tube is and where it is over; gravity; how fast a board spins; how steep it steers, and how quickly
+export const SESSION = 60, FALLS = 3, BEACH = { mamsha: { tall: 135, fast: 176 }, zonte: { tall: 190, fast: 196 } }; // seconds of surfing; wipeouts until it is over; the waves of the Gulf are small, those of El Zonte are not
+export const WAVE = 24, LULL = 4.4, FACE = 430, TUBE = 62, CAUGHT = -78, G = 430, SPIN = 8.6, OUT = .4, LEAN = .82, TURN = 3.7; // seconds on one wave, and between two; how far the good part reaches; where the tube is and where it is over; gravity; how fast a board spins; seconds outside the tube before you have made it out; how steep it steers, and how quickly
 export const SET = 6, CYCLE = WAVE + LULL, SEATS = 10; // waves in a set: each bigger than the last, then it starts again; seconds from one wave to the next; most surfers on one beach
 export const POINTS = { second: 10, tube: 40, air: 25, spin: 150, tap: 20 }; // tap: for a cloud or a boat
 export const MOST = SESSION * 200, NAME = 16; // more points than this cannot be; the longest name on the board
@@ -28,7 +28,7 @@ export class Ride {
     if (this.h < 0) { this.h = 0; if (this.a < 0) this.a += (0 - this.a) * Math.min(1, dt * 7); }
     if (this.h > tall) { if (vy > 105 && !this.lull && this.d > -20) { this.air = { vx: Math.max(vx, this.curl * .92), vy: vy * 1.2, t: 0, turn: 0, high: 0 }; return news || 'air'; } this.h = tall; if (this.a > 0) { this.a = Math.min(this.a, .1); this.v *= 1 - .9 * dt; } }
     if (this.lull && this.d < 200) this.d += (200 - this.d) * Math.min(1, dt * 1.4); if (this.safe) this.d = Math.max(this.d, 40);
-    const inside = this.d < TUBE && this.h < tall * .78 && !this.lull && this.size > .8; if (inside) { if (!this.tube) news ||= 'tube'; this.tube += dt; this.tubed += dt; this.score += POINTS.tube * dt; } else this.tube = 0;
+    const inside = this.d < TUBE && this.h < tall * .78 && !this.lull && this.size > .8; if (inside) { if (!this.tube) news ||= 'tube'; this.tube += dt; this.out = 0; this.score += POINTS.tube * dt; } else if (this.tube && (this.out += dt) > OUT) { this.tubed += this.tube; this.tube = 0; } // the time counts once you are out again, still standing
     return this.d < CAUGHT ? this.fall('curl') : news;
   }
   // Keep in step with the shared sea. Small differences are made up slowly, so that nothing jumps.
