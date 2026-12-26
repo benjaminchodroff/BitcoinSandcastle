@@ -21,7 +21,7 @@
 #load.gone { opacity: 0; pointer-events: none; } #load [hidden] { display: none; }
 #load img { background: #e9bf78; width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 8px 26px rgba(20, 15, 40, .3); } #load b { font: 37px/1.1 Marcellus, Palatino, serif; color: #fff; text-shadow: 0 2px 8px rgba(10, 40, 80, .55); }
 #load .bar { width: 220px; height: 14px; border-radius: 9px; background: rgba(255, 255, 255, .75); overflow: hidden; } #load .bar i { display: block; height: 100%; width: 4%; border-radius: 9px; background: #f7931a; transition: width .25s; }
-#load p { margin: 0; min-height: 21px; } #load .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } #load .in svg { stroke: #2f8f4e; } #load button { min-width: 180px; min-height: 52px; border: 0; border-radius: 14px; background: #c8402f; color: #fff; font: 700 19px Figtree, system-ui, sans-serif; cursor: pointer; } #load .second { min-width: 0; min-height: 44px; padding: 0 18px; background: rgba(255, 249, 236, .92); color: #2c2430; font-size: 16px; } #load .second svg { width: 20px; height: 20px; margin-right: 7px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @media (max-height: 430px) { #load { gap: 8px; } #load img { width: 84px; height: 84px; } } @media (max-height: 330px) { #load img { width: 58px; height: 58px; border-radius: 14px; } #load b { font-size: 30px; } #load button { min-height: 46px; } #load .second { min-height: 44px; } }
+#load p { margin: 0; min-height: 21px; } #load .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } #load .rules { color: #2c2430; font-size: 14px; font-weight: 500; padding: 8px 12px; } #load .in svg { stroke: #2f8f4e; } #load button { min-width: 180px; min-height: 52px; border: 0; border-radius: 14px; background: #c8402f; color: #fff; font: 700 19px Figtree, system-ui, sans-serif; cursor: pointer; } #load .second { min-width: 0; min-height: 44px; padding: 0 18px; background: rgba(255, 249, 236, .92); color: #2c2430; font-size: 16px; } #load .second svg { width: 20px; height: 20px; margin-right: 7px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @media (max-height: 430px) { #load { gap: 8px; } #load img { width: 84px; height: 84px; } } @media (max-height: 330px) { #load img { width: 58px; height: 58px; border-radius: 14px; } #load b { font-size: 30px; } #load button { min-height: 46px; } #load .second { min-height: 44px; } }
 </style>
 <!-- files -->
 <link rel="modulepreload" href="js/audio.js">
@@ -119,7 +119,7 @@
 <!-- /files -->
 </head>
 <body>
-<div id="load"><img src="icon.svg" alt="" fetchpriority="high"><b>Bitcoin Sandcastle</b><div class="bar"><i></i></div><button hidden></button><p role="status">Loading</p><div class="more" hidden><button class="second" data-l="sign"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/></svg><span></span></button><button class="second" data-l="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500V15M8 11l4 4 4-4M5 20h14"/></svg>Install</button></div></div>
+<div id="load"><img src="icon.svg" alt="" fetchpriority="high"><b>Bitcoin Sandcastle</b><div class="bar"><i></i></div><button hidden></button><p role="status">Loading</p><div class="more" hidden><button class="second" data-l="sign"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 4-6 7.500-6s6.500 2 7.500 6"/></svg><span></span></button><button class="second" data-l="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500V15M8 11l4 4 4-4M5 20h14"/></svg>Install</button></div><a class="rules" href="rules.html" hidden>Rules and privacy</a></div>
 <script>
 // How much has arrived: counts the files of the game as they come in.
 (function () {
@@ -136,7 +136,7 @@
 <canvas id="beach" aria-label="A beach with sea, sand plots, a sign and a radio"></canvas>
 <nav id="things" class="sr" aria-label="Things on the beach"></nav>
 <section id="card" class="panel" hidden>
-  <button id="cardClose" class="x" aria-label="Close">×</button><h2 id="cardTitle"></h2><div id="cardBody"></div><div class="acts"><button id="cardAction" class="go" hidden></button><button id="cardPay" class="go pay" hidden></button></div><div id="cardAcc" hidden></div><button id="cardDown" class="plain" hidden>Take down</button><button id="cardInstall" class="plain" hidden>Install on this device</button><button id="cardTest" class="plain" hidden>Testing</button>
+  <button id="cardClose" class="x" aria-label="Close">×</button><h2 id="cardTitle"></h2><div id="cardBody"></div><div class="acts"><button id="cardAction" class="go" hidden></button><button id="cardPay" class="go pay" hidden></button></div><div id="cardAcc" hidden></div><button id="cardDown" class="plain" hidden>Take down</button><button id="cardInstall" class="plain" hidden>Install on this device</button><a id="cardRules" class="plain" href="rules.html" hidden>Rules and privacy</a><button id="cardTest" class="plain" hidden>Testing</button>
 </section>
 <section id="test" class="panel" hidden>
   <button id="testClose" class="x" aria-label="Close">×</button><h2>Testing</h2>

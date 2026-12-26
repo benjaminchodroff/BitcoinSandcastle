@@ -9,7 +9,7 @@ export class Loading {
   // Signing in and installing are offered there too.
   end(start, G) {
     const el = this.el; if (!el || this.over) return; this.over = true; globalThis.loaded?.(100); const go = () => { this.el = null; if (start && !see(G)) setTimeout(() => { const p = urgent(G); if (p && !G.yard.open && !G.ui.open) G.ui.show(`plot:${p}`); }, 600); el.classList.add('gone'); setTimeout(() => el.remove(), 450); }; if (!start) { go(); return; }
-    const b = el.querySelector('button'); b.textContent = 'Start'; b.hidden = false; el.querySelector('.bar').hidden = true; el.querySelector('p').hidden = true; b.onclick = go; el.querySelector('.more').hidden = false; G.install.button(el.querySelector('[data-l=install]'));
+    const b = el.querySelector('button'); b.textContent = 'Start'; b.hidden = false; el.querySelector('.bar').hidden = true; el.querySelector('p').hidden = true; b.onclick = go; el.querySelector('.more').hidden = el.querySelector('.rules').hidden = false; G.install.button(el.querySelector('[data-l=install]'));
     const s = el.querySelector('[data-l=sign]'), say = () => { s.querySelector('span').textContent = G.account.in ? 'Signed in' : 'Sign in or register'; s.classList.toggle('in', G.account.in); }; s.onclick = () => G.signIn.open(); G.account.hear(say); say();
   }
 }
