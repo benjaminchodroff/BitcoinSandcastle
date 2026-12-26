@@ -1,6 +1,7 @@
 // Original music, played live by the browser. No recordings are used.
 // Mamsha: oud and hand drum in the Hijaz mode, over a maqsum beat.
 // El Zonte: marimba, bass and guiro in an easy Salvadoran cumbia feel.
+// Surfing: twanging guitar, brass and rolling drums, like a surf band of the sixties.
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 
 // Melodies: [step in eighths (Mamsha) or sixteenths (El Zonte), midi note, length in steps]
@@ -28,6 +29,20 @@ const Z = {
   chords: [[[48, 64, 67], [43, 62, 65]], [[43, 62, 65], [48, 64, 67]], [[41, 60, 69], [43, 62, 65]], [[43, 62, 65], [48, 64, 67]]],
 };
 
+const S = {
+  bpm: 158, steps: 16, sub: 2, // two bars of 8 eighths, in E minor
+  phrases: [
+    [[0, 76, 1], [1, 75, 1], [2, 76, 1], [3, 79, 3], [6, 78, 1], [7, 76, 1], [8, 71, 4], [12, 74, 2], [14, 71, 2]],
+    [[0, 72, 1], [1, 71, 1], [2, 72, 1], [3, 76, 3], [6, 74, 1], [7, 72, 1], [8, 69, 5], [13, 67, 1], [14, 66, 2]],
+    [[0, 83, 3], [3, 81, 1], [4, 79, 2], [6, 78, 2], [8, 76, 3], [11, 78, 1], [12, 79, 2], [14, 81, 2]],
+    [[0, 88, 1], [1, 86, 1], [2, 83, 1], [3, 81, 1], [4, 79, 1], [5, 78, 1], [6, 76, 1], [7, 74, 1], [8, 71, 1], [9, 69, 1], [10, 67, 1], [11, 66, 1], [12, 64, 4]],
+    [[0, 71, 2], [2, 75, 2], [4, 78, 2], [6, 81, 2], [8, 80, 3], [11, 78, 1], [12, 75, 4]],
+  ],
+  form: [0, 0, 1, 0, 2, 1, 4, 3],
+  chords: [[40, 40], [45, 40], [48, 43], [40, 47], [47, 47]], // the bass of each bar
+  brass: { 2: [[0, [67, 72, 76]], [3, [67, 72, 76]], [8, [67, 71, 74]], [11, [67, 71, 74]]], 4: [[0, [66, 71, 75]], [6, [66, 71, 75]], [8, [68, 71, 75]], [14, [66, 69, 75]]] },
+};
+
 export class Radio {
   constructor() { this.on = false; this.beach = 'mamsha'; }
   setup(ctx) {
@@ -42,7 +57,7 @@ export class Radio {
     const n = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nb = n.getChannelData(0);
     for (let i = 0; i < nb.length; i++) nb[i] = Math.random() * 2 - 1;
     this.noise = n; this.bus = {};
-    for (const id of ['mamsha', 'zonte']) { const g = this.bus[id] = ctx.createGain(); g.gain.value = id === this.beach ? 1 : 0; g.connect(this.master); g.connect(this.verb); }
+    for (const id of ['mamsha', 'zonte', 'surf']) { const g = this.bus[id] = ctx.createGain(); g.gain.value = id === this.beach ? 1 : 0; g.connect(this.master); g.connect(this.verb); }
   }
   // Must be called from a tap: phones do not allow sound before one.
   start() {
@@ -70,7 +85,7 @@ export class Radio {
   }
   pump(until) {
     if (this.next < this.ctx.currentTime) this.next = this.ctx.currentTime + .1; // the phone was asleep
-    while (this.next < until) { this.next += this.beach === 'mamsha' ? this.mamsha(this.next, this.bar) : this.zonte(this.next, this.bar); this.bar++; }
+    while (this.next < until) { this.next += this[this.beach](this.next, this.bar); this.bar++; }
   }
   mamsha(t, bar) {
     const out = this.bus.mamsha, st = 60 / M.bpm / M.sub, i = M.form[bar % M.form.length], rest = bar % 16 > 13;
@@ -104,6 +119,23 @@ export class Radio {
     }
     return Z.steps * st;
   }
+  surf(t, bar) {
+    const out = this.bus.surf, st = 60 / S.bpm / S.sub, n = bar % S.form.length, i = S.form[n], intro = bar % 32 === 0;
+    if (intro) { [64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52].forEach((m, k) => { this.twang(out, m, t + k * st, .2); this.twang(out, m, t + (k + .5) * st, .14); }); } // down the neck
+    else for (const [s, m, l] of S.phrases[i]) { this.twang(out, m, t + s * st, .3); for (let k = 1; k < l * 2; k++) this.twang(out, m, t + (s + k / 2) * st, .15); } // every note picked fast, up and down
+    for (let b = 0; b < 2; b++) { const root = S.chords[i][b]; for (let k = 0; k < 8; k++) this.bass(out, root + [0, 0, 7, 0, 12, 0, 7, 0][k] - (root > 45 ? 12 : 0), t + (b * 8 + k) * st, st * .8); for (const k of [2, 6]) this.twang(out, root + 24, t + (b * 8 + k) * st, .06); }
+    if (!intro) for (const [s, chord] of S.brass[i] || []) for (const m of chord) this.horn(out, m, t + s * st, st * 1.6, .035);
+    for (let b = 0; b < 2; b++) { const at = k => t + (b * 8 + k) * st; for (const k of [0, 4, 5]) this.drum(out, at(k), 'dum', .4); for (const k of [2, 3, 6]) this.snare(out, at(k), k === 3 ? .1 : .17); for (let k = 0; k < 8; k++) this.hiss(out, at(k), k % 2 ? .02 : .035, .05, 'highpass', 7600); }
+    if (n === 7 || intro) for (let k = 0; k < 8; k++) this.tom(out, 190 - k * 14, t + (12 + k / 2) * st, .2); // a roll into the next round
+    return S.steps * st;
+  }
+  twang(out, n, t, v) { // the guitar: brighter than the oud, with a dip as the arm is pressed
+    const s = this.ctx.createBufferSource(), b = this.string(n); s.buffer = b; s.playbackRate.setValueAtTime(b.rate * .985, t); s.playbackRate.linearRampToValueAtTime(b.rate, t + .05);
+    const f = this.ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = 2300; f.gain.value = 9; f.Q.value = .8; s.connect(f).connect(this.env(out, t, v, .7)); s.start(t); s.stop(t + .75);
+  }
+  horn(out, n, t, len, v) { const f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(2600, t + .05); f.frequency.linearRampToValueAtTime(1100, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .03); g.gain.setValueAtTime(v, t + len * .6); g.gain.linearRampToValueAtTime(0, t + len); f.connect(g).connect(out); for (const d of [-.06, .06]) this.osc(f, hz(n + d), t, len + .02, 'sawtooth'); }
+  snare(out, t, v) { this.hiss(out, t, v, .13, 'highpass', 1700); this.osc(this.env(out, t, v * .8, .08), 210, t, .1, 'triangle'); }
+  tom(out, f, t, v) { const o = this.osc(this.env(out, t, v, .2), f, t, .22); o.frequency.exponentialRampToValueAtTime(f * .6, t + .15); }
   string(n) { // plucked string (Karplus-Strong), made once per note
     if (this.strings.has(n)) return this.strings.get(n);
     const sr = this.ctx.sampleRate, P = sr / hz(n), N = Math.floor(P - .5), len = Math.floor(sr * 1.6), b = this.ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
