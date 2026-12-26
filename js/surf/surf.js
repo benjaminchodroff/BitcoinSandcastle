@@ -1,9 +1,9 @@
-// Ten minutes on the waves. One finger does it all: hold to drop down the face, let go to climb. Off the top, hold to spin.
+// A few minutes on the waves. One finger does it all: hold to drop down the face, let go to climb. Off the top, hold to spin.
 import { clamp, css } from '../scene/palette.js';
 import { icon, pic, line } from '../build/icons.js';
 import { Sounds } from '../dive/diver.js';
 import { clock } from '../dive/dive.js';
-import { Ride, SESSION, SET, sea } from './ride.js';
+import { Ride, SESSION, sea } from './ride.js';
 import { Mates } from './mates.js';
 import { backdrop, wave, tube, foam, surfer, LOOKS } from './wave.js';
 const SHOW = 440, BACK = 1.9, STEP = 1 / 120; // how much the short side of the screen shows; seconds until the next try
@@ -11,13 +11,15 @@ export const best = () => { try { return JSON.parse(localStorage.getItem('surf')
 export class Surf {
   constructor(G) {
     this.G = G; const el = this.el = document.createElement('section'); el.id = 'surf'; el.hidden = true;
-    el.innerHTML = `<canvas aria-label="A wave"></canvas><div class="bar"><div class="chip" aria-label="Score">Score <b id="surfScore">0</b></div><div class="chip" aria-label="Wave">Wave <b id="surfWave">1</b></div><div class="chip" role="timer" aria-label="Time left">${icon('clock')}<b id="surfTime"></b></div><div class="chip" id="surfCrew" aria-label="Surfers" hidden></div><button data-s="end" ${pic('done', 'Done')}</button></div><button id="surfHi" data-s="hi" aria-label="Say hi" title="Say hi" hidden>🤙</button><div id="surfEnd" class="panel" hidden><h2>Back on the beach</h2><dl></dl><div class="btns"><button class="go" data-s="again" ${pic('again', 'Surf again')}</button><button data-s="close">Back to the beach</button></div></div>`; document.body.append(el);
-    const $ = this.$ = q => el.querySelector(q), act = { end: () => this.end(), again: () => this.enter(), close: () => this.close(), hi: () => { this.hi++; this.waved = 2.2; } }; this.mates = new Mates(G.shared); this.mates.onseat = () => { if (this.ride && this.ride.up < 3) this.ride.d += this.look * 37 % 110; }; /* side by side, not on top of each other */ this.cv = $('canvas'); this.c = this.cv.getContext('2d', { alpha: false }); this.sound = new Sounds(); el.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) act[b.dataset.s](); });
+    el.innerHTML = `<canvas aria-label="A wave"></canvas><div class="bar"><div class="chip" aria-label="Score">Score <b id="surfScore">0</b></div><div class="chip" role="timer" aria-label="Time left">${icon('clock')}<b id="surfTime"></b></div><div class="chip" id="surfCrew" aria-label="Surfers" hidden></div><button data-s="end" ${pic('done', 'Done')}</button></div><button id="surfHi" data-s="hi" aria-label="Say hi" title="Say hi" hidden>🤙</button><div id="surfReady" class="panel" hidden><h2>Ready to surf?</h2><dl></dl><div class="btns"><button class="go" data-s="go" ${pic('surf', 'Start surfing')}</button><button data-s="close">Back to the beach</button></div></div><div id="surfEnd" class="panel" hidden><h2>Back on the beach</h2><dl></dl><div class="btns"><button class="go" data-s="again" ${pic('again', 'Surf again')}</button><button data-s="close">Back to the beach</button></div></div>`; document.body.append(el);
+    const $ = this.$ = q => el.querySelector(q), act = { go: () => this.go(), end: () => this.end(), again: () => this.enter(), close: () => this.close(), hi: () => { this.hi++; this.waved = 2.2; } }; this.mates = new Mates(G.shared); this.mates.onseat = () => { if (this.ride && this.ride.up < 3) this.ride.d += this.look * 37 % 110; }; /* side by side, not on top of each other */ this.cv = $('canvas'); this.c = this.cv.getContext('2d', { alpha: false }); this.sound = new Sounds(); let press = null; el.addEventListener('pointerdown', e => { press = e.target.closest('[data-s]'); }); el.addEventListener('click', e => { const b = e.target.closest('[data-s]'), ok = b && (press === b || !e.detail); press = null; if (ok) act[b.dataset.s](); }); // the tap that opened this must not press the button that has just come up under the finger
     const cv = this.cv; cv.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); this.hold = true; }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, () => { this.hold = false; });
     const key = v => e => { if (this.open && (e.key === ' ' && e.target.tagName !== 'BUTTON' || e.key === 'ArrowDown')) { this.hold = v; e.preventDefault(); } }; addEventListener('keydown', key(true)); addEventListener('keyup', key(false)); addEventListener('blur', () => { this.hold = false; }); addEventListener('resize', () => this.fit());
   }
   get open() { return !this.el.hidden; }
-  enter() { this.beach = this.G.beach; Object.assign(this, { left: SESSION, top: { score: 0, up: 0 }, spins: 0, tubed: 0, tries: 0, hold: false, drops: [], pops: [], done: false, rest: 0, hi: 0, waved: 0 }); this.mates.join(this.beach); this.el.hidden = false; this.$('#surfEnd').hidden = true; this.fit(); this.start(); }
+  enter() { this.beach = this.G.beach; Object.assign(this, { left: SESSION, top: { score: 0, up: 0 }, spins: 0, tubed: 0, tries: 0, hold: false, drops: [], pops: [], done: false, rest: 0, hi: 0, waved: 0, ready: false }); this.el.hidden = false; this.$('#surfEnd').hidden = this.$('.bar').hidden = this.$('#surfHi').hidden = this.$('#surfCrew').hidden = true;
+    this.$('#surfReady dl').innerHTML = line('low', 'Hold', 'Drop and gain speed') + line('high', 'Let go', 'Climb and jump') + line('again', 'Hold in the air', 'Spin') + line('tide', 'White water', 'Stay ahead of it') + line('clock', 'Time', `${SESSION / 60} min`); this.$('#surfReady').hidden = false; this.fit(); this.start(); }
+  go() { if (this.ready) return; Object.assign(this, { ready: true, tries: 0, hold: false, drops: [], pops: [], rest: 0 }); this.$('#surfReady').hidden = true; this.$('.bar').hidden = this.$('[data-s=end]').hidden = false; this.mates.join(this.beach); this.start(); } // the clock starts here
   sea() { return this.mates.now(); } // the time on the shared sea
   start() { const w = sea(this.sea()); this.ride = new Ride(this.beach, w.n, w.t); this.ride.d = 190 + this.look * 37 % 110; this.tries++; this.fell = 0; this.cam = { x: this.ride.x + 60, y: -this.ride.beach.tall * .5 }; }
   close() { this.el.hidden = true; this.mates.leave(); }
@@ -27,13 +29,13 @@ export class Surf {
   count() { const r = this.ride; this.top.score = Math.max(this.top.score, Math.round(r.score)); this.top.up = Math.max(this.top.up, r.up); } // the best ride so far
   tally() { const r = this.ride; this.count(); this.spins += r.spins; this.tubed += r.tubed; }
   end() {
-    if (this.done) return; if (!this.ride.over) this.tally(); this.done = true; this.hold = false; this.mates.leave(); const was = best(), now = { score: Math.max(was.score || 0, this.top.score), up: Math.max(was.up || 0, Math.round(this.top.up)) }; try { localStorage.setItem('surf', JSON.stringify(now)); } catch { /* private mode */ }
+    if (this.done || !this.ready) return; this.$('[data-s=end]').hidden = true; if (!this.ride.over) this.tally(); this.done = true; this.hold = false; this.mates.leave(); const was = best(), now = { score: Math.max(was.score || 0, this.top.score), up: Math.max(was.up || 0, Math.round(this.top.up)) }; try { localStorage.setItem('surf', JSON.stringify(now)); } catch { /* private mode */ }
     this.$('#surfEnd dl').innerHTML = line('star', 'Best ride', this.top.score.toLocaleString('en')) + line('clock', 'Longest', `${Math.round(this.top.up)} s`) + line('again', 'Spins', this.spins) + line('tide', 'In the tube', `${Math.round(this.tubed)} s`) + line('trophy', 'Your record', now.score.toLocaleString('en')); this.$('#surfEnd').hidden = false;
   }
   // Everybody on the wave, best first. Colours and numbers, no names.
   crew() { const l = [...this.mates.all.values()].map(q => [q.i, Math.round(q.r.over ? 0 : q.r.score)]); this.$('#surfCrew').hidden = this.$('#surfHi').hidden = !l.length; if (!l.length) return; l.push([this.look, Math.round(this.ride.over ? 0 : this.ride.score)]); const t = l.sort((a, b) => b[1] - a[1]).slice(0, innerWidth > 700 ? 5 : 3).map(([i, n]) => `<i style="background:${LOOKS[i][2]};border-color:${LOOKS[i][0]}"${i === this.look ? ' class="me"' : ''}></i>${n.toLocaleString('en')}`).join(' '); if (t !== this.told) this.$('#surfCrew').innerHTML = this.told = t; }
   get look() { return Math.max(0, this.mates.me); }
-  frame(dt, S) { if (Math.abs(this.cv.width - innerWidth * this.d) > 2) this.fit(); if (!this.done) this.move(dt, S); this.draw(S); }
+  frame(dt, S) { if (Math.abs(this.cv.width - innerWidth * this.d) > 2) this.fit(); if (this.ready && !this.done) this.move(dt, S); this.draw(S); }
   move(dt, S) {
     this.left -= dt; if (this.left <= 0) { this.left = 0; this.end(); return; } const r = this.ride;
     if (r.over) { this.fell += dt; if (this.fell > BACK) { this.start(); return; } } else { this.rest += dt; while (this.rest > 0 && !r.over) { this.rest -= STEP; const n = r.step(STEP, this.hold); if (n) this.news(n, r); } r.sync(this.sea()); }
@@ -56,7 +58,7 @@ export class Surf {
     for (const p of this.drops) { c.fillStyle = `rgba(255,255,255,${.9 * (1 - p.t / p.l)})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); }
     c.setTransform(1, 0, 0, 1, 0, 0); if (S.L.amb[2] < 252 || S.L.night > .02) { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = css(S.L.amb); c.fillRect(0, 0, w, h); c.restore(); } c.setTransform(k, 0, 0, k, -V.x0 * k, -V.y0 * k);
     c.textAlign = 'center'; for (const p of this.pops) { c.globalAlpha = clamp((1.5 - p.t) * 2); c.font = `${26 + 6 * clamp(p.t * 6)}px "Caveat Brush", cursive`; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = 'rgba(12,40,70,.75)'; const x = (p.mate ? X + p.mate.d : r.x) + 10, y = Math.max(p.y - p.t * 34, V.y0 + 92); c.strokeText(p.text, x, y); c.fillStyle = p.col; c.fillText(p.text, x, y); } c.globalAlpha = 1; c.textAlign = 'left';
-    if (this.tries < 3 && this.left > SESSION - 45 && !r.over && !A && !r.lull) this.hint(c, V, r, T); this.show('#surfScore', Math.round(r.score).toLocaleString('en')); this.show('#surfWave', `${r.n}/${SET}`); this.show('#surfTime', clock(this.left));
+    if (this.ready && this.tries < 3 && this.left > SESSION - 45 && !r.over && !A && !r.lull) this.hint(c, V, r, T); this.show('#surfScore', Math.round(r.score).toLocaleString('en')); this.show('#surfTime', clock(this.left));
   }
   show(q, v) { const e = this.$(q), s = String(v); if (e.textContent !== s) e.textContent = s; }
   // Shows a beginner when to press, without words: a finger, down or up.
