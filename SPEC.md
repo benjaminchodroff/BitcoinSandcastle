@@ -257,7 +257,7 @@ The first version of diving had other things to find, which nobody loses: oyster
 
 ## 11. Surfing
 
-Tap the surfboards, and you are on the wave. Surfing is free, and always will be. You have **4 minutes of surfing**, and ride one wave after another for as long as you stay up.
+Tap the surfboards. A short screen shows how to ride, and nothing starts until you press **Start surfing**. Surfing is free, and always will be. You have **4 minutes of surfing**, and ride one wave after another for as long as you stay up.
 
 - **One finger.** Hold to drop down the wave, which gives speed. Let go to climb. Hit the top fast enough and you fly. Hold in the air to spin, and let go to level out. The space bar and the down arrow work too. A finger on the screen shows beginners when to press.
 - **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**.
