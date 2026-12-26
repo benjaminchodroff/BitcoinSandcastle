@@ -1,7 +1,7 @@
 // Emails to the owner of the beach: what was sold, for how much, and a link that opens it in the game. The address is a secret in Cloudflare, OWNER_MAIL.
 // Each one waits in a table until Resend has taken it, so none is lost. After ten in a day the rest come together, every two hours, so that codes for signing in still get through.
 import { DAYS } from './ad.js';
-export const SITE = 'https://benjaminchodroff.github.io/BitcoinSandcastle/', AT_ONCE = 10, TOGETHER = 2 * 36e5, AGAIN = 10 * 6e4, KEEP = 7 * 864e5; // how many come at once in a day; how often the others; when to try again; how long one waits
+export const SITE = 'https://bitcoinsandcastle.benchodroff.com/', AT_ONCE = 10, TOGETHER = 2 * 36e5, AGAIN = 10 * 6e4, KEEP = 7 * 864e5; // how many come at once in a day; how often the others; when to try again; how long one waits
 export const STEPS = [q => { q('CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, title TEXT, body TEXT, see TEXT)'); q('CREATE TABLE IF NOT EXISTS told (at INTEGER)'); }];
 const sats = n => `${n.toLocaleString('en')} ${n === 1 ? 'sat' : 'sats'}`, when = t => new Date(t).toUTCString().slice(0, 22) + ' UTC', NAMES = { powder: 'Villa', semi: 'Beach', path: 'Path', wet: 'Surf' };
 export const nameOf = p => p === 'ad' ? 'The board' : `${NAMES[p.split(':')[0]]} #${p.split(':')[1]}`;
