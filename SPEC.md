@@ -306,7 +306,7 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 - **The radio** plays original music, made live by the browser with no recordings: one tune for each beach, and a surf band for surfing. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
 - **The bucket and metal detector** start a walk. **The surfboards** start a surf. **The "Rent Me" board** opens a card about what is coming.
 - **Shadows.** Castles, signs, palms, the radio and the gear all have their shadow from the same sun or moon, lying on the sand. Where a castle's shadow meets something upright, such as the surfboards, it climbs up it. (`js/scene/shade.js`)
-- Signs and gear stand in the gaps, so that nothing covers a plot. The bucket and metal detector are by the palms at the left end, the surfboards by those at the right end. While you hold the phone upright and one of them is out of sight, a small button at that edge of the screen takes you there.
+- Signs and gear stand in the gaps, so that nothing covers a plot. The bucket and metal detector are by the palms at the left end, the surfboards by those at the right end.
 
 ## 12b. Signing in
 
@@ -314,7 +314,7 @@ You can play everything without an account. Only renting the board needs one.
 
 - **One account for the whole game.** Castles, finds, scores and the board all use the same sign-in sheet (`js/ui/signin.js`), and you sign in once. The browser remembers it for 180 days after your last visit.
 - **By email:** you get a code of six digits that works once, for ten minutes. No password, and no address is stored. This works once the owner has set up Resend (`server/SETUP.md`).
-- **With Nostr:** your signer signs a challenge. This needs a browser with a Nostr signer (NIP-07).
+- **With Nostr:** your signer signs a challenge. If the browser has a signer (NIP-07), it is used. If not, the game shows a link, a QR code, and a field for a bunker link, for a signer app on this phone or another one (Nostr Connect, NIP-46). Your key never leaves the app.
 - **What you made before signing in** in this browser goes to the account.
 
 ## 13. Saving, and never losing a castle
