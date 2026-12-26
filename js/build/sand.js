@@ -5,11 +5,12 @@ import { N, TALL, GROUND, SIZE, SIDES, ROUND, WAVE, SLOPE, LOCAL, DRIP, at, insi
 export * from './grid.js';
 export const FORMAT = '2'; // the version of saved castles
 export const ZONES = { powder: { wet: .05, water: 2 }, path: { wet: .3, water: 3 }, semi: { wet: .5, water: 4 }, wet: { wet: .7, water: 5 } }; // water: layers of the ground below the water table
+const WASH = .005, SAP = .01; // how fast waves carry off grains, and take away a castle's hold. A big castle of pressed sand starts to go as soon as they touch it
 export class Sand {
   constructor(zone = 'powder', seed = 1) {
     this.zone = zone; this.mat = new Uint8Array(SIZE); this.coarse = new Uint8Array(SIZE); this.wet = new Float32Array(SIZE); this.pack = new Uint8Array(SIZE); this.crack = new Uint8Array(SIZE);
     this.load = new Float32Array(SIZE); this.arm = new Uint8Array(SIZE); this.firm = new Uint8Array(SIZE); this.held = new Uint8Array(SIZE); this.loose = new Uint8Array(SIZE); this.strain = new Map(); this.falling = []; // see loads.js
-     this.seed = seed; this.table = ZONES[zone].water; this.sea = null; this.fury = 1; this.now = 0; this.quiet = 0; this.washed = 0; this.hi = GROUND; this.pond = new Float32Array(N * N); this.wetTop = false; this.face = 0; this.soft = new Float32Array(N * N); this.lev = new Float32Array(N * N); this.flat = new Float32Array(N * N).fill(this.table); this.failing = false; // face: which side the sea is on. soft: how far each column has lost its hold, 0 to 1. pond: loose water standing on each column
+     this.seed = seed; this.table = ZONES[zone].water; this.sea = null; this.fury = 1; this.rush = 1; /* how many ticks of waves one tick does the work of, to make up for time away */ this.now = 0; this.quiet = 0; this.washed = 0; this.hi = GROUND; this.pond = new Float32Array(N * N); this.wetTop = false; this.face = 0; this.soft = new Float32Array(N * N); this.lev = new Float32Array(N * N); this.flat = new Float32Array(N * N).fill(this.table); this.failing = false; // face: which side the sea is on. soft: how far each column has lost its hold, 0 to 1. pond: loose water standing on each column
     for (let z = 0; z < GROUND; z++) for (let i = z * N * N; i < (z + 1) * N * N; i++) { this.mat[i] = LOCAL; this.wet[i] = z < this.table ? 1 : ZONES[zone].wet; this.pack[i] = 1; }
   }
   random() { this.seed = (this.seed * 48271) % 2147483647; return this.seed / 2147483647; }
@@ -81,20 +82,20 @@ export class Sand {
     if (this.sea === null || this.sea < -WAVE - SLOPE / 2 - .1) return 0; let gone = 0;
     for (let z = GROUND; z < TALL && z < GROUND + this.sea + SLOPE / 2 + WAVE + 1; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const i = at(x, y, z); if (!this.mat[i] || z < TALL - 1 && this.mat[i + N * N]) continue; let hit = Math.min(2.5, this.lev[y * N + x] - z);
-      if (hit > 0 && this.random() < .0008 * this.fury * (1 + .5 * hit) / (1 + .7 * (this.pack[i] % DRIP)) / (this.coarse[i] ? 1.6 : 1)) { this.mat[i] = 0; gone++; }
+      if (hit > 0 && this.random() < WASH * this.fury * this.rush * (1 + .5 * hit) / (1 + .7 * (this.pack[i] % DRIP)) / (this.coarse[i] ? 1.6 : 1)) { this.mat[i] = 0; gone++; }
     }
     this.washed += gone; return gone;
   }
   // Water at the foot of a castle takes away its hold. A piece of the side cracks, breaks loose, and runs down into a wet slope.
   slump() {
     if (this.sea === null && !this.wetTop && !this.failing) return 0; const { mat, wet, pack, coarse, crack, soft, lev, pond } = this, M = N * N, tops = this.tops ||= new Int16Array(M); let moved = 0, any = false; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) tops[y * N + x] = this.top(x, y);
-    const speed = .0018 * this.fury ** .6, broke = [];
+    const speed = SAP * this.fury ** .6 * this.rush, broke = [];
     for (let k = 0; k < M; k++) {
       const h = tops[k]; if (h < GROUND) { soft[k] = 0; continue; } if (this.held[h * M + k]) continue; const x = k % N, y = k / N | 0; let touch = 0, near = 0, bare = 0;
       for (const [dx, dy] of SIDES) { const u = x + dx, v = y + dy, on = inside(u, v, 0), j = on ? v * N + u : k, t = on ? tops[j] : GROUND - 1; if (t >= h) { near = Math.max(near, soft[j]); continue; } if (h - t > 4) bare++; touch = Math.max(touch, lev[j] - t - 1, on && pond[j] > .4 ? pond[j] * 2 : 0); if (on) near = Math.max(near, soft[j]); }
       const foot = at(x, y, GROUND), was = soft[k];
-      if (touch > 0) soft[k] += speed * (1 + .75 * Math.sin(x * .62 + this.now * 1e-5) * Math.cos(y * .53)) * Math.min(2.2, .6 + touch * .35) / (1 + .4 * (pack[foot] % DRIP)) / (coarse[foot] ? 1.5 : 1); else soft[k] = Math.max(0, soft[k] - (this.sea === null && !this.wetTop ? .012 : .0001)); // on dry land it settles again
-if (pond[k] > .02 && h > GROUND + 2) soft[k] += speed * 3; const gap = this.flat[k] > GROUND - 1 || pond[k] > .02 ? 0 : .3; if (near > soft[k] + gap) soft[k] += (near - soft[k] - gap) * .035; // the weakness works its way in
+      if (touch > 0) soft[k] += speed * (1 + .75 * Math.sin(x * .62 + this.now * 1e-5) * Math.cos(y * .53)) * Math.min(2.2, .6 + touch * .35) / (1 + .4 * (pack[foot] % DRIP)) / (coarse[foot] ? 1.5 : 1); else soft[k] = Math.max(0, soft[k] - (this.sea === null && !this.wetTop ? .012 : .0001) * this.rush); // on dry land it settles again
+if (pond[k] > .02 && h > GROUND + 2) soft[k] += speed * 3; const gap = this.flat[k] > GROUND - 1 || pond[k] > .02 ? 0 : .3; if (near > soft[k] + gap) soft[k] += (near - soft[k] - gap) * Math.min(.5, .035 * this.rush); // the weakness works its way in
       if (bare && near > .6 && soft[k] < .6 && this.flat[k] > GROUND - 1) soft[k] += speed * 2; // a bare face with nothing leaning on it soon follows
       if (soft[k] > .28 && soft[k] < .5) for (let z = h; z > h - 9 && z >= GROUND; z--) { const i = at(x, y, z); if (mat[i] && crack[i] < 110) crack[i] = 110; }
       if (was < .5 && soft[k] >= .5) broke.push(k); if (soft[k] > 0) any = true; if (soft[k] > 1) soft[k] = 1;
