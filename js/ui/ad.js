@@ -29,7 +29,7 @@ export class Ad {
   }
   drawn() { const cv = document.getElementById('adShow'); if (cv && ART.pic) cv.getContext('2d').drawImage(ART.pic, 0, 0, cv.width, cv.height); }
   rent() {
-    const G = this.G, go = () => ask({ what: this.mine ? 'Renew the board' : 'Rent the board', note: `${this.d.days} days, on both beaches.`, sats: this.d.price, soon: G.shared.payable ? '' : 'Not open yet.', ...(G.shared.payable ? { clock: () => Date.now() + G.shared.off, buy: () => G.shared.ask('rent', { p: 'ad' }), look: pay => G.shared.ask('paid', { pay }), paid: () => this.open() } : {}) });
+    const G = this.G, go = () => ask({ what: this.mine ? 'Renew the board' : 'Rent the board', note: `${this.d.days} days, on both beaches. A rude or misleading picture is taken down, without a refund.`, sats: this.d.price, soon: G.shared.payable ? '' : 'Not open yet.', ...(G.shared.payable ? { clock: () => Date.now() + G.shared.off, buy: () => G.shared.ask('rent', { p: 'ad' }), look: pay => G.shared.ask('paid', { pay }), paid: () => this.open() } : {}) });
     if (!G.shared.payable) go(); else G.signIn.open({ why: 'Sign in to rent the board. That is how you can change it and renew it later, in any browser.', then: go });
   }
   open() { this.el.hidden = false; this.fresh = null; this.$('#adName').value = this.d.name || ''; this.$('#adLink').value = this.d.link || ''; this.say(''); this.$('.fine').textContent = this.d.left === undefined ? '' : this.d.ver ? `${this.d.left} ${this.d.left === 1 ? 'change' : 'changes'} left. What you change together counts as one.` : ''; const c = this.$('canvas').getContext('2d'); c.fillStyle = '#dfe5e8'; c.fillRect(0, 0, W, H); if (ART.pic) c.drawImage(ART.pic, 0, 0, W, H); }
