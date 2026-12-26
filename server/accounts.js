@@ -13,7 +13,7 @@ const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export class Accounts {
   // dived(which, beach) says what the server knows of a find on a dive: { hour, kind }, or null.
   constructor(q, salt, dived = () => null) {
-    this.dived = dived; this.q = q; this.salt = salt; for (const s of ['accounts (id TEXT PRIMARY KEY, made INTEGER, old TEXT)', 'logins (kind TEXT, val TEXT, acct TEXT, PRIMARY KEY (kind, val))', 'sessions (t TEXT PRIMARY KEY, acct TEXT, until INTEGER)', 'codes (mail TEXT PRIMARY KEY, code TEXT, until INTEGER, tries INTEGER)', 'mails (at INTEGER, mail TEXT, net TEXT)', 'finds (acct TEXT, kind TEXT, n INTEGER, PRIMARY KEY (acct, kind))', 'got (acct TEXT, h INTEGER, b TEXT, i TEXT, PRIMARY KEY (acct, h, b, i))']) q(`CREATE TABLE IF NOT EXISTS ${s}`);
+    this.dived = dived; this.q = q; this.salt = salt; for (const s of ['accounts (id TEXT PRIMARY KEY, made INTEGER, old TEXT)', 'logins (kind TEXT, val TEXT, acct TEXT, PRIMARY KEY (kind, val))', 'sessions (t TEXT PRIMARY KEY, acct TEXT, until INTEGER)', 'dares (c TEXT PRIMARY KEY, until INTEGER)', 'codes (mail TEXT PRIMARY KEY, code TEXT, until INTEGER, tries INTEGER)', 'mails (at INTEGER, mail TEXT, net TEXT)', 'finds (acct TEXT, kind TEXT, n INTEGER, PRIMARY KEY (acct, kind))', 'got (acct TEXT, h INTEGER, b TEXT, i TEXT, PRIMARY KEY (acct, h, b, i))']) q(`CREATE TABLE IF NOT EXISTS ${s}`);
   }
   hide(s) { return sha(this.salt + s); }
   one(s, ...a) { return this.q(s, ...a)[0]; }
@@ -28,6 +28,9 @@ export class Accounts {
     const mail = await this.hide('mail:' + mailOf(address)), given = await this.hide(`code:${mail}:${String(code).replace(/\D/g, '')}`), d = this.one('SELECT * FROM codes WHERE mail = ?', mail); if (!d || d.until < now || d.tries >= TRIES) return { no: 'old' };
     if (given !== d.code) { this.q('UPDATE codes SET tries = tries + 1 WHERE mail = ?', mail); return { no: 'wrong' }; } this.q('DELETE FROM codes WHERE mail = ?', mail); return this.login('mail', mail, now, acct);
   }
+  // A challenge to sign. It is good once, for ten minutes, also if the phone has lost its line meanwhile: it was in the signer app.
+  dare(now) { const c = token(16); this.q('DELETE FROM dares WHERE until < ?', now); this.q('INSERT INTO dares VALUES (?, ?)', c, now + CODE_LASTS); return c; }
+  dared(e, now) { const c = Array.isArray(e?.tags) && e.tags.find(t => Array.isArray(t) && t[0] === 'challenge')?.[1]; if (typeof c !== 'string' || !this.one('SELECT 1 AS y FROM dares WHERE c = ? AND until > ?', c, now)) return ''; this.q('DELETE FROM dares WHERE c = ?', c); return c; }
   // A Nostr key signs a challenge that we made up a moment ago (NIP-42).
   async nostr(e, challenge, now, acct) {
     if (!e || !challenge || e.kind !== 22242 || !/^[0-9a-f]{64}$/.test(e.pubkey) || !/^[0-9a-f]{128}$/.test(e.sig) || !Array.isArray(e.tags) || typeof e.content !== 'string' || !(Math.abs(now / 1000 - e.created_at) < 600)) return { no: 'signature' };

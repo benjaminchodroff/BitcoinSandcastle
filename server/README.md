@@ -63,6 +63,7 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | server | `{k:"surf", came}`, `{k:"surf", left}` | Somebody came or went |
 | both | `{k:"surf", v:[14 numbers]}` | Where a surfer is (`pack` in `js/surf/ride.js`). The server adds `i`, the place, and passes it to the others on that beach. It keeps nothing. About 3 to 7 a second with company, one every 4 seconds alone, at most 15 a second |
 | phone | `{k:"ask", id, do, ...}` | About an account: `code`, `enter`, `dare`, `nostr`, `save`, `out` or `forget` |
+| phone | `{k:"ask", id, do:"link", pub}` | Signing in with a signer app (Nostr Connect): the game will use this key on `/relay` for 15 minutes |
 | phone | `{k:"ask", id, do:"dive", beach}` | Starts a dive. Answered with `{dive, seed, at, reef}`. No account needed |
 | phone | `{k:"ask", id, do:"dived", dive, gear, notes, secs}` | A dive is over: `gear` is `[which, slips]` for each piece sent up, `notes` the photos and finds. Answered with `{kg, reef}`, or `no` and why |
 | phone | `{k:"swim", b, x, y, a, up}` | Where I am diving, about every 1.5 seconds. `{k:"swim", out:1}` when I am out of the water |
@@ -81,3 +82,7 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 ## Try it on your computer
 
 `npm run test:together` starts the server and two phones. By hand: `npx wrangler dev --var ALLOWED_ORIGINS:http://localhost:8080`, `npm start`, then open `http://localhost:8080/?server=ws://localhost:8787`.
+
+## The small relay
+
+`/relay` is a Nostr relay for signing in only (NIP-46, kind 24133). It carries messages between the game and a player's signer app, only for keys announced with `link`, and keeps each for ten minutes, because on a phone only one of the two apps is awake at a time. The messages are encrypted: the server cannot read them. A challenge to sign (`dare`) is kept for the same reason.
