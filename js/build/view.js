@@ -19,8 +19,8 @@ export class View {
   // The light comes from where the sun or moon really is. Only its height is kept within bounds, so that shadows neither vanish nor run off the plot.
   light(lamp, night) { const a = lamp.rel * Math.PI / 180 + this.angle, h = clamp(lamp.alt, 16, 72) * Math.PI / 180, side = Math.sin(a) * Math.cos(h), sea = Math.cos(a) * Math.cos(h); this.sun = [(side - sea) * Math.SQRT1_2, (-side - sea) * Math.SQRT1_2, Math.sin(h)]; this.night = night; }
   // The castle on its own clear sheet. changed: the sand moved since last time.
-  render(s, w, h, { changed = true, beach = true } = {}) {
-    const f = surface(); if (!f.ok || f.lost) return null; const stamp = `${this.local.map(v => v | 0)}`; if (changed || f.of !== s || f.stamp !== stamp) { f.load(s, this.local, COLOURS); f.of = s; f.stamp = stamp; } f.water(s);
+  render(s, w, h, { changed = true, beach = true, heat = null } = {}) {
+    const f = surface(); if (!f.ok || f.lost) return null; const stamp = `${this.local.map(v => v | 0)}`; if (changed || f.of !== s || f.stamp !== stamp) { f.load(s, this.local, COLOURS, heat); f.of = s; f.stamp = stamp; } f.water(s);
     f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, angle: this.angle, sun: this.sun, local: this.local, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: s.sea === null ? ZONES[s.zone].wet : 9, beach }); return f.cv;
   }
   outline(c, z = GROUND - .5) { const m = N - 1, p = [[-.5, -.5], [m + .5, -.5], [m + .5, m + .5], [-.5, m + .5]].map(([X, Y]) => this.screen(X, Y, z)); c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); }
@@ -35,6 +35,9 @@ export class View {
   }
   sheet(c, z) { // the layer being painted, with posts down to the beach
     const m = N - 1; c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = Math.max(1, this.hw * .2); for (const [X, Y] of [[-.5, m + .5], [m + .5, m + .5], [m + .5, -.5]]) { c.beginPath(); c.moveTo(...this.screen(X, Y, GROUND - .5)); c.lineTo(...this.screen(X, Y, z - .5)); c.stroke(); } this.outline(c, z - .5); c.fillStyle = 'rgba(255,255,255,.1)'; c.fill(); c.stroke();
+  }
+  frame(c, [a, b, d, e], z) { // the box around a piece to pick up
+    const [x0, x1] = a < d ? [a, d] : [d, a], [y0, y1] = b < e ? [b, e] : [e, b], p = [[x0 - .5, y0 - .5], [x1 + .5, y0 - .5], [x1 + .5, y1 + .5], [x0 - .5, y1 + .5]].map(([x, y]) => this.screen(...this.back(x, y), z - .5)); c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fillStyle = 'rgba(247,147,26,.28)'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(2, this.hw * .3); c.stroke(); c.strokeStyle = '#f7931a'; c.lineWidth = Math.max(1, this.hw * .15); c.stroke();
   }
   ghost(c, cells, colour) { // where a bucket or stencil will land
     const all = new Set(cells.map(([x, y, z]) => at(x + 64, y + 64, z))), q = this.hw; c.fillStyle = colour; c.globalAlpha = .62;
