@@ -9,6 +9,7 @@ import { where, PARTY } from '../js/dive/mates.js';
 import { Lineup } from './surf.js';
 import { BTCPay } from './btcpay.js';
 import { Pays } from './pays.js';
+import { Scores } from './scores.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const LIVE = 1, PAST = 1000, CROWD = 500; // version of the messages; castles kept after they are over; most phones at once
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -34,7 +35,7 @@ export class Beach extends DurableObject {
       put: d => q.exec('INSERT OR REPLACE INTO castles VALUES (?, ?, ?, ?, ?, ?, ?)', d.p, d.s, d.t, d.f, d.n, d.o, d.w),
       remove: (p, at, why) => ctx.storage.transactionSync(() => { q.exec('INSERT INTO past (p, s, t, f, n, o, at, why) SELECT p, s, t, f, n, o, ?, ? FROM castles WHERE p = ?', at, why, p); q.exec('DELETE FROM castles WHERE p = ?', p); q.exec('DELETE FROM past WHERE id <= (SELECT MAX(id) FROM past) - ?', PAST); }),
     }, (p, now) => this.pays.rent(p, now));
-    this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b)); this.env = env;
+    this.scores = new Scores(rows); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b)); this.env = env;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answers without waking up
     this.lineup = new Lineup((w, m) => this.send(w, m), () => this.people()); for (const w of ctx.getWebSockets()) { const s = w.deserializeAttachment()?.surf; if (s) this.lineup.sit(w, s.beach, s.i, Date.now()); } // awake again: who was surfing?
     this.orders();
@@ -82,11 +83,12 @@ export class Beach extends DurableObject {
     if (m.do === 'nostr') return enter(await A.nostr(m.event, a.dare, now, a.acct));
     if (m.do === 'dive') return say(this.dives.begin(m.beach, a.who, a.net, now)); // no account needed
     if (m.do === 'dived') { const r = this.dives.end(m.dive, a.who, m, now); say(r); if (r.fresh) this.tell({ k: 'reef', reef: this.dives.totals() }); return; }
+    if (m.do === 'board') return say(this.scores.board(a.who, a.acct)); if (m.do === 'score') return say(this.scores.post(a.who, a.acct, m, a.net, now)); // no account needed either
     if (m.do === 'rent') { const r = await this.pays.order(m.p, a.who, a.net, now); return say(r); }
     if (m.do === 'paid') { const r = await this.pays.check({ id: m.pay }, now, a.who); this.granted(r); return say({ state: r.state }); }
     if (!a.acct) return say({ no: 'out' });
     if (m.do === 'save') { const brought = A.bring(a.acct, m.old, a.who.slice(0, 12)); A.save(a.acct, m.items, now); return say({ brought, me: A.bag(a.acct, now) }); }
-    if (m.do === 'out' || m.do === 'forget') { if (m.do === 'forget') { A.forget(a.acct); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.acct === a.acct && w !== ws) { b.acct = null; w.serializeAttachment(b); } } } else await A.out(m.session); a.acct = null; ws.serializeAttachment(a); return say({ out: true }); }
+    if (m.do === 'out' || m.do === 'forget') { if (m.do === 'forget') { A.forget(a.acct); this.scores.forget(a.acct); for (const w of this.ctx.getWebSockets()) { const b = w.deserializeAttachment(); if (b?.acct === a.acct && w !== ws) { b.acct = null; w.serializeAttachment(b); } } } else await A.out(m.session); a.acct = null; ws.serializeAttachment(a); return say({ out: true }); }
     say({ no: 'what' });
   }
   // Which Beach plots are rented, whether one can be rented now, and for how much. Never who has them.

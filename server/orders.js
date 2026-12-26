@@ -6,3 +6,5 @@ export const ORDERS = [
   // { id: 1, at: '2026-12-25T03:30:00Z', do: 'remove', plot: 'path:3', name: 'Fort' },
   { id: 1, at: '2026-12-25T03:49:41Z', do: 'remove', plot: 'path:12', name: 'Order test' }, // a test: the owner's orders work
 ];
+// Names that are not shown on the board of high scores, in small letters and without spaces. Such a player is called Surfer there.
+export const HIDDEN = [];
