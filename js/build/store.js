@@ -1,11 +1,11 @@
-// The castles on this phone, and those on the shared beach. Free plots are shared once the server has answered; everything else stays here.
+// The castles on this phone, and those on the shared beach. All plots are shared once the server has answered.
 import { Sand, FORMAT, N, GROUND } from './sand.js';
 import { PLOTS } from '../scene/layout.js';
 import { cleanName } from './file.js';
-import { FREE, isDry, due, trample, hitsBy, CLEAR } from './free.js';
+import { due, trample, hitsBy, CLEAR } from './free.js';
 import { flooded } from './flood.js';
 let shared = null; export const join = s => { shared = s; };
-const on = p => !!shared?.on(p);
+const on = p => !!shared?.on(p), rentedOut = p => { const r = shared.rented(p); return !!r && !r.mine; };
 const key = p => `castle:${p.zone}:${p.n}`;
 const lost = p => `lost:${p.zone}:${p.n}`;
 const raw = p => { try { return localStorage.getItem(key(p)); } catch { return null; } };
@@ -33,7 +33,7 @@ export function rescue(p) { try { const d = JSON.parse(localStorage.getItem(lost
 export function standing(now = Date.now()) { const out = []; for (const p of PLOTS) { const d = peek(p); if (!d || !d.s) continue; if (flooded(p, d.t, now)) { if (load(p).locked) continue; wash(p); continue; } const at = due(p, d), s = (now - at) / 1000; if (s * 1000 > CLEAR) { if (load(p).locked) continue; clear(p); continue; } const n = s > 0 ? hitsBy(s) : 0; out.push({ plot: p, at, same: `${n}:${d.s}`, sand: () => { const k = load(p); return !k || k.locked ? null : n ? trample(k.sand, n) : k.sand; } }); } return out; }
 
 // ---- keeping in step with the shared beach
-const open = PLOTS.filter(p => p.zone !== 'powder'), find = k => open.find(p => `${p.zone}:${p.n}` === k);
+const open = PLOTS, find = k => open.find(p => `${p.zone}:${p.n}` === k);
 // A castle of ours that has no plot any more is never thrown away: it waits here until it is put back.
 const ASIDE = 'aside:';
 export function aside(p) { try { const text = raw(p); if (!text) return false; localStorage.setItem(`${ASIDE}${p.zone}:${p.n}:${Date.now()}`, text); localStorage.removeItem(key(p)); return true; } catch { return false; } }
@@ -45,7 +45,7 @@ export function meet(now = Date.now()) {
   let kept = 0; for (const p of open) {
     if (!on(p)) continue; if (shared.wait.has(`${p.zone}:${p.n}`)) continue; let d; try { d = JSON.parse(raw(p)); Sand.load(d.s, p.zone); } catch { continue; } const r = shared.get(p);
     if (flooded(p, d.t, now)) { try { localStorage.setItem(lost(p), raw(p)); localStorage.removeItem(key(p)); } catch { /* full */ } continue; } if (now > due(p, d) + CLEAR) { try { localStorage.removeItem(key(p)); } catch { /* private */ } continue; }
-    if (r && !r.mine || !r && d.u || !FREE[p.zone] && !shared.rented(p)?.mine) { if (aside(p)) kept++; } else if (!d.u && (!r || !r.f && d.t > r.t)) shared.put(p, d.s, { done: d.f || 0, name: d.n || '', t: d.f || d.t });
+    if (r && !r.mine || !r && d.u || rentedOut(p)) { if (aside(p)) kept++; } else if (!d.u && (!r || !r.f && d.t > r.t)) shared.put(p, d.s, { done: d.f || 0, name: d.n || '', t: d.f || d.t });
   } return kept;
 }
 // What the server said about one plot. Returns true if a castle of ours was put aside.

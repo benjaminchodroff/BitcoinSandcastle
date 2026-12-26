@@ -7,6 +7,7 @@ import { Director } from './life/director.js';
 import { Sound } from './sound.js';
 import { Handover, REAL, PEEK, QUICK } from './handover.js';
 import { setupUI } from './ui/dom.js';
+import { Loading } from './ui/loading.js';
 import { Yard } from './build/yard.js';
 import { Walk } from './comb/walk.js';
 import { Dive } from './dive/dive.js';
@@ -22,6 +23,7 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch { retu
 const G = {
   offset: q.get('t') ? Date.parse(q.get('t')) - Date.now() : 0, fast: false, peek: false, t: 0, cam: 0, vw: 1168, now: 0, glide: 0,
   life: new Director(), sound: new Sound(store),
+  load: new Loading(),
   get radio() { return this.sound.radio; }, get beach() { return this.turn.id; }, get k01() { return this.turn.k; },
   get isLive() { return !this.offset && !this.fast; },
   setTime(t) { this.offset = t - Date.now(); this.cut = true; }, goLive() { this.offset = 0; this.fast = false; this.peek = false; this.cut = true; }, setFast(v) { this.fast = v; },
@@ -75,7 +77,7 @@ function frame(ms) {
   const to = shown(), T = G.turn;
   if (G.cut) { if (to !== T.id || T.busy) T.snap(to); G.cut = false; }           // testing: moved the clock
   else if (!T.busy && to !== T.id) { T.start(to, G.t, G.fast ? QUICK : G.peeked ? PEEK : REAL); G.peeked = false; }
-  const times = T.update(dt, G.t); G.radio.tune(G.surf.open ? 'surf' : T.id); // surfing has its own tune
+  const times = T.update(dt, G.t); G.radio.tune(G.surf.open && G.surf.ready ? 'surf' : T.id); // surfing has its own tune, once it starts
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
   G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, cam: G.cam, vw: G.vw, music: G.radio.playing, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
   G.life.update(G.S, dt);
@@ -84,8 +86,9 @@ function frame(ms) {
   if (G.walk.open) { G.walk.frame(dt, G.S); requestAnimationFrame(frame); return; }
   if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
   if (G.wear.tick(G.S, dt) | G.yard.changed()) G.castles = null;
-  if (!G.castles || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
-  c.setTransform(G.k, 0, 0, G.k, 0, 0); drawScene(c, G.S, G.life); G.ui.refresh();
+  if (!G.castles || G.yard.busy || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
+  if (G.load.on) { G.load.step(G.castles.length, G.castles.length + G.yard.busy); if (!G.yard.busy) G.load.end(G.sound.want && !G.testing); }
+  c.setTransform(G.k, 0, 0, G.k, 0, 0); if (!G.load.on || !G.yard.busy) drawScene(c, G.S, G.life); G.ui.refresh();
   requestAnimationFrame(frame);
 }
 navigator.storage?.persist?.().catch?.(() => {}); // ask the browser not to tidy castles away

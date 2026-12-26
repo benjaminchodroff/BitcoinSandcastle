@@ -9,7 +9,7 @@ export class Sound {
     document.addEventListener('visibilitychange', () => document.hidden ? away() : back());
     addEventListener('pagehide', away); addEventListener('pageshow', back); addEventListener('focus', back);
     // Some phones refuse to restart sound without a touch, so any touch will do it.
-    for (const k of ['pointerup', 'touchend', 'keydown']) document.addEventListener(k, () => { if (this.want && !this.radio.playing) this.play(); });
+    for (const k of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(k, () => { if (this.want && !this.radio.playing) this.play(); });
   }
   play() {
     if (this.stuck || this.radio.frozen) { this.radio.reset(); this.stuck = false; } // the phone took the sound away for good: start afresh

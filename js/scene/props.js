@@ -8,7 +8,7 @@ export const PROPS = [
   { id: 'ad', s: .8, hit: [-52, -80, 104, 86], label: 'Advert board', draw: adBoard },
   { id: 'sign', s: .8, hit: [-71, -84, 142, 90], label: 'Beach sign', draw: sign },
   { id: 'radio', s: .85, hit: [-32, -48, 64, 56], label: 'Radio', draw: radio },
-  { id: 'comb', s: .76, hit: [-25, -46, 50, 52], label: 'Bucket and metal detector', draw: comb },
+  { id: 'comb', s: 1.12, y: 500, hit: [-38, -66, 78, 74], label: 'Bucket and metal detector', draw: comb },
   { id: 'dive', s: 1.12, y: 500, hit: [-44, -96, 85, 104], label: 'Dive flag and tank', draw: dive },
   { id: 'surf', s: 1.12, y: 502, hit: [-42, -102, 90, 110], label: 'Surfboard', draw: surfboards },
 ].filter(p => !AWAY.includes(p.id)).map(p => ({ ...p, x: PLACES[p.id], y: p.y || LINE }));

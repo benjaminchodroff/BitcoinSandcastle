@@ -70,10 +70,10 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 |---|---|---|---|---|---|
 | **Surf** | `wet` | 15 | Wet | Until the waves take it | Free |
 | **Beach** | `semi` | 15 | Half wet | Until high tide | From 1 sat |
-| **Path** | `path` | 13 | Damp | 30 minutes after it is finished | Free |
+| **Path** | `path` | 14 | Damp | 30 minutes after it is finished | Free |
 | **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
 
-A plot is called by its name and number, such as "Villa #5". Every plot can be built on without paying, but castles on Villas, and on Beach plots that are not rented, are seen only on the phone that made them.
+A plot is called by its name and number, such as "Villa #5". Every plot can be built on without paying, and everybody sees every castle, on every phone and in every browser. The first to build on an empty plot has it, and only the browser that built a castle can change it. Until bidding opens, a Villa stays with whoever built there first.
 
 **Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. In Play every castle is seen from the same distance, so that grains look the same size; a very big one from further back. Zoom, the countdown and the camera are along the bottom. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
@@ -87,7 +87,7 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 
 - **The price** is 1 sat while fewer than half of the 15 plots are rented. Then it doubles with each one more, up to 256 sats for the last.
 - **Not before high tide:** a plot cannot be rented in the last half hour before the water comes, or while it is there.
-- **A castle you had built there before** is shown to everybody as soon as you rent the plot. If somebody else rents it, yours is kept, and can be put on another plot.
+- **Renting keeps the plot for you alone.** Without it, anybody may build on an empty Beach plot. A plot where somebody else has a castle cannot be rented.
 - **If the game is closed while you pay,** the plot is yours when you open it again.
 - **If BTCPay is down,** the game says "🛟", makes no invoice, and charges nothing.
 - **Your rent belongs to this phone.** Another phone cannot use it, even with the same account.
@@ -173,7 +173,7 @@ The Path and the Villas are never reached by the tide.
 
 Tap the castle's name at the top, or **More** in Build.
 
-- **Name.** Letters and digits of any language, with spaces, up to 24 characters. Anything else is left out. It is shown when someone taps the plot. A finished castle's name cannot be changed.
+- **Name.** Letters and digits of any language, with spaces, up to 20 characters. The whole name shows on the button: long ones in smaller letters. Anything else is left out. It is shown when someone taps the plot. A finished castle's name cannot be changed.
 - **Polaroid** (the camera button). A picture of the castle as it stands, at this moment's light and tide, in a white frame with its name, the beach and the date. A PNG, 1160 × 1400, to download, or to share where the phone allows it. Polaroids are made on the phone and not sent anywhere.
 - **Export** writes the castle to a file. **Import** puts a castle from a file on the open plot, in place of what is there. It asks first if you have built something, and Undo brings that back.
 - **Other tools** may make castle files. The format is published in [CASTLE-FORMAT.md](CASTLE-FORMAT.md), with a schema, an example and a checker. A file that breaks any rule is refused with the reason, and nothing changes. An accepted castle still has to stand up: the sand obeys the same physics.
@@ -182,7 +182,7 @@ Tap the castle's name at the top, or **More** in Build.
 
 Tap the bucket and metal detector on the beach. You see the sand from above, with yourself in the middle.
 
-- **Moving.** Hold a finger where you want to go, or tap a spot. Tap something to walk over and pick it up. Arrow keys work too. By night you carry a torch.
+- **Moving.** Hold a finger where you want to go, or tap a spot. Tap something to walk over and pick it up. Tap several things and they are picked up one after the other, in that order, with a number on each. A tap on the sand calls it off. With the metal detector in hand, it is the head of the detector that goes to the spot you tap, or follows your finger. Arrow keys work too. By night you carry a torch. Your footprints stay until a wave washes over them.
 - **On the sand** lie 84 things at a time, most of the shells near the water's edge.
 - **Under the sand** lie 34 more. Take the metal detector: it beeps faster and higher, and its rings grow, the closer it is. Press Dig when it is right on top.
 - **Critters** are seen, not taken. They run off when you come close.
@@ -257,10 +257,10 @@ The first version of diving had other things to find, which nobody loses: oyster
 
 ## 11. Surfing
 
-Tap the surfboards. A short screen shows how to ride, and nothing starts until you press **Start surfing**. Surfing is free, and always will be. You have **1 minute of surfing** to get the highest score you can.
+Tap the surfboards. A short screen shows how to ride, and nothing starts until you press **Start surfing**. Surfing is free, and always will be. You have **1 minute of surfing** and **3 wipeouts** to get the highest score you can.
 
 - **One finger.** Hold to drop down the wave, which gives speed. Let go to climb. Hit the top fast enough and you fly. Hold in the air to spin, and let go to level out. The space bar and the down arrow work too. A finger on the screen shows beginners when to press.
-- **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**.
+- **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**. Time in the tube counts only if you come out of it standing.
 - **A wave** lasts 24 seconds. Then it dies down and the next one rises. They come in sets of 6, each a little bigger and a little faster than the last, and then the set starts again.
 - **Surfing together.** Up to 10 surfers share each beach. Everybody has the same wave at the same moment, by the server's clock, and sees the others ride it. Each has a board and shirt in another colour. The colours are at the top, each with the points of its best ride so far, best first; an arrow at the edge shows who is out of sight. Tap 🤙 to greet. Nobody can push or block anybody.
 - **When a beach is full**, or there is no connection, you surf the same waves alone.
@@ -282,11 +282,11 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 - **Tap them.** A surfer takes you surfing. A gull dives, and comes up with a fish. A cloud goes poof. A sailboat, a windsurfer, a dhow or a fishing boat turns around. A crab runs off and digs itself in. A palm drops a coconut.
 - **The radio** plays original music, made live by the browser with no recordings: one tune for each beach, and a surf band for surfing. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
 - **The bucket and metal detector** start a walk. **The surfboards** start a surf. **The "Rent Me" board** opens a card about what is coming.
-- Signs and gear stand in the gaps, so that nothing covers a plot. The surfboards are by the palms at the right end.
+- Signs and gear stand in the gaps, so that nothing covers a plot. The bucket and metal detector are by the palms at the left end, the surfboards by those at the right end.
 
 ## 13. Saving, and never losing a castle
 
-Your own castles are kept in the browser that built them, and those on the free plots on the server too. Clearing the browser's data, or using a private tab, loses Villa and Beach castles. Export keeps a copy.
+Every castle is kept on the server, and your own in the browser that built them too. They stand until the tide, a visitor or their builder takes them. After clearing the browser's data, or from a private tab, your castles still stand, but they can no longer be changed. Export keeps a copy.
 
 **Nobody may lose a castle to a new version of the game.** So:
 

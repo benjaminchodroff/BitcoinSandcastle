@@ -12,10 +12,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), ni
 export class Board {
   constructor(root, G, done) {
     this.G = G; const el = this.el = document.createElement('div'); el.id = 'surfBoard'; el.className = 'panel'; el.hidden = true;
-    el.innerHTML = `<h2>High scores</h2><ol></ol><p class="mine"></p><form><label for="surfName">Your name on the board</label><div><input id="surfName" maxlength="${NAME}" autocomplete="nickname" enterkeyhint="done" placeholder="Any name"><button class="go" ${pic('done', 'Save')}</button></div><p class="said" role="status"></p></form><div id="surfAcc"></div><div class="btns"><button type="button" data-b="back" ${pic('back', 'Back')}</button></div>`; root.append(el);
+    el.innerHTML = `<h2>Top 10</h2><ol></ol><p class="mine"></p><form><label for="surfName">Your name on the board</label><div><input id="surfName" maxlength="${NAME}" autocomplete="nickname" enterkeyhint="done" placeholder="Any name"><button class="go" ${pic('done', 'Save')}</button></div><p class="said" role="status"></p></form><div id="surfAcc"></div><div class="btns"><button type="button" data-b="back" ${pic('back', 'Back')}</button></div>`; root.append(el);
     this.$ = q => el.querySelector(q); this.$('[data-b=back]').onclick = () => { el.hidden = true; done(); }; accountBox(this.$('#surfAcc'), G.account, { head: 'Prove that it is you', out: 'Sign in, and your name gets a green tick. Nobody else can use it then.', inn: 'Your name has a green tick, and nobody else can use it.' });
     this.$('form').onsubmit = async e => { e.preventDefault(); const n = nice(this.$('#surfName').value), was = nameOf(); try { localStorage.setItem('surfer', n); } catch { /* private mode */ } this.$('#surfName').value = n; this.$('#surfName').blur(); this.say(''); const r = await this.send(n, was); if (r?.no) { if (r.no === 'taken') try { localStorage.setItem('surfer', was); } catch { /* private mode */ } this.say(WHY[r.no] || WHY.bad); } else this.say(!n ? 'You are off the board.' : r ? 'Saved.' : 'Saved. Surf once, and you are on the board.'); };
     G.account.hear(() => { if (G.account.in && !this.was && nameOf()) this.send(); this.was = G.account.in; });
+  }
+  // Your own best, and the record of everybody, in a line or two. Asks the server for the record if it is not known yet.
+  top(el, mine = best()) {
+    const show = () => { const t = this.last?.top[0]; el.innerHTML = [records(mine), t ? `All-time record <b>${t.s.toLocaleString('en')}</b> by ${t.me ? 'you' : esc(t.n)}` : ''].filter(Boolean).join('<br>'); }; show(); if (!this.last || Date.now() - (this.asked || 0) > 6e4) { this.asked = Date.now(); this.G.shared.ask('board').then(r => { if (!r.no) { this.last = r; show(); } }); }
   }
   say(t) { this.$('.said').textContent = t; }
   // Sends our best, if we have a name. The server keeps whichever is higher.

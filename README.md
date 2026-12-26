@@ -2,7 +2,7 @@
 
 A mobile beach game, best played sideways. Upright phones get a taller beach to swipe along. By day the beach is **Mamsha** in Abu Dhabi. Once Mamsha's sunset has faded, the sign spins and it becomes **Playa El Zonte** in El Salvador, until first light in the UAE.
 
-**Done:** the living beach; castle building and sand physics; walking the beach for finds; sharing the free plots with everyone; surfing; renting a Beach plot over Lightning, once the owner's BTCPay Server is connected. **Next:** bidding for Villas.
+**Done:** the living beach; castle building and sand physics; walking the beach for finds; sharing every castle with everyone; surfing; renting a Beach plot over Lightning, once the owner's BTCPay Server is connected. **Next:** bidding for Villas.
 
 - **[SPEC.md](SPEC.md)**: what the game is and how everything works, live and planned
 - **[CASTLE-FORMAT.md](CASTLE-FORMAT.md)**: the castle file format, for tools that make their own sandcastles
@@ -48,7 +48,7 @@ There is no build step: the browser loads small modules directly. A test keeps e
 
 Every new version must open the castles of every version before it. `tests/saves` holds castles saved by each one, and publishing stops if any of them no longer opens whole. When the saved format changes: raise `FORMAT` in `js/build/sand.js`, keep the old reader, and add a sample saved by the new format. Never edit or delete a sample.
 
-The game also keeps the original of any castle it upgrades, and leaves alone any castle it cannot read. A castle that loses its plot to somebody else is put aside on the phone, never deleted. Villas and Beach plots still live only in the browser that built them, so clearing its data, or a private tab, loses them.
+The game also keeps the original of any castle it upgrades, and leaves alone any castle it cannot read. A castle that loses its plot to somebody else is put aside on the phone, never deleted. Every castle is on the server too, so it stands even if its builder's browser forgets it.
 
 ## Plots
 

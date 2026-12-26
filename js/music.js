@@ -2,6 +2,8 @@
 // Mamsha: oud and hand drum in the Hijaz mode, over a maqsum beat.
 // El Zonte: marimba, bass and guiro in an easy Salvadoran cumbia feel.
 // Surfing: twanging guitar, brass and rolling drums, like a surf band of the sixties.
+import { context, drop } from './audio.js';
+const LEVEL = { mamsha: 1, zonte: 1, surf: .55 }; // the surf band plays under the sounds of the ride
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 
 // Melodies: [step in eighths (Mamsha) or sixteenths (El Zonte), midi note, length in steps]
@@ -56,14 +58,15 @@ export class Radio {
     this.verb.connect(wet).connect(this.master); this.water = ctx.createBiquadFilter(); this.water.type = 'lowpass'; this.water.frequency.value = this.sunk ? 420 : 20000; this.master.connect(this.water).connect(comp).connect(ctx.destination);
     const n = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nb = n.getChannelData(0);
     for (let i = 0; i < nb.length; i++) nb[i] = Math.random() * 2 - 1;
-    this.noise = n; this.bus = {};
-    for (const id of ['mamsha', 'zonte', 'surf']) { const g = this.bus[id] = ctx.createGain(); g.gain.value = id === this.beach ? 1 : 0; g.connect(this.master); g.connect(this.verb); }
+    this.noise = n; this.bus = {}; for (const id in LEVEL) this.wire(id);
   }
+  // A band plays into its own channel, a bar ahead. A new channel leaves behind everything it had still to play, so that nothing old is heard when it starts again.
+  wire(id, v = id === this.beach ? LEVEL[id] : 0) { const old = this.bus[id]; old?.disconnect(); const g = this.bus[id] = this.ctx.createGain(); g.gain.value = v; g.connect(this.master); g.connect(this.verb); return g; }
   // Must be called from a tap: phones do not allow sound before one.
   start() {
-    if (!this.ctx) this.setup(new (window.AudioContext || window.webkitAudioContext)());
+    if (!this.ctx) this.setup(context());
     this.ctx.resume().catch(() => {}); this.on = true; this.fade(.55, .6);
-    if (!this.timer) { this.next = this.ctx.currentTime + .15; this.bar = 0; this.seen = -1; this.timer = setInterval(() => { this.watch(); this.pump(this.ctx.currentTime + .6); }, 150); }
+    if (!this.timer) { for (const id in LEVEL) this.wire(id); this.next = this.ctx.currentTime + .15; this.bar = 0; this.seen = -1; this.timer = setInterval(() => { this.watch(); this.pump(this.ctx.currentTime + .6); }, 150); }
   }
   stop() {
     this.on = false; if (!this.ctx) return;
@@ -75,14 +78,16 @@ export class Radio {
   get playing() { return this.on && this.ctx.state === 'running' && !this.frozen; }
   sleep() { this.on = false; clearInterval(this.timer); this.timer = null; if (this.ctx) { this.master.gain.cancelScheduledValues(0); this.master.gain.value = 0; this.ctx.suspend().catch(() => {}); } } // straight away, when the player leaves
   under(on) { this.sunk = on; this.water?.frequency.setTargetAtTime(on ? 420 : 20000, this.ctx.currentTime, .3); } // heard from under water
-  reset() { this.sleep(); this.ctx?.close().catch(() => {}); this.ctx = null; this.frozen = false; }
+  reset() { this.sleep(); drop(); this.ctx = null; this.frozen = false; }
   fade(v, s) { const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); }
   tune(id) {
     if (id === this.beach) return; this.beach = id; if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    for (const k in this.bus) this.bus[k].gain.setTargetAtTime(k === id ? 1 : 0, t, .7);
-    this.bar = 0; this.next = Math.max(this.next || 0, t + 1);
+    this.wire(id, 0); for (const k in this.bus) this.bus[k].gain.setTargetAtTime(k === id ? LEVEL[k] : 0, t, id === 'surf' ? .12 : .7);
+    this.bar = 0; this.next = id === 'surf' ? t + .2 : Math.max(this.next || 0, t + 1);
   }
+  // Makes room for a sound for a moment.
+  duck(s = .3) { const g = this.bus?.[this.beach]?.gain; if (!g || !this.on) return; const t = this.ctx.currentTime, l = LEVEL[this.beach]; g.cancelScheduledValues(t); g.setTargetAtTime(l * .4, t, .03); g.setTargetAtTime(l, t + s, .18); }
   pump(until) {
     if (this.next < this.ctx.currentTime) this.next = this.ctx.currentTime + .1; // the phone was asleep
     while (this.next < until) { this.next += this[this.beach](this.next, this.bar); this.bar++; }

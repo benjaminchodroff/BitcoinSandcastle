@@ -28,7 +28,7 @@ One red grain, in the middle of the plot:
 |---|---|---|
 | `format` | yes | Always `"bitcoin-sandcastle"` |
 | `version` | yes | `1` |
-| `name` | no | Letters and digits of any language, with single spaces between words. At most 24 characters, in Unicode NFC. No punctuation or emoji. `""` means no name |
+| `name` | no | Letters and digits of any language, with single spaces between words. At most 24 characters, in Unicode NFC; the game keeps the first 20. No punctuation or emoji. `""` means no name |
 | `size` | yes | Always `[48, 48, 56]`: cells along x, along y, and up |
 | `kinds` | yes | The kinds of sand used, 1 to 400 of them |
 | `cells` | yes | The sand above the beach |
