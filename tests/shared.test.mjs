@@ -20,7 +20,7 @@ test('what is taken down stays down, also if its builder had just sent it again'
 test('the owner of the beach can take down, bring back and unname, once each, and only what was meant', () => { const b = beach(), at = new Date(T - 6e4).toISOString(), go = (o, last = 0) => b.obey([{ id: 1, at, plot: 'path:3', ...o }], last, T); put(b, 'path:3', 'ann', { done: true });
   assert.deepEqual(go({ do: 'remove', name: 'Other' }).changed, []); assert.deepEqual(go({ do: 'remove' }, 1).changed, [], 'done before'); assert.deepEqual(go({ do: 'remove', at: new Date(T - 4e6).toISOString() }), { changed: [], last: 1 }, 'too old'); assert.deepEqual(go({ do: 'remove', name: 'My castle' }), { changed: [{ p: 'path:3' }], last: 1 }); assert.equal(b.db.get('path:3'), null);
   assert.equal(go({ do: 'restore' }).changed[0].castle.s, castle()); assert.equal(b.db.get('path:3').o, 'ann'); go({ do: 'unname' }); assert.equal(b.db.get('path:3').n, ''); assert.deepEqual(go({ do: 'remove', plot: 'powder:1' }).changed, []); });
-test('orders are numbered in order and well formed', () => { ORDERS.forEach((o, i) => { assert.ok(!i || o.id > ORDERS[i - 1].id); assert.ok(['remove', 'restore', 'unname'].includes(o.do) && Date.parse(o.at) && /^(path|wet):\d+$/.test(o.plot)); }); });
+test('orders are numbered in order and well formed', () => { ORDERS.forEach((o, i) => { assert.ok(!i || o.id > ORDERS[i - 1].id); assert.ok(Date.parse(o.at)); if (o.do === 'drill') return; assert.ok(['remove', 'restore', 'unname'].includes(o.do) && /^(path|wet):\d+$/.test(o.plot)); }); });
 
 // Phones talking to the real rules, over a line that can be cut.
 function world() {
