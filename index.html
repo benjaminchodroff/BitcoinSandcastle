@@ -21,7 +21,7 @@
 #load.gone { opacity: 0; pointer-events: none; } #load [hidden] { display: none; }
 #load img { background: #e9bf78; width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 8px 26px rgba(20, 15, 40, .3); } #load b { font: 34px/1.1 "Caveat Brush", cursive; color: #fff; text-shadow: 0 2px 8px rgba(10, 40, 80, .55); }
 #load .bar { width: 220px; height: 14px; border-radius: 9px; background: rgba(255, 255, 255, .75); overflow: hidden; } #load .bar i { display: block; height: 100%; width: 4%; border-radius: 9px; background: #f7931a; transition: width .25s; }
-#load p { margin: 0; min-height: 21px; } #load button { min-width: 180px; min-height: 52px; border: 0; border-radius: 14px; background: #c8402f; color: #fff; font: 700 19px Figtree, system-ui, sans-serif; cursor: pointer; }
+#load p { margin: 0; min-height: 21px; } #load button { min-width: 180px; min-height: 52px; border: 0; border-radius: 14px; background: #c8402f; color: #fff; font: 700 19px Figtree, system-ui, sans-serif; cursor: pointer; } #load .second { min-width: 0; min-height: 44px; padding: 0 18px; background: rgba(255, 249, 236, .92); color: #2c2430; font-size: 16px; } #load .second svg { width: 20px; height: 20px; margin-right: 7px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @media (max-height: 430px) { #load { gap: 8px; } #load img { width: 84px; height: 84px; } }
 </style>
 <!-- files -->
 <link rel="modulepreload" href="js/audio.js">
@@ -104,16 +104,18 @@
 <link rel="modulepreload" href="js/ui/ad.js">
 <link rel="modulepreload" href="js/ui/cards.js">
 <link rel="modulepreload" href="js/ui/dom.js">
+<link rel="modulepreload" href="js/ui/install.js">
 <link rel="modulepreload" href="js/ui/loading.js">
 <link rel="modulepreload" href="js/ui/signin.js">
 <link rel="modulepreload" href="js/world.js">
 <!-- /files -->
 </head>
 <body>
-<div id="load"><img src="icon.svg" alt="" fetchpriority="high"><b>Bitcoin Sandcastle</b><div class="bar"><i></i></div><button hidden></button><p role="status">Loading</p></div>
+<div id="load"><img src="icon.svg" alt="" fetchpriority="high"><b>Bitcoin Sandcastle</b><div class="bar"><i></i></div><button hidden></button><p role="status">Loading</p><button class="second" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500V15M8 11l4 4 4-4M5 20h14"/></svg>Install</button></div>
 <script>
 // How much has arrived: counts the files of the game as they come in.
 (function () {
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.offer = e; }); // see js/ui/install.js
   var el = document.getElementById('load'), all = document.querySelectorAll('link[rel=modulepreload]').length, best = 4, t0 = Date.now();
   window.loaded = function (n) { best = Math.max(best, n); el.querySelector('i').style.width = best + '%'; if (el.querySelector('button').hidden) el.querySelector('p').textContent = 'Loading ' + Math.round(best) + '%'; };
   var again = function (why) { var b = el.querySelector('button'); if (!el.isConnected || !b.hidden) return; b.hidden = false; b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; el.querySelector('p').textContent = why; };
@@ -126,7 +128,7 @@
 <canvas id="beach" aria-label="A beach with sea, sand plots, a sign and a radio"></canvas>
 <nav id="things" class="sr" aria-label="Things on the beach"></nav>
 <section id="card" class="panel" hidden>
-  <button id="cardClose" class="x" aria-label="Close">×</button><h2 id="cardTitle"></h2><div id="cardBody"></div><div class="acts"><button id="cardAction" class="go" hidden></button><button id="cardPay" class="go pay" hidden></button></div><div id="cardAcc" hidden></div><button id="cardTest" class="plain" hidden>Testing</button>
+  <button id="cardClose" class="x" aria-label="Close">×</button><h2 id="cardTitle"></h2><div id="cardBody"></div><div class="acts"><button id="cardAction" class="go" hidden></button><button id="cardPay" class="go pay" hidden></button></div><div id="cardAcc" hidden></div><button id="cardInstall" class="plain" hidden>Install on this device</button><button id="cardTest" class="plain" hidden>Testing</button>
 </section>
 <section id="test" class="panel" hidden>
   <button id="testClose" class="x" aria-label="Close">×</button><h2>Testing</h2>
