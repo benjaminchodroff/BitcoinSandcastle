@@ -1,6 +1,6 @@
 # Setting up sign-in by email
 
-Status on 26 December 2026: **not set up yet.** Until it is, the game says that signing in by email is not set up yet. Then only people with a Nostr signer can sign in, and only they can rent the board. Everything else works. No code has to change: the steps below are all in Resend and Cloudflare, and can be done from a phone.
+Status on 26 December 2026: **set up**, with a domain of its own. The steps are kept here for the next time. No code has to change: the steps below are all in Resend and Cloudflare, and can be done from a phone.
 
 You need a [Resend](https://resend.com) account, a domain of your own, and the Cloudflare account that runs the server. **Never put the API key in this repository or in a chat.** It goes from Resend straight into Cloudflare.
 
@@ -52,7 +52,7 @@ To change it, make a new key in Resend, replace `RESEND_KEY` in Cloudflare, chec
 
 ## Nostr
 
-Needs no setup, and works already. The button appears only in a browser with a Nostr signer (NIP-07), which browsers on an iPhone usually do not have.
+Needs no setup, and works already. In a browser without a Nostr signer (NIP-07) it offers to use a signer app (NIP-46).
 
 ## Optional: stop the failing preview builds
 
