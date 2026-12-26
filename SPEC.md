@@ -238,6 +238,21 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 - **Limits:** 3 finds a day for one player, and 6 for one network. Walking is always free, and paying for anything never improves the chances.
 
 
+**Selling finds.** In Finds, players who are signed in can sell what they picked up. It opens with the same keys as hidden sats.
+
+| Find | Points |
+|---|---|
+| Common | 1 |
+| Common rubbish | 3 |
+| Uncommon, also a plastic bag | 5 |
+| Rare | 40 |
+| Very rare | 300 |
+
+- **10% of all sats the game receives** goes into a treasury, apart from the 2% that is hidden. The owner can add some.
+- **Shared out by points.** Each week gives out a quarter of the treasury. On Monday at 00:00 UTC it is divided by the points of everybody who sold something. One player gets 20% of them at most. So it never runs dry, and nobody knows the exact price before. If there was nothing to give, the points count for the next week.
+- **What can be sold:** finds from the beach that the server has checked, picked up while signed in: 40 finds an hour and 150 a day at most. Critters are only seen, not taken, so they cannot be sold. Sold finds leave the bag. "Keep one of each" leaves the collection whole.
+- **Payout:** from **100 sats**, once a week for each player, after the captcha, by Lightning. Smaller amounts stay in the purse. One network gets 3 payouts a week. What nobody takes within a day goes back into the purse. (`server/market.js`, `js/comb/worth.js`)
+
 ## 10. Scuba
 
 **Put away for now** (25 December 2026). The dive flag is not on the beach, so nobody can start a dive. Everything below still works in the code, and comes back by taking `dive` off the list `AWAY` in `js/scene/props.js`. Finds, photos and totals from earlier dives are kept.
