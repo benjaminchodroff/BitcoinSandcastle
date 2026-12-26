@@ -74,6 +74,8 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | phone | `{k:"ask", id, do:"rode", run, rides, name}` | It is over: what the finger did, as `js/surf/tape.js` writes it. The server rides it again and counts the points. Answered like `board`, or `no` |
 | phone | `{k:"coil", b, x, y}` | Where the detector is, when signed in. Answered with `{k:"coil", v}`: how loud, 0 to 1 |
 | phone | `{k:"ask", id, do:"dig", b, x, y}` | Digs for hidden sats. `{find: {id, n, until}}` if there were any |
+| phone | `{k:"ask", id, do:"sell", keep}` | Sells finds for points; `keep` leaves one of each. Answered with `{sold, market, me}` |
+| phone | `{k:"ask", id, do:"cash"}` | Takes the purse out. The `find` in the answer is then claimed like hidden sats |
 | phone | `{k:"ask", id, do:"claim", find, token}` | The answer of the captcha. The find then has a `link` for wallets |
 | phone | `{k:"ask", id, do:"took", find}` | Has the wallet taken them? `{state}`. `mine` lists those that wait |
 | phone | `{k:"ask", id, do:"score", name}` | A surfing score, with any name; an empty name takes the player off. Answered like `board`, or `no`: `taken`, `often` or `bad` |

@@ -3,6 +3,7 @@
 //   do: 'remove' takes a castle down (its builder keeps a copy), 'restore' brings back the last one that stood there, 'unname' takes its name away.
 //   'clear board' takes the picture, name and link off the board for rent. Its renter may then put up something else.
 //   'hide sats' adds `sats` of your own to the pool of hidden sats, 100,000 at most, on top of its 2%.
+//   'fill treasury' adds `sats` of your own to what is shared out for sold finds, 100,000 at most.
 //   name: if given, only a castle with that name.
 export const ORDERS = [
   // { id: 1, at: '2026-12-25T03:30:00Z', do: 'remove', plot: 'path:3', name: 'Fort' },
