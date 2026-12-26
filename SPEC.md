@@ -153,9 +153,9 @@ The sand moves in steps of a tenth of a second. The full rules are in `js/build/
 
 **One waterline.** The water's edge crosses a castle at the same place on the beach, in Build and in Play.
 
-**What water does.** Water at the foot of a castle takes away its hold. The side facing the sea goes first: it cracks, a piece breaks loose, and it runs down into a wet slope. Towers sink into a mound, and waves carry the mound away. With the tide halfway across the plot, a medium bucket loses about half its height in a little over a minute.
+**What water does.** Water at the foot of a castle takes away its hold. The side facing the sea goes first: it cracks, a piece breaks loose, and it runs down into a wet slope. Towers sink into a mound, and waves carry the mound away. With the tide halfway across the plot, a medium bucket loses about half its height in under a minute.
 
-**On the beach map** the waves work too. Every Surf and Beach castle they reach wears down there just as it does in Play, seen or unseen, and opens as worn as it looked. When you come back after a while, up to a minute and a half of waves is made up for, quickly. What was built is never written over by this: the worn castle is kept beside it on the phone, so two players may see slightly different ruins. When the tide has gone right over a plot, the castle is gone.
+**On the beach map** the waves work too. Every Surf and Beach castle they reach wears down there just as it does in Play, seen or unseen, and opens as worn as it looked. Nothing waits for you: when the phone has slept, or something else was open, every wave a castle missed is made up for within seconds, each at the height the sea had at the time. What was built is never written over by this: the worn castle is kept beside it on the phone, so two players may see slightly different ruins. When the tide has gone right over a plot, the castle is gone.
 
 The Path and the Villas are never reached by the tide.
 
