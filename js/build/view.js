@@ -21,7 +21,7 @@ export class View {
   // The castle on its own clear sheet. changed: the sand moved since last time.
   render(s, w, h, { changed = true, beach = true } = {}) {
     const f = surface(); if (!f.ok || f.lost) return null; const stamp = `${this.local.map(v => v | 0)}`; if (changed || f.of !== s || f.stamp !== stamp) { f.load(s, this.local, COLOURS); f.of = s; f.stamp = stamp; } f.water(s);
-    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, angle: this.angle, sun: this.sun, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: s.sea === null ? ZONES[s.zone].wet : 9, beach }); return f.cv;
+    f.draw({ w, h, cx: this.cx, cy: this.cy, hw: this.hw, rot: this.rot, angle: this.angle, sun: this.sun, local: this.local, water: this.sea, sea: s.sea === null ? null : GROUND + s.sea - .5, time: s.now / 1000, night: this.night, amb: this.amb, damp: s.sea === null ? ZONES[s.zone].wet : 9, beach }); return f.cv;
   }
   outline(c, z = GROUND - .5) { const m = N - 1, p = [[-.5, -.5], [m + .5, -.5], [m + .5, m + .5], [-.5, m + .5]].map(([X, Y]) => this.screen(X, Y, z)); c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); }
   // Front, Right, Back and Left, written on the sand along each edge.
@@ -44,6 +44,6 @@ export class View {
 }
 // A small picture of a finished castle for the beach map. Sizes are in world units; `k` is pixels per unit.
 export function thumbnail(s, plot, k, local, sun, night, sea) {
-  const top = s.height(); if (!top || !canDraw()) return null; const v = new View(), u = plot.w / (2 * N), W = plot.w + 40, h = (top + 2) * u * UP + plot.h / 2 + 2, w = Math.ceil(W * k), H = Math.ceil((h + plot.h / 2 + 8) * k), c = document.createElement('canvas'); c.width = w; c.height = H;
+  const top = s.height(); if (!s.built() || !canDraw()) return null; const v = new View(), u = plot.w / (2 * N), W = plot.w + 40, h = (top + 2) * u * UP + plot.h / 2 + 2, w = Math.ceil(W * k), H = Math.ceil((h + plot.h / 2 + 8) * k), c = document.createElement('canvas'); c.width = w; c.height = H;
   v.hw = u * k; v.cx = w / 2; v.cy = h * k; v.local = local; v.light(sun, night); s.sea = sea; s.now = 0; const pic = v.render(s, w, H, { beach: false }); if (!pic) return null; c.getContext('2d').drawImage(pic, 0, 0); return { img: c, x: plot.x - W / 2, y: plot.y - h, w: W, h: h + plot.h / 2 + 8, plot };
 }

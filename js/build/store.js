@@ -11,9 +11,8 @@ const lost = p => `lost:${p.zone}:${p.n}`;
 const raw = p => { try { return localStorage.getItem(key(p)); } catch { return null; } };
 // Times are always real time, even while the clock is being moved for testing. Returns false if the phone would not keep it.
 // done: when it was finished, on the free plots. name: what its builder calls it. Our own castles are always kept on the phone too.
-export function save(p, s, done, name) { const empty = !s.count() && !dug(s), text = empty ? '' : s.save(), t = Date.now(); let ok = true; try { if (empty) localStorage.removeItem(key(p)); else localStorage.setItem(key(p), JSON.stringify({ s: text, t, f: done || undefined, n: name || undefined })); } catch { ok = false; } if (on(p)) shared.put(p, text || s.save(), { done, name, t, empty }); return ok; }
-export function onPhone(p, s, name) { try { if (s.count() || dug(s)) localStorage.setItem(key(p), JSON.stringify({ s: s.save(), t: Date.now(), n: name || undefined })); } catch { /* full */ } }
-const dug = s => { for (let i = 0; i < N * N * GROUND; i++) if (!s.mat[i]) return true; return false; };
+export function save(p, s, done, name) { const empty = !s.built(), text = empty ? '' : s.save(), t = Date.now(); let ok = true; try { if (empty) localStorage.removeItem(key(p)); else localStorage.setItem(key(p), JSON.stringify({ s: text, t, f: done || undefined, n: name || undefined })); } catch { ok = false; } if (on(p)) shared.put(p, text || s.save(), { done, name, t, empty }); return ok; }
+export function onPhone(p, s, name) { try { if (s.built()) localStorage.setItem(key(p), JSON.stringify({ s: s.save(), t: Date.now(), n: name || undefined })); } catch { /* full */ } }
 // What is on a plot, without building the sand. other: it is somebody else's.
 export function peek(p) {
   if (on(p)) { const d = shared.get(p); return d && { s: d.s, t: d.t, f: d.f, name: cleanName(d.n), other: !d.mine }; }
