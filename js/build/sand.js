@@ -148,6 +148,7 @@ if (pond[k] > .02 && h > GROUND + 2) soft[k] += speed * 3; const gap = this.flat
   }
   height() { for (let i = SIZE - 1; i >= GROUND * N * N; i--) if (this.mat[i]) return (i / (N * N) | 0) - GROUND + 1; return 0; } // cells above the beach
   count() { let n = 0; for (let i = GROUND * N * N; i < SIZE; i++) if (this.mat[i]) n++; return n; }
+  built() { return this.count() > 0 || this.mat.subarray(0, GROUND * N * N).includes(0); } // anything here at all: sand on the beach, or a hole in it
 
   // One short piece of text per castle: runs of identical grains.
   save() {

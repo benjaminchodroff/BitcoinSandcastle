@@ -15,12 +15,12 @@ export function extras(yard, root) {
     close() { el.hidden = true; input.blur(); }, back() { shot.hidden = true; URL.revokeObjectURL(link); $('#photo img').removeAttribute('src'); blob = null; },
     async photo() { act.close(); const cv = polaroid(yard, yard.G.S); blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob || !yard.open) return; link = URL.createObjectURL(blob); $('#photo img').src = link; const f = new File([blob], fileName(yard.name, '.png'), { type: 'image/png' }); $('[data-more=share]').hidden = !navigator.canShare?.({ files: [f] }); shot.hidden = false; },
     download() { give(blob, fileName(yard.name, '.png')); }, share() { navigator.share({ files: [new File([blob], fileName(yard.name, '.png'), { type: 'image/png' })] }).catch(() => {}); }, // closing the share sheet is not an error
-    export() { const s = yard.before || yard.sand; if (!s.count()) { say('There is nothing to export yet.'); return; } give(new Blob([toText(s, yard.name)], { type: 'application/json' }), fileName(yard.name, '.sandcastle.json')); say('Exported.'); },
+    export() { const s = yard.before || yard.sand; if (!s.built()) { say('There is nothing to export yet.'); return; } give(new Blob([toText(s, yard.name)], { type: 'application/json' }), fileName(yard.name, '.sandcastle.json')); say('Exported.'); },
     async again() { if (!await sure()) return; const d = putBack(yard.plot.zone); if (!d || !yard.adopt(d.sand, d.name)) { say('This castle needs a newer version of the game.'); return; } d.done(); act.close(); },
     import() { $('#castleFile').value = ''; $('#castleFile').click(); },
   };
   // Another castle is about to take the place of this one.
-  const sure = async () => { const p = yard.plot; return !(yard.before || yard.sand).count() || await yard.p.ask('This will replace everything you have built here.', 'Replace it', 'Keep it') && yard.plot === p; };
+  const sure = async () => { const p = yard.plot; return !(yard.before || yard.sand).built() || await yard.p.ask('This will replace everything you have built here.', 'Replace it', 'Keep it') && yard.plot === p; };
   $('#castleFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { if (f.size > FILE_MAX) throw new Error('The file is too big.'); const { sand, name } = fromText(await f.text(), yard.plot.zone); if (!await sure()) return; if (!yard.adopt(sand, name)) return; act.close(); } catch (err) { $('#moreNote').textContent = err.message; } };
   input.oninput = () => { yard.rename(cleanName(input.value)); }; input.onblur = () => { input.value = yard.name; }; el.querySelector('form').onsubmit = e => { e.preventDefault(); act.close(); };
   root.addEventListener('click', e => { const b = e.target.closest('[data-more]'); if (b) act[b.dataset.more](); });
