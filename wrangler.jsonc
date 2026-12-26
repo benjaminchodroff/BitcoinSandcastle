@@ -3,7 +3,7 @@
   "name": "bitcoin-sandcastle",
   "main": "server/index.js",
   "compatibility_date": "2026-12-01",
-  "durable_objects": { "bindings": [{ "name": "BEACH", "class_name": "Beach" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Beach"] }],
+  "durable_objects": { "bindings": [{ "name": "BEACH", "class_name": "Beach" }, { "name": "VAULT", "class_name": "Vault" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Beach"] }, { "tag": "v2", "new_sqlite_classes": ["Vault"] }],
   "vars": { "ALLOWED_ORIGINS": "https://benjaminchodroff.github.io" }
 }
