@@ -115,6 +115,8 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 
 Cards, messages and buttons say what they mean in short, plain words, with a small picture beside them. A picture stands alone only where everybody knows it, such as + and −, or the camera.
 
+**Installing.** The loading screen has an Install button, and so does the card of the beach sign. On Android it opens the browser's own install window, which needs one yes; if the browser is not ready yet, the window comes up on the next tap once it is. No page may install itself on an iPhone, so there it shows the steps: Share, Add to Home Screen, Add. The button is gone when the game runs from the home screen.
+
 **New versions** load by themselves, within about a quarter of an hour, but only while nobody is building, walking, diving, surfing or reading a card.
 
 Tap a plot, then Build. **Build** has the tools. **Play** shows the castle on the beach with nothing to change. There, drag with one finger or twist with two to walk around it: along the shore to either side, and behind it to an endless beach under a cliff, of pale sand at Mamsha and of dark earth with green on top at El Zonte. The sun, the shadows, the stars and the sea all turn with you. Behind a Surf or Beach castle the water is on your side, and comes in past you towards it; from a Villa, the sea is then behind you. Fit goes back to the front.
