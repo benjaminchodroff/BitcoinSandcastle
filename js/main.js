@@ -8,6 +8,7 @@ import { Sound } from './sound.js';
 import { Handover, REAL, PEEK, QUICK } from './handover.js';
 import { setupUI } from './ui/dom.js';
 import { Loading } from './ui/loading.js';
+import { size, measure } from './ui/size.js';
 import { Yard } from './build/yard.js';
 import { Walk } from './comb/walk.js';
 import { Dive } from './dive/dive.js';
@@ -44,7 +45,7 @@ G.turn = new Handover(shown()); G.radio.tune(G.beach);
 G.shared = link(G, store); G.wear = new Wear(castles); G.account = new Account(G.shared, store); G.signIn = new SignIn(G); G.ad = new Ad(G); G.shared.onad = d => G.ad.hear(d); G.install = new Install(); G.ui = setupUI(G); G.yard = new Yard(G); G.walk = new Walk(G); G.dive = new Dive(G); G.surf = new Surf(G); G.castles = null; G.life.touch.loud = () => G.sound.want;
 
 function resize() {
-  const w = innerWidth, h = innerHeight, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  measure(); const { w, h } = size, d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
   const mid = G.cam + G.vw / 2; G.k = cv.height / H; G.vw = Math.min(W, cv.width / G.k); if (cv.width / G.k > W) G.k = cv.width / W;
   G.cam = (G.ready ? mid : W / 2) - G.vw / 2; G.ready = true; clampCam();
 }
@@ -54,17 +55,20 @@ addEventListener('resize', resize); resize();
 // Drag to look along the beach, tap to touch things.
 let drag = null;
 cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, cam: G.cam, moved: false }; drag.lx = e.clientX; drag.lt = e.timeStamp; G.glide = 0; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 8) drag.moved = true; if (drag.moved) { const k = cv.height / innerHeight / G.k, dt = Math.max(1, e.timeStamp - drag.lt); G.glide = .6 * -(e.clientX - drag.lx) * k / dt * 1000 + .4 * G.glide; drag.lx = e.clientX; drag.lt = e.timeStamp; G.cam = drag.cam - dx * k; clampCam(); } });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 8) drag.moved = true; if (drag.moved) { const k = cv.height / size.h / G.k, dt = Math.max(1, e.timeStamp - drag.lt); G.glide = .6 * -(e.clientX - drag.lx) * k / dt * 1000 + .4 * G.glide; drag.lx = e.clientX; drag.lt = e.timeStamp; G.cam = drag.cam - dx * k; clampCam(); } });
 cv.addEventListener('pointercancel', () => { drag = null; });
 cv.addEventListener('pointerup', e => {
   if (!drag) return; const d = drag; drag = null; if (d.moved) { if (e.timeStamp - d.lt > 80) G.glide = 0; return; }
-  const k = cv.height / innerHeight / G.k; touch(G.cam + e.clientX * k, e.clientY * k);
+  const b = cv.getBoundingClientRect(), x = cv.width / b.width / G.k, y = cv.height / b.height / G.k; touch(G.cam + (e.clientX - b.left) * x, (e.clientY - b.top) * y);
 });
-const prop = (x, y) => PROPS.find(p => x >= p.x + p.hit[0] && x <= p.x + p.hit[0] + p.hit[2] && y >= p.y + p.hit[1] && y <= p.y + p.hit[1] + p.hit[3]);
+// A finger is as big as it is, however small the beach is drawn: held sideways, a phone shows everything at less than half the size. px: on the screen; the answer is in the units of the beach.
+const finger = px => px * H / size.h;
+const prop = (x, y, more = 0) => PROPS.map(p => ({ p, d: Math.max(p.x + p.hit[0] - x, x - p.x - p.hit[0] - p.hit[2], p.y + p.hit[1] - y, y - p.y - p.hit[1] - p.hit[3], 0) })).filter(o => o.d <= more).sort((a, b) => a.d - b.d)[0]?.p;
 // A tap goes to whatever is in front: the things on the beach, a crab, castles and plots, the palms, then the sea and the sky.
 function touch(x, y) {
-  const T = G.life.touch, crab = !prop(x, y) && G.life.at(x, y, true); if (crab) { T.tap(crab, x); return; } const id = hit(x, y); if (id) { G.tap(id); return; }
-  G.ui.hide(); if (!T.palm(x, y, G.S.zonteK) && T.tap(G.life.at(x, y), x) === 'surf') G.tap('surf');
+  const T = G.life.touch, crab = !prop(x, y) && G.life.at(x, y, true, finger(9)); if (crab) { T.tap(crab, x); return; } const id = hit(x, y); if (id) { G.tap(id); return; }
+  const by = prop(x, y, finger(16)); if (by) { G.tap(by.id); return; } // just beside it
+  G.ui.hide(); const e = G.life.at(x, y, false, finger(22)); if (e?.kind !== 'gull' && T.palm(x, y, G.S.zonteK)) return; if (T.tap(e, x) === 'surf') G.tap('surf');
 }
 export function hit(x, y) {
   const p = prop(x, y); if (p) return p.id;
@@ -73,6 +77,8 @@ export function hit(x, y) {
 
 let prev = performance.now();
 function frame(ms) {
+  requestAnimationFrame(frame); // first, so that a mistake further on costs one picture and does not stop the game
+  if (measure()) dispatchEvent(new Event('resize')); // after turning, a phone can change its size late, and without telling
   const dt = Math.min(.1, (ms - prev) / 1000); prev = ms; G.now += dt * 1000;
   if (!drag && Math.abs(G.glide) > 4) { G.cam += G.glide * dt; G.glide *= Math.exp(-3.2 * dt); clampCam(); } // the beach keeps sliding after a flick
   if (G.fast) G.offset += dt * DAY / 90;
@@ -84,15 +90,14 @@ function frame(ms) {
   if (!G.spinAt || G.t > G.spinAt || !G.isLive) G.spinAt = nextSpin(G.t);
   G.S = makeState({ t: G.t, times, now: G.now, zonteK: T.k, cam: G.cam, vw: G.vw, music: G.radio.playing, spinFrom: T.from, spin: T.spin, beach: T.id, castles: G.castles, visitors: G.yard.visitors(!G.yard.open) });
   G.life.update(G.S, dt);
-  if (G.surf.open) { G.surf.frame(dt, G.S); requestAnimationFrame(frame); return; }
-  if (G.dive.open) { G.dive.frame(dt, G.S); requestAnimationFrame(frame); return; }
-  if (G.walk.open) { G.walk.frame(dt, G.S); requestAnimationFrame(frame); return; }
-  if (G.yard.open) { G.yard.frame(dt, G.S); requestAnimationFrame(frame); return; }
+  if (G.surf.open) { G.surf.frame(dt, G.S); return; }
+  if (G.dive.open) { G.dive.frame(dt, G.S); return; }
+  if (G.walk.open) { G.walk.frame(dt, G.S); return; }
+  if (G.yard.open) { G.yard.frame(dt, G.S); return; }
   if (G.wear.tick(G.S, dt) | G.yard.changed()) G.castles = null;
   if (!G.castles || G.yard.busy || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
   if (G.load.on) { G.load.step(G.castles.length, G.castles.length + G.yard.busy); if (!G.yard.busy) G.load.end(G.sound.want && !G.testing, G.install); }
   c.setTransform(G.k, 0, 0, G.k, 0, 0); if (!G.load.on || !G.yard.busy) drawScene(c, G.S, G.life); G.ui.refresh();
-  requestAnimationFrame(frame);
 }
 navigator.storage?.persist?.().catch?.(() => {}); // ask the browser not to tidy castles away
 window.game = G; // handy in the browser console, and used by the browser tests

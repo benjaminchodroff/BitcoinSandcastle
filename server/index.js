@@ -11,8 +11,9 @@ import { BTCPay } from './btcpay.js';
 import { Pays } from './pays.js';
 import { Scores } from './scores.js';
 import { Ad } from './ad.js';
+import { Relay, SUBS, wants } from './relay.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
-const LIVE = 1, PAST = 1000, CROWD = 500; // version of the messages; castles kept after they are over; most phones at once
+const LIVE = 1, PAST = 1000, CROWD = 500, LINES = 150; // version of the messages; castles kept after they are over; most phones at once; most lines to the relay
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 
 export default {
@@ -20,6 +21,7 @@ export default {
     const url = new URL(req.url), from = req.headers.get('Origin'), beach = env.BEACH.getByName('beach');
     if (url.pathname === '/live') { if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 }); if (!env.ALLOWED_ORIGINS.split(',').includes(from)) return new Response('Not from here', { status: 403 }); return beach.fetch(req); }
     if (url.pathname === '/btcpay' && req.method === 'POST') { if (+req.headers.get('Content-Length') > 65536) return new Response('Too long', { status: 413 }); const text = await req.text(); return new Response(null, { status: text.length > 65536 ? 413 : await beach.hook(text, req.headers.get('BTCPay-Sig')) }); }
+    if (url.pathname === '/relay') return req.headers.get('Upgrade') === 'websocket' ? beach.fetch(req) : Response.json({ name: 'Bitcoin Sandcastle', description: 'Only for signing in to the game with Nostr Connect', supported_nips: [1, 11, 46], software: 'https://github.com/benjaminchodroff/BitcoinSandcastle' }, { headers: { 'Content-Type': 'application/nostr+json', 'Access-Control-Allow-Origin': '*' } }); // signer apps come from anywhere
     { const m = /^\/ad\/([0-9a-f]{16})\.jpg$/.exec(url.pathname); if (m && req.method === 'GET') { const b = await beach.ad_(m[1]); return new Response(b, { status: b ? 200 : 404, headers: { 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', ...(b ? { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' } : {}) } }); } }
     if (url.pathname === '/') return Response.json(await beach.status()); return new Response('Not found', { status: 404 });
   },
@@ -30,7 +32,7 @@ export class Beach extends DurableObject {
     super(ctx, env); const q = this.sql = ctx.storage.sql;
     q.exec('CREATE TABLE IF NOT EXISTS castles (p TEXT PRIMARY KEY, s TEXT, t INTEGER, f INTEGER, n TEXT, o TEXT, w TEXT)'); q.exec('CREATE TABLE IF NOT EXISTS past (id INTEGER PRIMARY KEY, p TEXT, s TEXT, t INTEGER, f INTEGER, n TEXT, o TEXT, at INTEGER, why TEXT)');
     q.exec('CREATE TABLE IF NOT EXISTS facts (k TEXT PRIMARY KEY, v TEXT)'); this.salt = q.exec("SELECT v FROM facts WHERE k = 'salt'").toArray()[0]?.v; if (!this.salt) q.exec("INSERT INTO facts VALUES ('salt', ?)", this.salt = crypto.randomUUID());
-    const rows = (s, ...a) => q.exec(s, ...a).toArray(); this.btcpay = new BTCPay(env); this.ad = new Ad(rows); this.pays = new Pays(rows, this.btcpay, undefined, undefined, this.ad);
+    const rows = (s, ...a) => q.exec(s, ...a).toArray(); this.btcpay = new BTCPay(env); this.ad = new Ad(rows); this.relay = new Relay(rows); this.pays = new Pays(rows, this.btcpay, undefined, undefined, this.ad);
     this.rules = new Rules({
       all: () => q.exec('SELECT * FROM castles').toArray(), get: p => q.exec('SELECT * FROM castles WHERE p = ?', p).toArray()[0] || null,
       last: (p, n) => q.exec('SELECT * FROM past WHERE p = ?1 AND (?2 IS NULL OR n = ?2) ORDER BY id DESC LIMIT 1', p, n ?? null).toArray()[0] || null,
@@ -43,6 +45,7 @@ export class Beach extends DurableObject {
     this.orders();
   }
   async fetch(req) {
+    if (new URL(req.url).pathname === '/relay') { if (this.ctx.getWebSockets('relay').length >= LINES) return new Response('Busy', { status: 503 }); const [mine, theirs] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(theirs, ['relay']); theirs.serializeAttachment({ relay: {} }); return new Response(null, { status: 101, webSocket: mine }); }
     if (this.ctx.getWebSockets().length >= CROWD) return new Response('The beach is full', { status: 503 });
     const [client, server] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(server); server.serializeAttachment({ net: (await hash(this.salt + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24) });
     return new Response(null, { status: 101, webSocket: client });
@@ -59,7 +62,16 @@ export class Beach extends DurableObject {
   ad_(ver) { return this.ad.picture(ver, Date.now()); }
   board() { const now = Date.now(); for (const w of this.here()) this.send(w, { k: 'ad', now, ad: this.ad.say(this.me(w.deserializeAttachment()), now) }); }
   people() { this.tell({ k: 'people', n: this.here().length, surf: this.lineup.count }); }
+  // One line to the relay, in the language of Nostr (NIP-01).
+  async nostr(ws, text, a) {
+    const now = Date.now(), say = m => { try { ws.send(JSON.stringify(m)); } catch { /* gone */ } }; let m; try { m = JSON.parse(text); } catch { m = null; } if (!Array.isArray(m) || typeof text !== 'string') return say(['NOTICE', 'not understood']); if (!(now - a.mark < 6e4)) { a.mark = now; a.n = 0; } if (++a.n > 120) return ws.close(1008, 'slow down'); const id = String(m[1]).slice(0, 64);
+    if (m[0] === 'CLOSE') { delete a.relay[id]; ws.serializeAttachment(a); return; }
+    if (m[0] === 'REQ') { const fs = m.slice(2, 5).map(f => this.relay.filter(f)).filter(Boolean); if (!fs.length || !(id in a.relay) && Object.keys(a.relay).length >= SUBS) return say(['CLOSED', id, 'blocked: only for signing in']); a.relay[id] = fs; ws.serializeAttachment(a); for (const f of fs) for (const e of this.relay.kept(f, now)) say(['EVENT', id, e]); return say(['EOSE', id]); }
+    ws.serializeAttachment(a); if (m[0] !== 'EVENT') return say(['NOTICE', 'not understood']); const e = m[1], why = await this.relay.take(e, now); say(['OK', String(e?.id).slice(0, 64), !why, why]); if (why) return;
+    for (const w of this.ctx.getWebSockets('relay')) for (const [k, fs] of Object.entries(w.deserializeAttachment()?.relay || {})) if (fs.some(f => wants(f, e))) try { w.send(JSON.stringify(['EVENT', k, e])); } catch { /* just left */ }
+  }
   async webSocketMessage(ws, text) {
+    { const r = ws.deserializeAttachment(); if (r?.relay) return this.nostr(ws, text, r); }
     let m; try { m = JSON.parse(text); } catch { m = null; } const now = Date.now(), a = ws.deserializeAttachment() || {}; if (!m || typeof text !== 'string' || typeof m !== 'object') return ws.close(1008, 'bad message');
     if (m.k === 'hello') {
       if (typeof m.key !== 'string' || !/^[0-9a-f]{32,64}$/.test(m.key)) return ws.close(1008, 'bad key'); a.who = (await hash(this.salt + m.key)).slice(0, 32); a.acct = m.session ? await this.accounts.who(m.session, now) : null; ws.serializeAttachment(a); if (a.acct) this.claim(a.who, this.me(a)); this.greet(ws, a, now); this.people();
@@ -85,11 +97,11 @@ export class Beach extends DurableObject {
   // Questions about an account or a dive. Each gets one answer, with the same id.
   async ask(ws, m, now) {
     const A = this.accounts, a = ws.deserializeAttachment(), id = String(m.id).slice(0, 20), say = r => this.send(ws, { k: 'said', id, ...r }), quick = a.askMark && now - a.askMark < 6e4; a.askMark = quick ? a.askMark : now; a.asks = quick ? a.asks + 1 : 1; ws.serializeAttachment(a); if (a.asks > 40) return say({ no: 'slow' });
-    const enter = r => { if (r.no) return say(r); const b = ws.deserializeAttachment(); b.acct = r.acct; b.dare = null; ws.serializeAttachment(b); this.claim(b.who, this.me(b)); say({ session: r.session, me: A.bag(r.acct, now) }); this.greet(ws, b, now); };
+    const enter = r => { if (r.no) return say(r); const b = ws.deserializeAttachment(); b.acct = r.acct; ws.serializeAttachment(b); this.claim(b.who, this.me(b)); say({ session: r.session, me: A.bag(r.acct, now) }); this.greet(ws, b, now); };
     if (m.do === 'code') { if (!this.env.RESEND_KEY) return say({ no: 'closed' }); const r = await A.start(m.mail, a.net, now); return say(r.no ? r : await sendCode(this.env, r.to, r.code) ? { sent: true } : { no: 'unsent' }); }
     if (m.do === 'enter') return enter(await A.finish(m.mail, m.code, now, a.acct));
-    if (m.do === 'dare') { a.dare = hexed(16); ws.serializeAttachment(a); return say({ dare: a.dare }); }
-    if (m.do === 'nostr') return enter(await A.nostr(m.event, a.dare, now, a.acct));
+    if (m.do === 'link') return say(this.relay.open(m.pub, now)); if (m.do === 'dare') return say({ dare: A.dare(now) });
+    if (m.do === 'nostr') return enter(await A.nostr(m.event, A.dared(m.event, now), now, a.acct));
     if (m.do === 'dive') return say(this.dives.begin(m.beach, a.who, a.net, now)); // no account needed
     if (m.do === 'dived') { const r = this.dives.end(m.dive, a.who, m, now); say(r); if (r.fresh) this.tell({ k: 'reef', reef: this.dives.totals() }); return; }
     if (m.do === 'board') return say(this.scores.board(a.who, a.acct)); if (m.do === 'score') return say(this.scores.post(a.who, a.acct, m, a.net, now)); // no account needed either
@@ -106,8 +118,8 @@ export class Beach extends DurableObject {
   granted(r) { if (!r.fresh) return; if (r.fresh === 'ad') return this.board(); const now = Date.now(); for (const w of this.here()) this.send(w, { k: 'rents', now, p: r.fresh, ...this.rented(this.me(w.deserializeAttachment()), now) }); }
   // BTCPay says that something happened to an invoice. It is asked again before anything is given. 503 makes it try later.
   async hook(text, sig) { if (!await this.btcpay.signed(text, sig)) return 401; let m; try { m = JSON.parse(text); } catch { return 400; } if (typeof m?.invoiceId !== 'string') return 200; const r = await this.pays.check({ inv: m.invoiceId }, Date.now()); this.granted(r); return r.state === 'down' ? 503 : 200; }
-  webSocketClose(ws) { this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
-  webSocketError(ws) { this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
+  webSocketClose(ws) { if (ws.deserializeAttachment()?.relay) return; this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
+  webSocketError(ws) { if (ws.deserializeAttachment()?.relay) return; this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
   async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); } return { beach: 'open', payments: this.health, ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: this.pays.book() } : {}), version: LIVE, people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), board: (d => ({ until: d.until ? new Date(d.until).toISOString().slice(0, 10) : null, name: d.name, link: d.link, picture: d.ver ? `/ad/${d.ver}.jpg` : null }))(this.ad.say('', now)), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
   // Done once each, when a new version of the server starts.
   orders() { // the board: before the rules, which move the mark

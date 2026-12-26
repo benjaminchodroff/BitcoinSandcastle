@@ -1,4 +1,5 @@
 // A dive: find lost fishing gear, cut it loose, free what is caught in it, and send it up before the air runs out.
+import { size } from '../ui/size.js';
 import { FINDS } from '../comb/finds.js';
 import { tell } from '../comb/walk.js';
 import { pic, put, line } from '../build/icons.js';
@@ -38,7 +39,7 @@ export class Dive {
   }
   settle(o) { const f = FINDS[o.kind], fl = bed(this.beach, o.x), rest = f.move === 'rest', d = f.deep[0] + o.at * (f.deep[1] - f.deep[0]); o.x0 = o.x; o.y0 = o.y = rest ? fl - f.size * 7 : f.home === 'anemone' ? fl - 46 : Math.min(fl * d, fl - f.size * 9 - 12); o.dir = Math.cos(o.go) < 0 ? -1 : 1; return o; }
   close() { this.el.hidden = true; this.G.shared.tellNow({ k: 'swim', out: 1 }); this.G.radio.under(false); }
-  fit() { if (!this.open) return; const d = Math.min(2, devicePixelRatio || 1); this.cv.width = Math.round(innerWidth * d); this.cv.height = Math.round(innerHeight * d); this.k = Math.min(this.cv.width, this.cv.height) / SHOW; this.d = d; }
+  fit() { if (!this.open) return; const d = Math.min(2, devicePixelRatio || 1); this.cv.width = Math.round(size.w * d); this.cv.height = Math.round(size.h * d); this.k = Math.min(this.cv.width, this.cv.height) / SHOW; this.d = d; }
   toSea(px, py) { return { x: (px * this.d - this.cv.width / 2) / this.k + this.cam.x, y: (py * this.d - this.cv.height / 2) / this.k + this.cam.y }; }
   toCut(px, py) { return inView(view(this.cv.width, this.cv.height), px * this.d, py * this.d); }
   say(t, ms = 2600) { const f = this.$('#diveSay'); f.innerHTML = t; f.hidden = !t; clearTimeout(this.quiet); if (t) this.quiet = setTimeout(() => { f.hidden = true; }, ms); }
@@ -79,7 +80,7 @@ export class Dive {
     this.leave(); if (!o.trapped) { this.say('Now send it up'); return; } o.trapped = false; const f = FINDS[o.animal], ridley = o.animal === 'ridley'; this.away.push({ kind: o.animal, note: o.id + '~', x: o.x, y: o.y - 36, dir: o.x < this.x ? -1 : 1, age: 0, slow: ridley ? .7 : 1 });
     if (ridley && !o.slips) this.free = o.id; if (o.slips) { this.say(`${f.name} hurt −${-POINTS.hurt}`); this.sound.low(); } else { this.say(`${f.name} free +${POINTS.freed}`); this.sound.find(1); }
   }
-  frame(dt, S) { const w = innerWidth * this.d; if (Math.abs(this.cv.width - w) > 2) this.fit(); if (!this.still && this.over < 5) this.move(dt, S); paint(this, S, this.still ? 0 : dt); }
+  frame(dt, S) { const w = size.w * this.d; if (Math.abs(this.cv.width - w) > 2) this.fit(); if (!this.still && this.over < 5) this.move(dt, S); paint(this, S, this.still ? 0 : dt); }
   move(dt, S) {
     const q = this.squid, held = q?.mood === 'hold', K = this.keys, fl = x => bed(this.beach, x), T = S.now; let tx = 0, ty = 0; if (!this.over) this.time += dt; this.tangled = Math.max(0, this.tangled - dt); this.flash = Math.max(0, this.flash - dt * 2.4); this.stung = Math.max(0, this.stung - dt);
     if (this.over) { this.over += dt; ty = -1.5; if (this.over > 2.6) { this.end(); return; } }
