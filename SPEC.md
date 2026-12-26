@@ -68,7 +68,7 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 
 | Name | In the code | How many | Sand | Lasts | Price (planned) |
 |---|---|---|---|---|---|
-| **Surf** | `wet` | 15 | Wet | Until the waves take it | Free |
+| **Surf** | `wet` | 15 | Wet | Until the waves take it, once finished | Free |
 | **Beach** | `semi` | 15 | Half wet | Until high tide | From 1 sat |
 | **Path** | `path` | 14 | Damp | 30 minutes after it is finished | Free |
 | **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
@@ -114,6 +114,8 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 ## 4. Building
 
 Cards, messages and buttons say what they mean in short, plain words, with a small picture beside them. A picture stands alone only where everybody knows it, such as + and −, or the camera.
+
+**Starting.** Every time the game opens it shows **Start**, **Sign in or register** and **Install**. Start also turns the music on, if it was on before.
 
 **Installing.** The loading screen has an Install button, and so does the card of the beach sign. On Android it opens the browser's own install window, which needs one yes; if the browser is not ready yet, the window comes up on the next tap once it is. No page may install itself on an iPhone, so there it shows the steps: Share, Add to Home Screen, Add. The button is gone when the game runs from the home screen.
 
@@ -178,6 +180,8 @@ The sand moves in steps of a tenth of a second. The full rules are in `js/build/
 
 **What water does.** Water at the foot of a castle takes away its hold. The side facing the sea goes first: it cracks, a piece breaks loose, and it runs down into a wet slope. Towers sink into a mound, and waves carry the mound away. With the tide halfway across the plot, a medium bucket loses about half its height in under a minute.
 
+**On the Surf the sea waits while you build.** No wave touches the castle until you finish it. If you go away without finishing, they come 30 minutes after your last change. A finished castle can be watched for at least 5 minutes, also at high tide. Beach plots are different: they are yours until high tide, and the waves come when they come. (`js/build/flood.js`)
+
 **On the beach map** the waves work too. Every Surf and Beach castle they reach wears down there just as it does in Play, seen or unseen, and opens as worn as it looked. Nothing waits for you: when the phone has slept, or something else was open, every wave a castle missed is made up for within seconds, each at the height the sea had at the time. What was built is never written over by this: the worn castle is kept beside it on the phone, so two players may see slightly different ruins. When the tide has gone right over a plot, the castle is gone.
 
 The Path and the Villas are never reached by the tide.
@@ -223,7 +227,16 @@ Tap the bucket and metal detector on the beach. You see the sand from above, wit
 | Rubbish | Common: soda can, plastic bottle, bottle cap, can ring. Uncommon: plastic bag |
 | Buried | Common: old coin. Uncommon: silver coin, rusty key. Rare: lost ring. Very rare: gold coin |
 
-**Hidden sats** are part of the plan below. Until payments work there are none on the beach. 
+**Hidden sats.** Real bitcoin to find with the metal detector. They are built, and lie on the beach only once the owner has added the keys for it (`server/HIDDEN-SATS.md`).
+
+- **2% of all sats the game receives** goes into a pool for this, and the owner can add some. The pool never gives more than it has. With an empty pool there is nothing to find.
+- **Spread out.** Once an hour the server may bury some, at random places on both beaches, in random amounts. On average about a fourteenth of the pool goes out each day, in roughly six finds a day when there is enough, and fewer, smaller ones when there is not. (`js/comb/pool.js`)
+- **Only the server knows** where they are. A phone that is signed in tells it where its detector is, and hears how loud it should be, never a place. A detector that moves faster than a person walks hears nothing for 20 seconds. (`server/hoard.js`)
+- **Sign in first.** Without an account the detector finds everything else, but not these.
+- **A person must be there.** After digging, Cloudflare Turnstile checks that you are one, and the server asks Cloudflare whether that is true.
+- **Paid by Lightning.** You get a link and a QR code that let any wallet with LNURL-withdraw take exactly those sats, once. A find waits for 24 hours under Finds, and then goes back into the pool.
+- **Limits:** 3 finds a day for one player, and 6 for one network. Walking is always free, and paying for anything never improves the chances.
+
 
 ## 10. Scuba
 
@@ -290,7 +303,7 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 - **Points:** 10 a second for staying up, 40 a second more in the tube, 25 for a good jump, 150 for a spin, and more for two or three in one jump.
 - **Bonus:** tap a cloud to make it go poof, or a boat to turn it around, for 20 points each. Such a tap does not steer. A cloud comes back after 20 seconds.
 - **Falling** ends the ride. You are back on the wave two seconds later. Your **high score** and your **longest ride** are both kept on the phone, and shown before and after you surf. Beating either is announced.
-- **High scores.** One board for everybody shows the 10 best rides, and where you stand. Only points count there, not the length of a ride. Choose any name of up to 16 letters and digits; without a name you are not on it, and clearing the name takes you off. No account is needed. Sign in by email or with Nostr, and your name gets a green tick and nobody else can use it. The phone counts the points, so the server cannot prove them; it turns away impossible ones.
+- **High scores.** One board for everybody shows the 10 best rides, and where you stand. Only points count there, not the length of a ride. Choose any name of up to 16 letters and digits; without a name you are not on it, and clearing the name takes you off. No account is needed. Sign in by email or with Nostr, and your name gets a green tick and nobody else can use it. The server counts the points itself: the phone sends when the finger was down, and the server rides the same minute again (`js/surf/tape.js`). A ride without a connection is kept on the phone, but is not on the board. At most 60 bonus taps count in a minute.
 - **Two different seas.** The waves off Mamsha are small and gentle. Those of El Zonte are bigger and faster.
 - **After dark** there is no surfing.
 
@@ -354,26 +367,16 @@ None of this is built yet. Details may change.
 
 **Surfing and diving stay free.** Hidden sats may one day also lie under lost fishing gear. They come from the same 2% pool as those on the beach, never on top of it, and the server decides where and how much.
 
-**Hidden sats.** Real bitcoin to find with the metal detector.
-
-- **2% of all sats the game receives** goes into a pool for this. The pool is what came in, times 2%, less what was found and what is buried now. It can never give more than it has. With no income there is nothing to find.
-- **Spread out.** Once an hour the server may bury some, at random hours, places and amounts. On average about a fourteenth of the pool goes out each day, in roughly six finds a day when there is enough, and fewer, smaller ones when there is not. The rules are in `js/comb/pool.js`.
-- **Only the server knows** where sats are buried, how many, and who dug where. The phone asks it for the detector's signal and to dig. It is never told a place in advance, so looking inside the game does not help.
-- **A person must be there.** After digging up sats, the finder passes a captcha, checked by the server, before anything is paid. The picture check in the game today only shows how it will feel.
-- **Paid by Lightning** to the finder's wallet, once per find. A find that is not claimed within a day goes back into the pool.
-- **Limits** on how often one player, wallet or network can win keep it fair. Walking is always free, and paying for anything never improves the chances.
-- Finds can also decorate a castle.
-
 ## 15. Open questions
 
 - Is each picture on the board looked at by a person before it goes up? Today it goes up at once, and the owner of the beach can take it down.
 - How are castle names checked, now that strangers can see them? Today they are letters and digits only, and the owner of the beach can take a castle down or remove its name (`server/README.md`).
 - May anyone export a castle that somebody else built? Today they cannot; they can take a Polaroid.
-- Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the first real payout.
+- Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the keys for hidden sats are added.
 
 ## 16. Rules for changing the game
 
-**Testing.** Add `?test` to the address to see the testing buttons: moving the clock, "Test high tide", "Test visitor", calling animals, and burying pretend sats. Players never see them. A test never costs a castle: "Stop" brings it back.
+**Testing.** Add `?test` to the address to see the testing buttons: moving the clock, "Test high tide", "Test visitor", calling animals, and burying pretend sats. Players never see them. The pretend sats show the real captcha, with Cloudflare's key for testing. A test never costs a castle: "Stop" brings it back.
 
 - Change this page together with the game. Move things from Planned to Live when they are published.
 - Never break a saved castle or a castle file (section 13 and CASTLE-FORMAT.md).
