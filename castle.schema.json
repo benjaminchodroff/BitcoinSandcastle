@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://benjaminchodroff.github.io/BitcoinSandcastle/castle.schema.json",
+  "$id": "https://bitcoinsandcastle.benchodroff.com/castle.schema.json",
   "title": "Bitcoin Sandcastle file, version 1",
   "description": "CASTLE-FORMAT.md explains every field, and the rules a schema cannot express.",
   "type": "object",
