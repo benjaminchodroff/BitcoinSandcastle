@@ -277,7 +277,8 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
   - **El Zonte:** bottlenose dolphins, brown pelicans, olive ridley turtles, humpback whales from November to March, seldom a shark and, very rarely, a giant squid.
 - **At night** there is no sailing, surfing, gulls or clouds. At El Zonte the waves glow with plankton.
 - **On the sand:** crabs, a kid with a kite by day, and footprints along the Path.
-- **The radio** plays original music, made live by the browser with no recordings. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
+- **Tap them.** A surfer takes you surfing. A gull dives, and comes up with a fish. A cloud goes poof. A sailboat, a windsurfer, a dhow or a fishing boat turns around. A crab runs off and digs itself in. A palm drops a coconut.
+- **The radio** plays original music, made live by the browser with no recordings: one tune for each beach, and a surf band for surfing. It starts with the first touch. Tapping it turns it off, and the game remembers. On an iPhone set to silent it stays quiet, until the radio itself is tapped. If the phone has cut the sound off, for a call or a locked screen, the next touch brings it back.
 - **The bucket and metal detector** start a walk. **The surfboards** start a surf. **The "Rent Me" board** opens a card about what is coming.
 - Signs and gear stand in the gaps, so that nothing covers a plot. The surfboards are by the palms at the right end.
 
