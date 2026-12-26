@@ -257,15 +257,17 @@ The first version of diving had other things to find, which nobody loses: oyster
 
 ## 11. Surfing
 
-Tap the surfboards. A short screen shows how to ride, and nothing starts until you press **Start surfing**. Surfing is free, and always will be. You have **4 minutes of surfing**, and ride one wave after another for as long as you stay up.
+Tap the surfboards. A short screen shows how to ride, and nothing starts until you press **Start surfing**. Surfing is free, and always will be. You have **1 minute of surfing** to get the highest score you can.
 
 - **One finger.** Hold to drop down the wave, which gives speed. Let go to climb. Hit the top fast enough and you fly. Hold in the air to spin, and let go to level out. The space bar and the down arrow work too. A finger on the screen shows beginners when to press.
 - **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**.
 - **A wave** lasts 24 seconds. Then it dies down and the next one rises. They come in sets of 6, each a little bigger and a little faster than the last, and then the set starts again.
-- **Surfing together.** Up to 10 surfers share each beach. Everybody has the same wave at the same moment, by the server's clock, and sees the others ride it. Each has a board and shirt in another colour. The colours with their points are at the top, best first; an arrow at the edge shows who is out of sight. Tap 🤙 to greet. Nobody can push or block anybody.
+- **Surfing together.** Up to 10 surfers share each beach. Everybody has the same wave at the same moment, by the server's clock, and sees the others ride it. Each has a board and shirt in another colour. The colours are at the top, each with the points of its best ride so far, best first; an arrow at the edge shows who is out of sight. Tap 🤙 to greet. Nobody can push or block anybody.
 - **When a beach is full**, or there is no connection, you surf the same waves alone.
 - **Points:** 10 a second for staying up, 40 a second more in the tube, 25 for a good jump, 150 for a spin, and more for two or three in one jump.
-- **Falling** ends the ride. You are back on the wave two seconds later. Your best ride is kept on the phone.
+- **Bonus:** tap a cloud to make it go poof, or a boat to turn it around, for 20 points each. Such a tap does not steer. A cloud comes back after 20 seconds.
+- **Falling** ends the ride. You are back on the wave two seconds later. Your **high score** and your **longest ride** are both kept on the phone, and shown before and after you surf. Beating either is announced.
+- **High scores.** One board for everybody shows the 10 best rides, and where you stand. Only points count there, not the length of a ride. Choose any name of up to 16 letters and digits; without a name you are not on it, and clearing the name takes you off. No account is needed. Sign in by email or with Nostr, and your name gets a green tick and nobody else can use it. The phone counts the points, so the server cannot prove them; it turns away impossible ones.
 - **Two different seas.** The waves off Mamsha are small and gentle. Those of El Zonte are bigger and faster.
 - **After dark** there is no surfing.
 
