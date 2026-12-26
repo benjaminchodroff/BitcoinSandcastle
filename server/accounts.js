@@ -39,7 +39,7 @@ export class Accounts {
   // A Nostr key signs a challenge that we made up a moment ago (NIP-42).
   async nostr(e, challenge, now, acct) {
     if (!e || !challenge || e.kind !== 22242 || !/^[0-9a-f]{64}$/.test(e.pubkey) || !/^[0-9a-f]{128}$/.test(e.sig) || !Array.isArray(e.tags) || typeof e.content !== 'string' || !(Math.abs(now / 1000 - e.created_at) < 600)) return { no: 'signature' };
-    const tag = k => e.tags.find(t => Array.isArray(t) && t[0] === k)?.[1]; if (tag('challenge') !== challenge || !/^wss?:\/\/(bitcoin-sandcastle\.|localhost)/.test(tag('relay') || '')) return { no: 'signature' };
+    const tag = k => e.tags.find(t => Array.isArray(t) && t[0] === k)?.[1]; if (tag('challenge') !== challenge || !/^wss?:\/\/(bitcoin-sandcastle\.|bitcoinsandcastle\.benchodroff\.com|localhost)/.test(tag('relay') || '')) return { no: 'signature' };
     const id = await sha(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content])); let ok = false; try { ok = await schnorr.verifyAsync(bytes(e.sig), bytes(id), bytes(e.pubkey)); } catch { /* not a signature */ } return ok ? this.login('nostr', e.pubkey, now, acct) : { no: 'signature' };
   }
   // Signs in. Someone already signed in adds this as a second way in, unless it belongs to another account.

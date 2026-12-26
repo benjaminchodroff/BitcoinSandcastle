@@ -2,7 +2,7 @@
 
 This describes the whole game in plain words: first what is live today, then what is planned. If the code and this page disagree, one of them has a bug. `tests/spec.test.mjs` checks the numbers that matter most.
 
-- Play: https://benjaminchodroff.github.io/BitcoinSandcastle/
+- Play: https://bitcoinsandcastle.benchodroff.com/
 - Castle files for other tools: [CASTLE-FORMAT.md](CASTLE-FORMAT.md)
 - Running and changing the code: [README.md](README.md)
 
@@ -362,7 +362,7 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 
 You can play everything without an account. Only renting the board needs one.
 
-**Rules and privacy** are on a page of their own, `rules.html`. The start screen, the card of the beach sign and the sheet for paying link to it. It says what is stored, so change it whenever that changes.
+**Rules and privacy** are on a page of their own, `rules.html`. The start screen, the card of the beach sign and the sheet for paying link to it. The start screen also links to the source on GitHub, where anybody can report an issue. It says what is stored, so change it whenever that changes.
 
 - **One account for the whole game.** Castles, finds, scores and the board all use the same sign-in sheet (`js/ui/signin.js`), and you sign in once. The browser remembers it for 180 days after your last visit.
 - **By email:** you get a code of six digits that works once, for ten minutes. No password, and no address is stored. This works once the owner has set up Resend (`server/SETUP.md`).

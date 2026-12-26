@@ -1,9 +1,14 @@
 {
-  // The shared beach: one Cloudflare Worker, one Durable Object. Cloudflare publishes it from this repository. See server/README.md.
+  // The shared beach: one Cloudflare Worker, which serves the website and the server. Cloudflare publishes it from this repository. See server/README.md.
   "name": "bitcoin-sandcastle",
   "main": "server/index.js",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true, // BTCPay sends its messages to the workers.dev address
+  "routes": [{ "pattern": "bitcoinsandcastle.benchodroff.com", "custom_domain": true }],
+  "build": { "command": "node tools/build.mjs" },
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": ["/"] },
+  "version_metadata": { "binding": "VERSION" },
   "durable_objects": { "bindings": [{ "name": "BEACH", "class_name": "Beach" }, { "name": "VAULT", "class_name": "Vault" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Beach"] }, { "tag": "v2", "new_sqlite_classes": ["Vault"] }],
-  "vars": { "ALLOWED_ORIGINS": "https://benjaminchodroff.github.io" }
+  "vars": { "ALLOWED_ORIGINS": "https://bitcoinsandcastle.benchodroff.com,https://benjaminchodroff.github.io" }
 }

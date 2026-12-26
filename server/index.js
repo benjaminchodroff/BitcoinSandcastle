@@ -19,9 +19,11 @@ import { Market } from './market.js';
 import { dump, pour, DAY } from './copies.js';
 export { Vault } from './vault.js';
 import { Guard } from './guard.js';
-import { Sales, words, nameOf } from './sales.js';
+import { Sales, words, nameOf, SITE } from './sales.js';
+import { Moves, MOST } from './moves.js';
 import { beachAt } from '../js/world.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const OLD = 'https://benjaminchodroff.github.io';
 const GREAT = ['drill', 'rewind', 'restore copy', 'restore castle'];
 const LIVE = 1, PAST = 1000, CROWD = 500, LINES = 150; // version of the messages; castles kept after they are over; most phones at once; most lines to the relay
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''), hash = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -33,7 +35,11 @@ export default {
     if (url.pathname === '/btcpay' && req.method === 'POST') { if (+req.headers.get('Content-Length') > 65536) return new Response('Too long', { status: 413 }); const text = await req.text(); return new Response(null, { status: text.length > 65536 ? 413 : await beach.hook(text, req.headers.get('BTCPay-Sig')) }); }
     if (url.pathname === '/relay') return req.headers.get('Upgrade') === 'websocket' ? beach.fetch(req) : Response.json({ name: 'Bitcoin Sandcastle', description: 'Only for signing in to the game with Nostr Connect', supported_nips: [1, 11, 46], software: 'https://github.com/benjaminchodroff/BitcoinSandcastle' }, { headers: { 'Content-Type': 'application/nostr+json', 'Access-Control-Allow-Origin': '*' } }); // signer apps come from anywhere
     { const m = /^\/ad\/([0-9a-f]{16})\.jpg$/.exec(url.pathname); if (m && req.method === 'GET') { const b = await beach.ad_(m[1]); return new Response(b, { status: b ? 200 : 404, headers: { 'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff', ...(b ? { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600' } : {}) } }); } }
-    if (url.pathname === '/') return Response.json(await beach.status()); return new Response('Not found', { status: 404 });
+    // From the old address to the new one, see moves.js.
+    if (url.pathname === '/move' && req.method === 'POST') { const CORS = { 'Access-Control-Allow-Origin': OLD, Vary: 'Origin' }; if (from !== OLD) return new Response('Not from here', { status: 403 }); if (+req.headers.get('Content-Length') > MOST * 3) return new Response('Too long', { status: 413, headers: CORS }); const id = await beach.move(await req.text(), req.headers.get('CF-Connecting-IP') || ''); return new Response(id || 'No', { status: id ? 200 : 400, headers: CORS }); }
+    { const m = /^\/move\/([0-9a-f]{32})$/.exec(url.pathname); if (m && req.method === 'GET') { const t = await beach.moved(m[1]); return new Response(t, { status: t ? 200 : 404, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin' } }); } }
+    if (url.pathname === '/' && url.hostname === new URL(SITE).hostname) { const a = await env.ASSETS.fetch(req), r = new Response(a.body, a); if (env.VERSION?.timestamp) r.headers.set('Last-Modified', new Date(env.VERSION.timestamp).toUTCString()); return r; } // open pages look at this to see whether there is a newer version
+    if (url.pathname === '/' || url.pathname === '/status') return Response.json(await beach.status()); return new Response('Not found', { status: 404 });
   },
 };
 
@@ -49,7 +55,7 @@ export class Beach extends DurableObject {
       put: d => q.exec('INSERT OR REPLACE INTO castles VALUES (?, ?, ?, ?, ?, ?, ?)', d.p, d.s, d.t, d.f, d.n, d.o, d.w),
       remove: (p, at, why) => ctx.storage.transactionSync(() => { q.exec('INSERT INTO past (p, s, t, f, n, o, at, why) SELECT p, s, t, f, n, o, ?, ? FROM castles WHERE p = ?', at, why, p); q.exec('DELETE FROM castles WHERE p = ?', p); q.exec('DELETE FROM past WHERE id <= (SELECT MAX(id) FROM past) - ?', PAST); }),
     }, (p, now) => this.pays.rent(p, now), this.villas);
-    this.scores = new Scores(rows); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b), (...a) => this.market.picked(...a)); this.market = new Market(rows, { took: () => this.pays.income(), accounts: this.accounts, hoard: this.hoard }); this.env = env; this.guard = new Guard(rows, this.btcpay, this.villas); this.sales = new Sales(rows); this.pays.sold = (d, does) => this.sold(does, d.ref, d.sats, Date.now());
+    this.scores = new Scores(rows); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b), (...a) => this.market.picked(...a)); this.market = new Market(rows, { took: () => this.pays.income(), accounts: this.accounts, hoard: this.hoard }); this.env = env; this.moves = new Moves(rows); this.guard = new Guard(rows, this.btcpay, this.villas); this.sales = new Sales(rows); this.pays.sold = (d, does) => this.sold(does, d.ref, d.sats, Date.now());
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answers without waking up
     this.lineup = new Lineup((w, m) => this.send(w, m), () => this.people()); for (const w of ctx.getWebSockets()) { const s = w.deserializeAttachment()?.surf; if (s) this.lineup.sit(w, s.beach, s.i, Date.now()); } // awake again: who was surfing?
     this.orders(); ctx.blockConcurrencyWhile(async () => { const to = mailOf(env.OWNER_MAIL); this.owner = to && await this.accounts.hide('mail:' + to); this.hands(Date.now()); }); ctx.waitUntil(this.great());
@@ -60,6 +66,8 @@ export class Beach extends DurableObject {
     const [client, server] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(server); server.serializeAttachment({ net: (await hash(this.salt + (req.headers.get('CF-Connecting-IP') || ''))).slice(0, 24) });
     return new Response(null, { status: 101, webSocket: client });
   }
+  async move(text, ip) { const id = hexed(16); return this.moves.put(id, text, (await hash(this.salt + ip)).slice(0, 24), Date.now()) ? id : ''; }
+  moved(id) { return this.moves.take(id, Date.now()); }
   here() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && w.deserializeAttachment()?.who); }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch { /* just left */ } }
   tell(m, not) { for (const w of this.here()) if (w !== not) this.send(w, m); }
@@ -191,7 +199,7 @@ export class Beach extends DurableObject {
   rental(p) { const now = Date.now(); for (const w of this.here()) this.send(w, { k: 'rents', now, p, ...this.rented(this.me(w.deserializeAttachment()), now) }); }
   granted(r) { if (!r.fresh) return; if (r.fresh === 'ad') return this.board(); if (r.does === 'bid') { this.hands(Date.now()); this.warn(r.fresh); } this.rental(r.fresh); }
   // Tells the owner, if they asked for it.
-  warn(p) { const to = this.villas.mailOf(p), v = this.villas.get(p), b = this.villas.bid(p); if (!to || !v || !b || !this.env.RESEND_KEY) return; const n = villaAt(p).n, need = (b.sats - v.price).toLocaleString('en'); this.ctx.waitUntil(sendMail(this.env, to, `Somebody has bid for your Villa #${n}`, `Somebody has bid ${b.sats.toLocaleString('en')} sats for your Villa #${n} in Bitcoin Sandcastle.\n\nTo keep it, pay ${need} sats before ${new Date(b.until).toUTCString().slice(0, 22)} UTC. Open the game and tap your Villa:\nhttps://benjaminchodroff.github.io/BitcoinSandcastle/\n\nIf you do nothing, the Villa goes to the bidder.\n\nYou asked for this email. To stop it, tap one of your Villas and choose Alerts.\n`)); }
+  warn(p) { const to = this.villas.mailOf(p), v = this.villas.get(p), b = this.villas.bid(p); if (!to || !v || !b || !this.env.RESEND_KEY) return; const n = villaAt(p).n, need = (b.sats - v.price).toLocaleString('en'); this.ctx.waitUntil(sendMail(this.env, to, `Somebody has bid for your Villa #${n}`, `Somebody has bid ${b.sats.toLocaleString('en')} sats for your Villa #${n} in Bitcoin Sandcastle.\n\nTo keep it, pay ${need} sats before ${new Date(b.until).toUTCString().slice(0, 22)} UTC. Open the game and tap your Villa:\n${SITE}\n\nIf you do nothing, the Villa goes to the bidder.\n\nYou asked for this email. To stop it, tap one of your Villas and choose Alerts.\n`)); }
   // BTCPay says that something happened to an invoice. It is asked again before anything is given. 503 makes it try later.
   async hook(text, sig) { if (!await this.btcpay.signed(text, sig)) return 401; let m; try { m = JSON.parse(text); } catch { return 400; } if (typeof m?.invoiceId !== 'string') return 200; const r = await this.pays.check({ inv: m.invoiceId }, Date.now()); this.granted(r); return r.state === 'down' ? 503 : 200; }
   webSocketClose(ws) { if (ws.deserializeAttachment()?.relay) return; this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }

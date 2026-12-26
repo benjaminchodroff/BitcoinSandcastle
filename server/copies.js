@@ -1,7 +1,7 @@
 // Copies of everything the beach keeps, made once a day and kept for 30 days in a second database (vault.js). No server in here, so that it can be tested.
 export const DAY = 864e5, KEEP = 30 * DAY, LEAST = 3, PART = 8e5; // how long a copy is kept; how many are kept however old they are; the most characters in one piece
 // Not copied: castles that are over, codes and sign-ins, and what is only of use for a moment. After a restore from a copy, people sign in again.
-const OUT = ['past', 'codes', 'sessions', 'dares', 'mails', 'runs', 'told', 'notes', 'keys'];
+const OUT = ['past', 'codes', 'sessions', 'dares', 'mails', 'runs', 'told', 'moves', 'notes', 'keys'];
 const tables = q => q("SELECT name FROM sqlite_master WHERE type = 'table'").map(t => t.name).filter(n => /^[a-z]+$/.test(n) && !OUT.includes(n));
 // Everything, in pieces: [{ t: table, rows: '[…]' }]. An empty table gives one empty piece, so that it is emptied again.
 export function dump(q) { const out = []; for (const t of tables(q)) { let l = [], n = 0; const cut = () => { out.push({ t, rows: `[${l.join()}]` }); l = []; n = 0; }; for (const r of q(`SELECT * FROM ${t}`)) { const s = JSON.stringify(r); if (n && n + s.length > PART) cut(); l.push(s); n += s.length; } if (n || !out.some(p => p.t === t)) cut(); } return out; }

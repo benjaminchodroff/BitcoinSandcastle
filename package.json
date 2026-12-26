@@ -12,7 +12,8 @@
     "check": "node tools/check-castle.mjs"
   },
   "dependencies": {
-    "@noble/secp256k1": "3.3.0"
+    "@noble/secp256k1": "3.3.0",
+    "@resvg/resvg-wasm": "2.6.2"
   },
   "devDependencies": {
     "playwright": "^1.50.0"
