@@ -75,7 +75,7 @@ export class Director {
   }
   size(e) { const d = CAST[e.kind]; return d.size || depth(e.y) * (d.shore ? 1 : 1.25); }
   // What is under a finger. shore: only what is on the sand.
-  at(x, y, shore) { return this.touch.find(x, y, k => !!CAST[k].shore === !!shore, e => this.size(e)); }
+  at(x, y, shore, pad) { return this.touch.find(x, y, k => !!CAST[k].shore === !!shore, e => this.size(e), pad && Math.max(10, pad)); } // pad: how far beside it still counts
   draw(c, S, layer) {
     if (!S.plain) this.touch.draw(c, S, layer);
     const list = this.all.filter(e => { const d = CAST[e.kind], l = e.dive && e.y > HZ - 14 ? 'sea' : d.sky ? 'sky' : d.shore ? 'shore' : 'sea'; return l === layer && !e.under && e.y !== undefined && !(S.plain && l === 'sea' && (e.kind === 'surfer' || e.y > (S.limit ? S.limit(e.x - S.cam) : S.shore - 16))) && e.x > S.cam - 100 && e.x < S.cam + S.vw + 560; }).sort((a, b) => a.y - b.y);

@@ -1,4 +1,5 @@
 // One plot, opened up: ties the sand, the tools, the picture and the player's fingers together.
+import { size } from '../ui/size.js';
 import { pic, line } from './icons.js';
 import { Sand, N, GROUND, WAVE, SLOPE, inside } from './sand.js';
 import { TOOLS, outline, describe } from './tools.js';
@@ -70,7 +71,7 @@ export class Yard {
   zoomBy(k) { this.free = true; const z = clamp(this.zoom * k, .35, 8), q = z / this.zoom, mid = this.mid * this.d; this.px *= q; this.py = mid - this.base().y - (mid - this.base().y - this.py) * q; this.zoom = z; this.fit(); }
   mode(m) { if (m === 'build' && (this.finished || this.other)) return; if (m === 'build' && this.before) this.testTide(); this.o.mode = m; if (m === 'play' && this.o.still) { this.hold(false); this.p.show(); } this.letGo(); this.stopStroke(); this.free = false; this.view.angle = 0; if (m === 'play') this.view.rot = 0; else this.view.rot = this.o.rot; this.fit(); this.p.show(); }
   fit() {
-    if (!this.plot) return; const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, wide = w > h, build = this.o.mode === 'build'; for (const k of [this.cv, this.layer, this.back]) { k.width = Math.round(w * d); k.height = Math.round(h * d); }
+    if (!this.plot) return; const d = Math.min(2, devicePixelRatio || 1), w = size.w, h = size.h, wide = w > h, build = this.o.mode === 'build'; for (const k of [this.cv, this.layer, this.back]) { k.width = Math.round(w * d); k.height = Math.round(h * d); }
     const room = wide ? { x: build ? 172 : 0, w: w - (build ? 318 : 0), y: 54, h: h - (build ? 74 : 116) } : { x: 0, w, y: build ? 104 : 60, h: h - (build ? h > 780 ? 520 : 470 : 126) }; // what the buttons leave free
     const base = Math.min(room.w / (2 * N + 1), room.h / (2 * N * FLAT + (build ? 18 : 26) * UP)) * (build ? 1 : .86);
     if (!this.free) { // stand back far enough to see the whole castle, top to bottom
@@ -83,7 +84,7 @@ export class Yard {
   // In Play the castle is in the middle, and always seen from the same distance, so that grains look the same size. Only a very big one is seen from further back.
   closeUp(room, unit, d) {
     let l = 99, r = -99, t = 99, b = -99; const s = this.sand; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const z = s.top(x, y); if (z < GROUND) continue; const [X, Y] = this.view.back(x, y), u = X - Y, v = (X + Y - N + 1) * FLAT; l = Math.min(l, u - 1); r = Math.max(r, u + 1); t = Math.min(t, v - (z - GROUND + 1.5) * UP); b = Math.max(b, v + 1); } if (r < l) return;
-    const hw = Math.min(room.w * d * .8 / (r - l), (room.h - 40) * d * .8 / (b - t), unit * SEEN); this.zoom = hw / unit; this.px = -(l + r) / 2 * hw; const cy = (room.y + room.h) * d - (N * FLAT + .5) * unit - innerHeight * .03 * d; this.py = (room.y + room.h * .53) * d - (t + b) / 2 * hw - cy;
+    const hw = Math.min(room.w * d * .8 / (r - l), (room.h - 40) * d * .8 / (b - t), unit * SEEN); this.zoom = hw / unit; this.px = -(l + r) / 2 * hw; const cy = (room.y + room.h) * d - (N * FLAT + .5) * unit - size.h * .03 * d; this.py = (room.y + room.h * .53) * d - (t + b) / 2 * hw - cy;
   }
 
   // ---- fingers: one works the tool, two move and zoom
@@ -137,7 +138,7 @@ export class Yard {
 
   // ---- every frame
   frame(dt, S) {
-    if (this.grow < 1) { this.grow = Math.min(1, this.grow + dt / .5); this.fit(); const e = 1 - (1 - this.grow) ** 3, k = .3 + .7 * e, v = this.view, mx = innerWidth * this.d / 2, my = innerHeight * this.d * .62; v.cx = mx + (v.cx - mx) * k; v.cy = my + (v.cy - my) * k; v.hw *= k; } // walk up to it
+    if (this.grow < 1) { this.grow = Math.min(1, this.grow + dt / .5); this.fit(); const e = 1 - (1 - this.grow) ** 3, k = .3 + .7 * e, v = this.view, mx = size.w * this.d / 2, my = size.h * this.d * .62; v.cx = mx + (v.cx - mx) * k; v.cy = my + (v.cy - my) * k; v.hw *= k; } // walk up to it
     const s = this.sand, z = this.plot.zone; let ticked = false; this.acc += dt * 1000; const wall = Date.now(); if (this.stroke) this.debt = null;
     if (wall - this.wall > NAP && !this.before) this.debt = owe(this.plot, this.debt ? upTo(this.debt) : this.wall, wall); this.wall = wall; // the phone slept with the castle open
     if (this.debt && !this.before) { const from = performance.now(); s.face = this.view.rot; do { if (pay(s, this.debt)) this.dirty = this.touched = true; if (!this.debt.n) this.debt = null; } while (this.debt && performance.now() - from < 12); }
