@@ -17,14 +17,16 @@ export class Villas {
   // Puts things in order. A castle on a Villa that nobody owns makes its builder the owner, as it always was. A free Villa that is empty again is free for others. Answers the Villas that have changed hands.
   tick(now) {
     this.q("INSERT OR IGNORE INTO villas SELECT p, o, 0, ?, 0 FROM castles WHERE p LIKE 'powder:%'", now); this.q("DELETE FROM villas WHERE price = 0 AND p NOT IN (SELECT p FROM castles) AND p NOT IN (SELECT p FROM bids WHERE state = 'standing')");
-    const moved = []; for (const b of this.q("SELECT * FROM bids WHERE state = 'standing' AND until <= ?", now)) {
+    const moved = []; if (this.wait?.()) return moved; /* payments are down, so the owner cannot answer: see guard.js */ for (const b of this.q("SELECT * FROM bids WHERE state = 'standing' AND until <= ?", now)) {
       const v = this.get(b.p); if (v && this.one("SELECT 1 AS y FROM pays WHERE ref = ? AND who = ? AND state IN ('making', 'new') AND due + 600000 > ?", b.p, v.o, now)) continue; // the owner's payment may still come in
       this.q("UPDATE bids SET state = 'won' WHERE id = ?", b.id); this.q('INSERT OR REPLACE INTO villas VALUES (?, ?, ?, ?, ?)', b.p, b.who, b.sats, now, v?.bid || b.at); if (v?.o !== b.who) moved.push({ p: b.p, from: v?.o || '', to: b.who });
     } return moved;
   }
+  // Payments were down from then until now. Bids that were waiting get that time back.
+  longer(from, now) { this.q("UPDATE bids SET until = until + ?1 - MAX(?2, at) WHERE state = 'standing' AND until > ?2", now, from); }
   // Taken back by the owner of the beach. If there is a bid, the bidder has won: tick gives it to them.
   lose(p, now) { const b = this.bid(p); this.q('DELETE FROM villas WHERE p = ?', p); if (b) this.q('UPDATE bids SET until = ? WHERE id = ?', now, b.id); }
-  next(now) { const b = this.one("SELECT MIN(until) AS t FROM bids WHERE state = 'standing'"); return b?.t ? Math.max(b.t, now) + 1000 : 0; } // when to look again
+  next(now) { if (this.wait?.()) return 0; const b = this.one("SELECT MIN(until) AS t FROM bids WHERE state = 'standing'"); return b?.t ? Math.max(b.t, now) + 1000 : 0; } // when to look again
   // May they build here? Null if so. The first castle on an empty Villa takes it.
   may(p, who) { const v = this.get(p); if (v) return v.o === who ? null : 'owned'; return !String(who).startsWith('u:') ? 'signin' : this.has(who) ? 'villa' : null; }
   take(p, who, now) { if (this.get(p)) return; this.fresh = true; this.q('INSERT OR IGNORE INTO villas VALUES (?, ?, 0, ?, 0)', p, who, now); }

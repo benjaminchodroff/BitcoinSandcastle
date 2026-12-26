@@ -16,6 +16,7 @@ import { Relay, SUBS, wants } from './relay.js';
 import { Hoard } from './hoard.js';
 import { Captcha } from './captcha.js';
 import { Market } from './market.js';
+import { Guard } from './guard.js';
 import { Sales, words, nameOf } from './sales.js';
 import { beachAt } from '../js/world.js';
 const hexed = n => hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -45,7 +46,7 @@ export class Beach extends DurableObject {
       put: d => q.exec('INSERT OR REPLACE INTO castles VALUES (?, ?, ?, ?, ?, ?, ?)', d.p, d.s, d.t, d.f, d.n, d.o, d.w),
       remove: (p, at, why) => ctx.storage.transactionSync(() => { q.exec('INSERT INTO past (p, s, t, f, n, o, at, why) SELECT p, s, t, f, n, o, ?, ? FROM castles WHERE p = ?', at, why, p); q.exec('DELETE FROM castles WHERE p = ?', p); q.exec('DELETE FROM past WHERE id <= (SELECT MAX(id) FROM past) - ?', PAST); }),
     }, (p, now) => this.pays.rent(p, now), this.villas);
-    this.scores = new Scores(rows); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b), (...a) => this.market.picked(...a)); this.market = new Market(rows, { took: () => this.pays.income(), accounts: this.accounts, hoard: this.hoard }); this.env = env; this.sales = new Sales(rows); this.pays.sold = (d, does) => this.sold(does, d.ref, d.sats, Date.now());
+    this.scores = new Scores(rows); this.dives = new Dives(rows); this.accounts = new Accounts(rows, this.salt, (i, b) => this.dives.found(i, b), (...a) => this.market.picked(...a)); this.market = new Market(rows, { took: () => this.pays.income(), accounts: this.accounts, hoard: this.hoard }); this.env = env; this.guard = new Guard(rows, this.btcpay, this.villas); this.sales = new Sales(rows); this.pays.sold = (d, does) => this.sold(does, d.ref, d.sats, Date.now());
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); // answers without waking up
     this.lineup = new Lineup((w, m) => this.send(w, m), () => this.people()); for (const w of ctx.getWebSockets()) { const s = w.deserializeAttachment()?.surf; if (s) this.lineup.sit(w, s.beach, s.i, Date.now()); } // awake again: who was surfing?
     this.orders(); ctx.blockConcurrencyWhile(async () => { const to = mailOf(env.OWNER_MAIL); this.owner = to && await this.accounts.hide('mail:' + to); this.hands(Date.now()); });
@@ -69,8 +70,10 @@ export class Beach extends DurableObject {
     this.wake(now); return moved;
   }
   // The clock rings for the next Villa to be decided, or the next email to the owner of the beach.
-  wake(now) { const t = [this.villas.next(now), this.owner ? this.sales.next(now) : 0].filter(Boolean); if (t.length) this.ctx.storage.setAlarm(Math.max(now + 500, Math.min(...t))); }
-  async alarm() { this.hands(Date.now()); await this.post(); }
+  wake(now) { const t = [this.villas.next(now), this.owner ? this.sales.next(now) : 0, this.guard.next(this.here().length, this.villas.status().bids)].filter(Boolean); if (t.length) this.ctx.storage.setAlarm(Math.max(now + 500, Math.min(...t))); }
+  async alarm() { await this.duty(); this.hands(Date.now()); await this.post(); }
+  // Is BTCPay there? Looks if it is time to, or at once if something has just failed. Tells everybody when it changes.
+  async duty(now) { const t = this.guard.next(this.here().length, this.villas.status().bids); if (!now && !(t && t <= Date.now() + 500)) return; const news = await this.guard.look(); if (news) { console.log('lifeguard', this.guard.off ? 'off duty: BTCPay does not answer' : 'back'); this.tell({ k: 'guard', duty: !this.guard.off }); this.hands(Date.now()); this.rental(); } else this.wake(Date.now()); }
   async post() {
     const to = mailOf(this.env.OWNER_MAIL), m = to && this.env.RESEND_KEY && !this.posting && this.sales.mail(Date.now(), this.pays.income()); if (!m) return; this.posting = true;
     try { this.sales.sent(m, await sendMail(this.env, to, m.subject, m.text), Date.now()); } finally { this.posting = false; } this.wake(Date.now());
@@ -82,11 +85,11 @@ export class Beach extends DurableObject {
   // Takes something down. all: whoever has it loses it too. Nothing is paid back.
   down(p, all, now) {
     if (p === 'ad') { if (!this.ad.now(now)) return { no: 'gone' }; if (all) this.ad.end(); else this.ad.clear(now); this.board(); return { ok: true }; }
-    const d = this.rules.db.get(p), v = villaAt(p) && this.villas.get(p), r = this.pays.rent(p, now); if (!d && !(all && (v || r))) return { no: 'gone' }; if (d) { this.rules.db.remove(p, now, 'taken down'); for (const w of this.here()) this.send(w, { k: 'gone', p }); }
+    const d = this.rules.db.get(p), v = villaAt(p) && this.villas.get(p), r = this.pays.rent(p, now); if (!d && !(all && (v || r))) return { no: 'gone' }; if (d) { this.rules.takeDown(p, now); for (const w of this.here()) this.send(w, { k: 'gone', p, down: true }); }
     if (all && v) this.villas.lose(p, now); if (all && r) this.pays.end(p); this.hands(now); this.rental(p); return { ok: true };
   }
   // Everything as it is now, for one phone: when it comes, and when it signs in or out.
-  greet(ws, a, now) { this.hands(now); const me = this.me(a), { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, me)), people: this.here().length, surf: this.lineup.count, reef: this.dives.totals(), ad: this.ad.say(me, now), ...this.rented(me, now), mail: !!this.env.RESEND_KEY, boss: this.boss(a), sats: this.sats(a, now), me: a.acct ? this.accounts.bag(a.acct, now) : null }); }
+  greet(ws, a, now) { this.hands(now); const me = this.me(a), { all } = this.rules.sweep(now); this.send(ws, { k: 'all', v: LIVE, now, castles: all.map(d => this.say(d, me)), people: this.here().length, surf: this.lineup.count, reef: this.dives.totals(), ad: this.ad.say(me, now), ...this.rented(me, now), mail: !!this.env.RESEND_KEY, boss: this.boss(a), duty: !this.guard.off, sats: this.sats(a, now), me: a.acct ? this.accounts.bag(a.acct, now) : null }); }
   // Hidden sats: whether there can be any, what the captcha needs, and what this player has not taken yet. Never where they are, or how many.
   sats(a, now) { return { open: this.hoard.ready, site: this.captcha.site, mine: a.acct ? this.hoard.mine(a.acct, now) : [] }; }
   // Once a minute at most, when somebody asks for something.
@@ -106,7 +109,7 @@ export class Beach extends DurableObject {
     { const r = ws.deserializeAttachment(); if (r?.relay) return this.nostr(ws, text, r); }
     let m; try { m = JSON.parse(text); } catch { m = null; } const now = Date.now(), a = ws.deserializeAttachment() || {}; if (!m || typeof text !== 'string' || typeof m !== 'object') return ws.close(1008, 'bad message');
     if (m.k === 'hello') {
-      if (typeof m.key !== 'string' || !/^[0-9a-f]{32,64}$/.test(m.key)) return ws.close(1008, 'bad key'); a.who = (await hash(this.salt + m.key)).slice(0, 32); a.acct = m.session ? await this.accounts.who(m.session, now) : null; ws.serializeAttachment(a); if (a.acct) this.claim(a.who, this.me(a)); this.greet(ws, a, now); this.people();
+      if (typeof m.key !== 'string' || !/^[0-9a-f]{32,64}$/.test(m.key)) return ws.close(1008, 'bad key'); a.who = (await hash(this.salt + m.key)).slice(0, 32); a.acct = m.session ? await this.accounts.who(m.session, now) : null; ws.serializeAttachment(a); if (a.acct) this.claim(a.who, this.me(a)); this.greet(ws, a, now); this.people(); this.ctx.waitUntil(this.duty());
       this.ctx.waitUntil((async () => { for (const { id } of this.pays.waiting(this.me(a), now)) this.granted(await this.pays.check({ id }, Date.now(), this.me(a))); })()); return;
     }
     if (!a.who) return ws.close(1008, 'say hello first');
@@ -140,7 +143,7 @@ export class Beach extends DurableObject {
     if (m.do === 'dived') { const r = this.dives.end(m.dive, a.who, m, now); say(r); if (r.fresh) this.tell({ k: 'reef', reef: this.dives.totals() }); return; }
     if (m.do === 'board') return say(this.scores.board(a.who, a.acct)); if (m.do === 'ride') return say(this.scores.begin(a.who, m.beach, now)); if (m.do === 'rode') return say(this.scores.rode(a.who, a.acct, m, a.net, now)); if (m.do === 'score') return say(this.scores.post(a.who, a.acct, m, a.net, now)); // no account needed either
     if (m.do === 'ad') { const look = () => { const d = this.ad.now(now); return d ? [d.ver, d.name, d.link].join('\n') : ''; }, was = look(), r = this.ad.change(this.me(a), m, now); say(r); if (r.ok) { this.board(); const d = this.ad.now(now); if (look() !== was) { this.sales.add(`The board shows something new${d.name ? `: ${d.name}` : ''}`, d.link ? `Its link goes to ${d.link}` : 'It has no link.', 'ad', now); this.wake(now); } } return; }
-    if (m.do === 'rent') { if (villaAt(m.p)) { this.hands(now); return say(await this.pays.order(m.p, this.me(a), a.net, now, m.sats)); } if (this.rules.others(m.p, this.me(a), now)) return say({ no: 'built' }); const r = await this.pays.order(m.p, this.me(a), a.net, now); return say(r); }
+    if (m.do === 'rent') { const home = villaAt(m.p); if (home) this.hands(now); else if (this.rules.others(m.p, this.me(a), now)) return say({ no: 'built' }); const r = await this.pays.order(m.p, this.me(a), a.net, now, home ? m.sats : undefined); if (r.no === 'down') this.ctx.waitUntil(this.duty(true)); return say(r); }
     if (m.do === 'paid') { const r = await this.pays.check({ id: m.pay }, now, this.me(a)); this.granted(r); return say({ state: r.state }); }
     if (m.do === 'refund') { const r = await this.villas.refund(m.bid, this.me(a), now); return say(r); }
     if (m.do === 'refunded') { const r = await this.villas.refunded(m.bid, this.me(a)); say(r); if (r.state !== 'open') this.rental(); return; }
@@ -167,11 +170,11 @@ export class Beach extends DurableObject {
   async hook(text, sig) { if (!await this.btcpay.signed(text, sig)) return 401; let m; try { m = JSON.parse(text); } catch { return 400; } if (typeof m?.invoiceId !== 'string') return 200; const r = await this.pays.check({ inv: m.invoiceId }, Date.now()); this.granted(r); return r.state === 'down' ? 503 : 200; }
   webSocketClose(ws) { if (ws.deserializeAttachment()?.relay) return; this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
   webSocketError(ws) { if (ws.deserializeAttachment()?.relay) return; this.lineup.leave(ws); this.ashore(ws, ws.deserializeAttachment()); this.people(); }
-  async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); const p = await this.btcpay.purse(); this.purse = !this.btcpay.payout && !this.captcha.site && !this.captcha.secret ? 'off' : p !== 'on' ? p : this.captcha.ready ? 'on' : 'TURNSTILE_SITE or TURNSTILE_SECRET is missing'; } return { beach: 'open', payments: this.health, emails: !this.env.RESEND_KEY ? 'off' : this.owner ? 'on' : this.env.OWNER_MAIL ? 'OWNER_MAIL is not an address' : 'OWNER_MAIL is missing, so nobody hears of sales', ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: { ...this.pays.book(), income: this.pays.income() } } : {}), version: LIVE, hidden: { sats: this.purse, ...this.hoard.status() }, market: this.market.status(), villas: this.villas.status(), people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), board: (d => ({ until: d.until ? new Date(d.until).toISOString().slice(0, 10) : null, name: d.name, link: d.link, picture: d.ver ? `/ad/${d.ver}.jpg` : null }))(this.ad.say('', now)), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
+  async status() { const now = Date.now(), { all } = this.rules.sweep(now); if (!(now - this.seen < 6e4)) { this.seen = now; this.health = await this.btcpay.health(); const p = await this.btcpay.purse(); this.purse = !this.btcpay.payout && !this.captcha.site && !this.captcha.secret ? 'off' : p !== 'on' ? p : this.captcha.ready ? 'on' : 'TURNSTILE_SITE or TURNSTILE_SECRET is missing'; } return { beach: 'open', payments: this.health, lifeguard: this.guard.off ? `off duty since ${new Date(this.guard.since).toISOString()}` : 'on duty', emails: !this.env.RESEND_KEY ? 'off' : this.owner ? 'on' : this.env.OWNER_MAIL ? 'OWNER_MAIL is not an address' : 'OWNER_MAIL is missing, so nobody hears of sales', ...(this.btcpay.ready ? { rented: this.pays.rents(now).length, taken: { ...this.pays.book(), income: this.pays.income() } } : {}), version: LIVE, hidden: { sats: this.purse, ...this.hoard.status() }, market: this.market.status(), villas: this.villas.status(), people: this.here().length, surfing: this.lineup.count, reef: this.dives.totals(), castles: all.map(d => ({ plot: d.p, name: d.n, finished: !!d.f })), board: (d => ({ until: d.until ? new Date(d.until).toISOString().slice(0, 10) : null, name: d.name, link: d.link, picture: d.ver ? `/ad/${d.ver}.jpg` : null }))(this.ad.say('', now)), orders: +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0) }; }
   // Done once each, when a new version of the server starts.
   orders() { // the board: before the rules, which move the mark
     { const last = +(this.sql.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0); for (const o of ORDERS) if (o.do === 'clear board' && o.id > last && Date.now() - Date.parse(o.at) < 36e5) this.ad.clear(Date.now()); else if (o.do === 'hide sats' && o.id > last && Date.now() - Date.parse(o.at) < 36e5) this.hoard.gift(o.sats); else if (o.do === 'fill treasury' && o.id > last && Date.now() - Date.parse(o.at) < 36e5) this.market.gift(o.sats); }
     const q = this.sql, last = +(q.exec("SELECT v FROM facts WHERE k = 'orders'").toArray()[0]?.v || 0), r = this.rules.obey(ORDERS, last, Date.now()); if (r.last > last) q.exec("INSERT OR REPLACE INTO facts VALUES ('orders', ?)", String(r.last));
-    for (const { p, castle } of r.changed) for (const w of this.here()) this.send(w, castle ? { k: 'castle', now: Date.now(), castle: this.say(castle, this.me(w.deserializeAttachment())) } : { k: 'gone', p });
+    for (const { p, castle } of r.changed) for (const w of this.here()) this.send(w, castle ? { k: 'castle', now: Date.now(), castle: this.say(castle, this.me(w.deserializeAttachment())) } : { k: 'gone', p, down: true });
   }
 }

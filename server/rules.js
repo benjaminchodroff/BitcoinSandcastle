@@ -5,7 +5,7 @@ import { SIZE, N, GROUND, LOCAL } from '../js/build/grid.js';
 import { FREE, STAYS, CLEAR, half } from '../js/build/free.js';
 import { gone } from '../js/build/flood.js';
 import { cleanName } from '../js/build/file.js';
-export const FORMAT = '2', EACH = 1, NETWORK = 5, BIGGEST = 7e5; // once a zone is half full, how many castles one phone, and one network, may have there; the longest save
+export const FORMAT = '2', EACH = 1, NETWORK = 5, BIGGEST = 7e5, LATE = 5000; // once a zone is half full, how many castles one phone, and one network, may have there; the longest save; milliseconds after a castle is taken down in which its builder's phone may not have heard of it
 export const plotOf = id => PLOTS.find(p => `${p.zone}:${p.n}` === id);
 // Checks a saved castle without building it, which would take the server too long. Null if it is not a castle.
 export function look(text) {
@@ -23,13 +23,16 @@ export const over = (p, d, now) => p.zone === 'path' ? now > (d.f || d.t) + STAY
 export class Beach {
   // rent(plot, now): who has rented it, { o }, or null.
   // villas: who may build on them, see villas.js.
-  constructor(db, rent = () => null, villas = null) { this.db = db; this.rent = rent; this.villas = villas; }
+  constructor(db, rent = () => null, villas = null) { this.db = db; this.rent = rent; this.villas = villas; this.fell = new Map(); }
+  // The owner of the beach takes it down. What its builder's phone had already sent must not put it back up.
+  takeDown(id, now) { const d = this.db.get(id); if (d) this.fell.set(id, { o: d.o, at: now }); this.db.remove(id, now, 'taken down'); }
   // Every castle standing now. Those that are over are put away first. gone: the plots they stood on.
   sweep(now) { const all = [], gone = []; for (const d of this.db.all()) { const p = plotOf(d.p); if (!p || over(p, d, now)) { this.db.remove(d.p, now, 'over'); gone.push(d.p); } else all.push(d); } return { all, gone }; }
   others(id, who, now) { const p = plotOf(id), d = p && this.db.get(id); return !!d && d.o !== who && !over(p, d, now); } // does somebody else have a castle there?
   // Someone's castle, new or changed. Answers { castle }, { empty } or { no: why, castle: the one that is there }.
   put({ p: id, s, n, done, ago = 0 }, who, net, now) {
     const p = plotOf(id), seen = look(s); if (!p) return { no: 'closed' }; if (!seen) return { no: typeof s === 'string' && +s[0] > +FORMAT ? 'newer' : 'bad' };
+    const f = this.fell.get(id); if (f && now - f.at > LATE) this.fell.delete(id); else if (f?.o === who && seen.some) return { no: 'removed' };
     const r = p.zone === 'semi' && this.rent(id, now), paid = !!r; if (r && r.o !== who) return { no: 'rented' }; if (!FREE[p.zone]) done = false; // Villas and Beach plots are never finished
     let d = this.db.get(id); if (d && over(p, d, now)) { this.db.remove(id, now, 'over'); d = null; } if (d && paid && d.o !== who) { this.db.remove(id, now, 'over'); d = null; }
     if (d && d.o !== who) return { no: 'taken', castle: d }; if (d?.f) return { no: 'finished', castle: d };
@@ -43,7 +46,7 @@ export class Beach {
   obey(orders, last, now) {
     const changed = []; for (const o of [...orders].sort((a, b) => a.id - b.id)) {
       if (!(o.id > last)) continue; last = o.id; const age = now - Date.parse(o.at), p = plotOf(o.plot); if (!p || !(age < 36e5)) continue; const d = this.db.get(o.plot), right = q => q && (o.name === undefined || q.n === o.name);
-      if (o.do === 'remove' && right(d)) { this.db.remove(o.plot, now, 'taken down'); changed.push({ p: o.plot }); }
+      if (o.do === 'remove' && right(d)) { this.takeDown(o.plot, now); changed.push({ p: o.plot }); }
       if (o.do === 'unname' && right(d)) { this.db.put({ ...d, n: '' }); changed.push({ p: o.plot, castle: this.db.get(o.plot) }); }
       if (o.do === 'restore' && !d) { const q = this.db.last(o.plot, o.name); if (q) { this.db.put({ p: q.p, s: q.s, t: now, f: q.f ? now : 0, n: q.n, o: q.o, w: q.w || '' }); changed.push({ p: o.plot, castle: this.db.get(o.plot) }); } }
     } return { changed, last };
