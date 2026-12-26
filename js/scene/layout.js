@@ -9,7 +9,7 @@ export const depth = y => .32 + .78 * Math.max(0, y - HZ) / (H - HZ); // nearer 
 // Signs and gear stand on one line and reach up only as far as the semi-wet row,
 // which leaves a gap for each. So nothing on the beach ever covers a plot. A test checks it.
 export const LINE = 446;
-export const PLACES = { ad: 600, sign: 900, radio: 1050, comb: 52, dive: 52, surf: 1750 }; // the walk and surfing stand by the palms, at either end. Scuba is put away; it needs a place of its own when it comes back
+export const PLACES = { ad: 600, sign: 900, radio: 1050, guard: 998, comb: 52, dive: 52, surf: 1750 }; // the walk and surfing stand by the palms, at either end. Scuba is put away; it needs a place of its own when it comes back
 const SEMI_RUNS = [[108, 5], [652, 2], [972, 2], [1260, 5]], PITCH = 88; // [left edge, how many plots]
 const semi = [...SEMI_RUNS.flatMap(([x, n]) => Array.from({ length: n }, (_, i) => x + PITCH * (i + .5))), 1204]; // the last came later, so it has the last number
 export const PLOTS = [

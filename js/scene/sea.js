@@ -1,6 +1,7 @@
 import { W, HZ, shoreAt } from './layout.js';
 import { css, mix, clamp, smooth } from './palette.js';
 import { onScreen } from './sky.js';
+import { drawCaps } from './storm.js';
 export const WAVES = 6, PERIOD = 27000;
 // One set of rolling waves. p runs from 0 (far out) to 1 (up the sand); it breaks around .72.
 const far = shore => Math.min(220, HZ + (shore - HZ) * .47); // where waves first show
@@ -16,16 +17,16 @@ export function drawSea(c, S) {
   c.fillStyle = g; c.beginPath(); c.moveTo(0, HZ); c.lineTo(W, HZ); for (let x = W; x >= 0; x -= 20) c.lineTo(x, edge(S, x)); c.fill();
   c.fillStyle = 'rgba(255,255,255,.13)'; // small chop far out
   for (let i = 0; i < 150; i++) { const y = HZ + 5 + (i * .6180339 % 1) ** 1.4 * 100, x = ((i * 137.5 + S.now * .004 * (1 + i % 3)) % W), l = 6 + (y - HZ) * .22; c.globalAlpha = .5 + .5 * Math.sin(S.now * .0012 + i * 2); c.fillRect(x, y, l, 1.1); }
-  c.globalAlpha = 1;
+  c.globalAlpha = 1; drawCaps(c, S);
   const ws = Array.from({ length: WAVES }, (_, i) => wave(S, i)).sort((a, b) => a.p - b.p);
   for (const w of ws) drawWave(c, S, w);
 }
 export function edge(S, x) { // where the water meets the sand, with the swash running up and back
   const s = Math.sin(S.now / PERIOD * WAVES * Math.PI * 2 + Math.sin(x * .004) * 1.2);
-  return S.shore + s * 6 + Math.sin(x * .011) * 5 + Math.sin(x * .031 + 2) * 2;
+  return S.shore + s * 6 * (1 + .5 * (S.storm || 0)) + Math.sin(x * .011) * 5 + Math.sin(x * .031 + 2) * 2;
 }
 function drawWave(c, S, w) {
-  const vis = smooth(w.p * 6) * smooth((1 - w.p) * 9), h = 3 + 22 * smooth(w.p / .7) * (1 - smooth((w.p - .72) / .25)), brk = smooth((w.p - .5) / .16);
+  const vis = smooth(w.p * 6) * smooth((1 - w.p) * 9), h = 3 + 22 * (1 + .6 * (S.storm || 0)) * smooth(w.p / .7) * (1 - smooth((w.p - .72) / .25)), brk = smooth((w.p - .5) / .16);
   const x0 = Math.floor((S.cam - 40) / 20) * 20, x1 = x0 + Math.ceil((S.vw + 100) / 140) * 140, line = (dy, rev) => { if (rev) for (let x = x1; x >= x0; x -= 7) c.lineTo(x, crest(w, x) + dy(x)); else for (let x = x0; x <= x1; x += 7) c.lineTo(x, crest(w, x) + dy(x)); };
   c.save(); c.beginPath(); c.moveTo(x0, HZ); c.lineTo(x1, HZ); for (let x = x1; x >= x0; x -= 20) c.lineTo(x, edge(S, x)); c.clip();
   const B = S.base; c.globalAlpha = vis;
@@ -48,10 +49,10 @@ export function drawEdgeFoam(c, S) {
 export function drawGlitter(c, S) {
   c.save(); c.globalCompositeOperation = 'lighter';
   for (const b of S.views) for (const [p, r, col, k] of [[b.sun, 17, [255, 170, 90], clamp((b.sun.alt + 1.2) / 2) * clamp(1.15 - b.sun.alt / 40)], [b.moon, 12, [170, 195, 235], b.moon.f > 0 ? S.L.night * b.moon.lit * .7 : 0]]) {
-    if (k * b.a < .02) continue; const s = onScreen(S, p, r), n = 46;
+    if (k * b.a < .02 || S.storm > .95) continue; const s = onScreen(S, p, r), n = 46;
     for (let i = 0; i < n; i++) {
       const q = i / n, y = HZ + 1 + q * q * (S.shore - HZ - 12), wd = (10 + 46 * q) * (.55 + .45 * Math.sin(S.now * .002 + i * 2.4)), x = s.x + Math.sin(S.now * .0011 + i * 1.9) * (4 + 20 * q);
-      c.fillStyle = css(col, k * b.a * (.6 - .5 * q)); c.beginPath(); c.ellipse(x, y, wd, 1 + 1.6 * q, 0, 0, 7); c.fill();
+      c.fillStyle = css(col, k * b.a * (1 - (S.storm || 0)) * (.6 - .5 * q)); c.beginPath(); c.ellipse(x, y, wd, 1 + 1.6 * q, 0, 0, 7); c.fill();
     }
   }
   c.restore();

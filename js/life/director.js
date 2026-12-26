@@ -36,7 +36,7 @@ const draw = { ...shared, ...mamsha, ...zonte };
 export const REST = [240, 540]; // seconds of empty sea between one animal and the next
 const pick = a => a[Math.random() * a.length | 0], span = ([a, b]) => a + Math.random() * (b - a);
 const here = (S, id) => S.views.find(v => v.id === id).a; // fades out as the beach changes
-export const daylight = S => clamp((.55 - S.L.night) / .35); // 1 by day, fading to 0 as it gets dark
+export const daylight = S => clamp((.55 - S.L.night) / .35) * (1 - (S.storm || 0)); // 1 by day, fading to 0 as it gets dark
 export class Director {
   constructor() { this.all = []; this.touch = new Touch(this); }
   settle(S) { this.home = S.zonteK > .5 ? 'zonte' : 'mamsha'; const light = daylight(S) > 0, was = this.light; this.light = light; if (this.ready && (was || !light)) return;
@@ -51,7 +51,7 @@ export class Director {
   // Bring one into view now (testing panel).
   call(kind, S) { const e = this.add(kind, S.cam + S.vw * (kind === 'plane' ? .75 : .5)); if (CAST[kind].speed && kind !== 'plane') e.x -= e.dir * S.vw * .2; return e; }
   update(S, dt) {
-    this.settle(S); this.touch.step(dt); const night = S.L.night > .5, month = new Date(S.t).getUTCMonth();
+    this.settle(S); this.touch.step(dt); const night = S.L.night > .5 || S.storm > .2, month = new Date(S.t).getUTCMonth();
     this.wild(S, dt, night, month); for (const k in CAST) { const d = CAST[k]; if (!d.every) continue; const n = this.all.filter(e => e.kind === k).length; if (n < d.max && (!d.at || d.at === this.home) && (!d.months || d.months.includes(month)) && !(d.day && night) && Math.random() < dt / d.every) this.add(k); }
     this.all = this.all.filter(e => {
       if (e.gone) return false; const moved = this.touch.move(e, dt), d = CAST[e.kind]; if (d.at && here(S, d.at) < .01 || d.day && !this.light) return false; if (e.kind === 'surfer') return this.surf(e, S, dt);

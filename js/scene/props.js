@@ -1,6 +1,7 @@
 import { LINE, PLACES } from './layout.js';
 import { clamp } from './palette.js';
 import { INK, strength } from './shade.js';
+import { lifeguard, board, gust } from './storm.js';
 const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 // Things put away for now. Take one off this list, and it is back on the beach. Nothing of theirs is deleted: finds, photos and totals are kept.
 export const AWAY = ['dive'];
@@ -9,10 +10,12 @@ export const PROPS = [
   { id: 'ad', s: .8, hit: [-52, -80, 104, 86], label: 'Advert board', draw: adBoard },
   { id: 'sign', s: .8, hit: [-71, -84, 142, 90], label: 'Beach sign', draw: sign },
   { id: 'radio', s: .85, hit: [-32, -48, 64, 56], label: 'Radio', draw: radio },
+  { id: 'guard', s: .85, hit: [-32, -46, 64, 50], label: 'Lifeguard off duty', draw: lifeguard, when: S => S.storm > .4 },
   { id: 'comb', s: 1.12, y: 500, hit: [-38, -66, 78, 74], label: 'Bucket and metal detector', draw: comb },
   { id: 'dive', s: 1.12, y: 500, hit: [-44, -96, 85, 104], label: 'Dive flag and tank', draw: dive },
   { id: 'surf', s: 1.12, y: 502, hit: [-42, -102, 90, 110], label: 'Surfboard', draw: surfboards },
 ].filter(p => !AWAY.includes(p.id)).map(p => ({ ...p, x: PLACES[p.id], y: p.y || LINE }));
+export const stands = (p, S) => !p.when || !!S && p.when(S); // some are there only at times
 export function shadow(c, S, x, y, w, h) { // for somebody small who moves about. What stands still is in shade.js
   const f = S.falls, dx = f.dx * h, dy = Math.abs(f.dy) < .1 ? .1 * h : f.dy * h; c.fillStyle = `rgba(${INK},${strength(S.L.night)})`;
   c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2 + dx, y + dy); c.lineTo(x - w / 2 + dx, y + dy); c.fill();
@@ -85,9 +88,9 @@ function radio(c, S) {
 export const PALMS = [[8, LINE - 6, 1.25], [46, LINE + 4, 1.7], [1792, LINE - 6, 1.35], [1752, LINE + 4, 1.6]]; // x, y, size
 export const crown = ([x, y, s], zonteK) => [x + (zonteK > .5 ? 12 : 0) * s, y - 104 * s]; // where the leaves start
 // Everything upright that stands still, with its foot, for its shadow. look: changes when its outline does.
-const STILL = { now: 0, music: false };
+const STILL = { now: 0, music: false, storm: 0 };
 export function standing(S) {
-  const z = S.zonteK > .5, turn = Math.abs(Math.cos(S.spin)); return [...PALMS.map(([x, y, s], i) => ({ id: `palm${i}`, x, y, s, look: z ? 'z' : 'm', draw: c => palm(c, { ...S, ...STILL }, 0, 0, 1, '#000', z, 0) })), ...PROPS.map(p => ({ id: p.id, x: p.x, y: p.y, s: p.s, look: p.id === 'sign' ? turn.toFixed(1) : '', draw: c => p.draw(c, { ...S, ...STILL }) }))];
+  const z = S.zonteK > .5, turn = Math.abs(Math.cos(S.spin)); return [...PALMS.map(([x, y, s], i) => ({ id: `palm${i}`, x, y, s, look: z ? 'z' : 'm', draw: c => palm(c, { ...S, ...STILL }, 0, 0, 1, '#000', z, 0) })), ...PROPS.filter(p => stands(p, S)).map(p => ({ id: p.id, x: p.x, y: p.y, s: p.s, look: p.id === 'sign' ? turn.toFixed(1) : '', draw: c => p.draw(c, { ...S, ...STILL }) }))];
 }
 export function drawPlanting(c, S, over) {
   for (const b of S.views) {
@@ -96,7 +99,7 @@ export function drawPlanting(c, S, over) {
   }
 }
 function palm(c, S, x, y, s, green, coco, shake) {
-  c.save(); c.translate(x, y); c.scale(s, s); const sw = Math.sin(S.now * .0009 + x) * 3 + Math.sin(S.now * .032) * 6 * shake * shake;
+  c.save(); c.translate(x, y); c.scale(s, s); const sw = Math.sin(S.now * .0009 + x) * 3 + Math.sin(S.now * .032) * 6 * shake * shake + gust(S, x);
   c.strokeStyle = coco ? '#8b6b4b' : '#93724c'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(coco ? 16 : 3, -50, coco ? 12 + sw : sw, -104); c.stroke();
   c.strokeStyle = 'rgba(50,30,10,.3)'; c.lineWidth = 1.5; for (let i = 1; i < 9; i++) { c.beginPath(); c.moveTo(-4 + (coco ? i * 1.4 : 0), -i * 11); c.lineTo(5 + (coco ? i * 1.4 : 0), -i * 11 - 2); c.stroke(); }
   c.translate((coco ? 12 : 0) + sw, -104);
@@ -109,6 +112,7 @@ export function drawLights(c, S) { // after dark, over the tint
   const glow = (x, y, r, a, rgb = '255,165,70') => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
   const at = id => PROPS.find(p => p.id === id), night = S.L.night, s = at('sign'), a = at('ad'), r = at('radio');
   c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, night * 1.5); c.translate(a.x, a.y); c.scale(a.s, a.s); artPanel(c); c.restore(); // the box is lit from inside
+  if (S.storm > .4) { const g = at('guard'); c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = Math.min(1, night * 1.2); c.translate(g.x, g.y); c.scale(g.s, g.s); board(c); c.restore(); }
   if (!S.bar.day) { // the moon on the rail glows, so it can be read in the dark
     const x = s.x + (-44 + 88 * S.bar.f) * s.s, y = s.y - 25 * s.s; glow(x, y, 15, .5 * night, '190,210,255');
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = night; c.fillStyle = '#f4f1e2'; c.beginPath(); c.arc(x, y, 4.6, -1.9, 1.9 + .6); c.arc(x - 2.6, y - .6, 4.2, 1.5, -1.3, true); c.fill(); c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
