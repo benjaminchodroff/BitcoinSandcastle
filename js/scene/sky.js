@@ -1,6 +1,7 @@
 import { W, HZ } from './layout.js';
 import { css, mix, clamp } from './palette.js';
 import { drawStars } from './stars.js';
+import { drawClouds } from './storm.js';
 import { mamshaCoast, zonteCoast } from './coast.js';
 
 export function drawSky(c, S) {
@@ -8,9 +9,9 @@ export function drawSky(c, S) {
   g.addColorStop(0, css(L.top)); g.addColorStop(.55, css(L.mid)); g.addColorStop(1, css(L.low));
   c.fillStyle = g; c.fillRect(0, 0, S.vw, HZ + 1);
   c.save(); c.beginPath(); c.rect(0, 0, S.vw, HZ); c.clip();
-  for (const b of S.views) if (b.a > .01) drawStars(c, S, b);
-  for (const b of S.views) if (b.a > .01) { c.globalAlpha = b.a; drawMoon(c, S, b); drawSun(c, S, b); }
-  c.restore();
+  const clear = 1 - .92 * (S.storm || 0); if (clear > .3) for (const b of S.views) if (b.a > .01) drawStars(c, S, b);
+  for (const b of S.views) if (b.a > .01) { c.globalAlpha = b.a * clear; drawMoon(c, S, b); drawSun(c, S, b); }
+  c.restore(); drawClouds(c, S);
 }
 // The whole length of the beach takes in half the horizon, 180 degrees, so the sun and moon keep their place in the sky as you look along it.
 // When they are behind the beach they are off the edge. They cross the horizon at the real minute.

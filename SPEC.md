@@ -100,7 +100,11 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 - **Not before high tide:** a plot cannot be rented in the last half hour before the water comes, or while it is there.
 - **Renting keeps the plot for you alone.** Without it, anybody may build on an empty Beach plot. A plot where somebody else has a castle cannot be rented.
 - **If the game is closed while you pay,** the plot is yours when you open it again.
-- **If BTCPay is down,** the game says "🛟", makes no invoice, and charges nothing.
+- **If BTCPay is down,** the lifeguard is off duty, and nothing is charged. (`server/guard.js`, `js/scene/storm.js`)
+  - The sky goes dark, it rains, the sea is rough, boats and birds go home, and a red flag and a board stand beside the beach sign. Tapping the board says what is open.
+  - It is only a picture. The tide, the castles, walking and surfing stay as they are.
+  - Bids for Villas wait, and get the lost time back, because the owner could not have answered.
+  - The server looks every 3 minutes while somebody plays, and at once when an invoice fails. Two looks in a row must fail. It looks every minute until BTCPay is back, and the weather clears.
 - **Your rent belongs to this phone.** Another phone cannot use it, even with the same account.
 - **The server decides** the price, makes the invoice, and asks BTCPay itself whether it is paid. The phone never does. If a payment ever arrives when somebody else already has the plot, it is written down as owed, for the owner to pay back by hand.
 
@@ -385,11 +389,7 @@ A castle is only lost in the ways the game means it to be: the tide, a visitor o
 
 None of this is built yet. Details may change.
 
-**Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Paying for a Beach plot is built. The rest is not. If BTCPay is down:
-
-- free plots stay open to all
-- Villas stay as they are
-- the beach shows a "lifeguard off duty" sign, with a stormy sky and sea
+**Signing in and paying.** With a Bitcoin Lightning wallet; players without one are shown one to try. Paying is built, signing in with a wallet is not.
 
 **Villas:** alerts over Nostr, for owners who sign in that way.
 

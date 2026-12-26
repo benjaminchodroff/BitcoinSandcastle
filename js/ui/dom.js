@@ -1,7 +1,7 @@
 // Everything that is not on the canvas: cards, testing panel.
 import { BEACHES, timeIn, nextSpin, DAY, HOUR } from '../world.js';
 import { CAST } from '../life/director.js';
-import { PROPS } from '../scene/props.js';
+import { PROPS, stands } from '../scene/props.js';
 import { card } from './cards.js';
 import { put } from '../build/icons.js';
 import { button as takeDown } from './boss.js';
@@ -9,12 +9,12 @@ import { accountRow } from './signin.js';
 import { BOLT, close as closePay } from '../pay/pay.js';
 const $ = id => document.getElementById(id);
 export function setupUI(G) {
-  let open = null, shown = '';
+  let open = null, shown = ''; const sometimes = [];
   const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = shown = k.body; if (id === 'ad') G.ad.drawn(); $('cardTest').hidden = id !== 'sign' || !G.testing; $('cardAcc').hidden = id !== 'sign'; $('cardInstall').hidden = id !== 'sign' || !G.install.can; const q = $('cardPay'); q.hidden = !k.pay; if (k.pay) { put(q, k.pay.icon, k.pay.text, k.pay.plain ? '' : BOLT); q.onclick = () => { hide(); k.pay.run(); }; } closePay(); takeDown($('cardDown'), id, G); const b = $('cardAction'); b.hidden = !k.action; if (k.action) { put(b, k.action.icon, k.action.text); b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('test').hidden = true; };
   const hide = () => { open = null; $('card').hidden = true; };
   $('cardInstall').classList.add('install'); $('cardInstall').onclick = () => { hide(); G.install.start(); };
   $('cardClose').onclick = hide; accountRow($('cardAcc'), G, 'Sign in to keep what you make.');
-  for (const p of PROPS) { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => G.tap(p.id); $('things').append(b); } // for keyboards and screen readers
+  for (const p of PROPS) { const b = document.createElement('button'); b.textContent = p.label; b.onclick = () => G.tap(p.id); b.hidden = !stands(p, G.S); if (p.when) sometimes.push([p, b]); $('things').append(b); } // for keyboards and screen readers
   // testing panel
   $('cardTest').onclick = () => { hide(); $('test').hidden = false; };
   $('testClose').onclick = () => { $('test').hidden = true; };
@@ -24,10 +24,11 @@ export function setupUI(G) {
   for (const k of ['sunrise-mamsha', 'sunset-mamsha', 'sunrise-zonte', 'sunset-zonte']) $(k).onclick = () => G.jump(k);
   for (const k in CAST) if (CAST[k].rare) { const b = document.createElement('button'); b.textContent = k === 'squid' ? 'giant squid' : k; b.dataset.at = CAST[k].at || ''; b.onclick = () => G.life.call(k, G.S); $('sightings').append(b); }
   { const b = document.createElement('button'); b.textContent = 'hidden sats'; b.onclick = () => { $('test').hidden = true; G.walk.test = true; G.walk.enter(); }; $('sightings').append(b); }
+  { const b = document.createElement('button'); b.textContent = 'storm'; b.onclick = () => { G.badWeather = !G.badWeather; }; $('sightings').append(b); }
   $('handover').onclick = () => { const s = nextSpin(G.t); G.setTime(s - 5000); G.peek = false; G.fast = false; };
   let last = 0;
   return { show, hide, get open() { return open; }, refresh() {
-    if (performance.now() - last < 250) return; last = performance.now();
+    if (performance.now() - last < 250) return; last = performance.now(); for (const [p, b] of sometimes) b.hidden = !stands(p, G.S);
     if (open === 'sign' || open?.startsWith?.('plot:path')) { const k = card(open, G); if (k.body !== shown) { $('cardTitle').textContent = k.title; $('cardBody').innerHTML = shown = k.body; put($('cardAction'), k.action.icon, k.action.text); } } // the countdown runs
     if (!$('test').hidden) { for (const x of $('sightings').children) x.hidden = !!x.dataset.at && x.dataset.at !== G.beach; $('slider').value = Math.round((G.t - dayStart(G.t)) / 6e4); $('sliderText').textContent = `UAE: ${timeIn(BEACHES.mamsha, G.t)}   El Salvador: ${timeIn(BEACHES.zonte, G.t)}`; $('fast').textContent = G.fast ? 'Stop' : 'Play a day'; }
   } };

@@ -16,6 +16,8 @@ export class BTCPay {
     try { const r = await this.get(`${this.url}/api/v1/${path}`, { method, headers: { Authorization: `token ${key}`, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, redirect: 'manual', signal: AbortSignal.timeout(wait) }); let d = null; try { d = await r.json(); } catch { /* not from the API */ } return { ok: r.ok && !!d, status: r.status, body: d }; }
     catch (e) { return { ok: false, status: 0, body: null, why: String(e?.message || e) }; }
   }
+  // Does it answer, and let us in? Being told to slow down counts as an answer.
+  async awake() { const r = await this.once(`stores/${encodeURIComponent(this.store)}/invoices?take=1`); return r.ok || r.status === 429; }
   // Newer versions leave the store out of the path of a single invoice.
   async one(inv, more = '') { const id = encodeURIComponent(inv), r = await this.call(`invoices/${id}${more}`); return r.status === 404 ? this.call(`stores/${encodeURIComponent(this.store)}/invoices/${id}${more}`) : r; }
   // A Lightning invoice. Answers { inv, request }, or { no: why }.

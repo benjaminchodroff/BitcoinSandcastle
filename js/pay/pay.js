@@ -4,6 +4,7 @@ import { icon, pic } from '../build/icons.js';
 import { picture } from './qr.js';
 export const BOLT = '<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 9-12h-6z"/></svg>', POLL = 3000;
 const SAID = { closed: 'Not open yet.', down: 'Lifeguard off duty: payments are down. Nothing was charged.', line: 'No connection. Nothing was charged.', taken: 'Somebody has just rented it.', held: 'Somebody is paying for it right now. Try again in a few minutes.', rented: 'Somebody has already rented it.', early: 'It is too early to renew.', out: 'Sign in first.', yours: 'It is yours already.', late: 'It is too late to match the bid.', bid: 'Somebody has just bid. Look again in a day.', wait: 'One bid a day. Try again later.', least: 'That is less than the least bid now. Close this and look again.', soon: 'Bids are not open yet.', built: 'Somebody has a castle there.', tide: 'The water comes too soon. Try again after high tide.', often: 'Too many invoices. Try again later.' };
+export const duty = { on: true }; // does the server say that payments work?
 export const TRIES = 3; // how often an invoice is asked for when BTCPay is slow
 export async function tries(go, again, still = () => true, rest = 2500) { for (let n = 1; ; n++) { const r = await go(); if (r.no !== 'down' || n >= TRIES || !still()) return r; again(n + 1); await new Promise(d => setTimeout(d, rest)); if (!still()) return r; } }
 let el, turn = 0;
@@ -25,6 +26,6 @@ export function ask(order) {
     clearInterval(tick); if (mine === turn && bill === r) { bill = null; $('.bill').innerHTML = ''; $('.go').hidden = false; busy(false); $('.sats').textContent = order.sats ? show(order.sats) : ''; say('The invoice has run out. Nothing was charged.'); }
   };
   el.onclick = async e => { const k = e.target.closest('[data-pay]')?.dataset.pay; if (k === 'close') el.hidden = true; else if (k === 'pay') pay(); else if (k === 'copy' && bill) try { await navigator.clipboard.writeText(bill.request); e.target.closest('button').textContent = 'Copied'; } catch { /* the QR code is there */ } };
-  if (order.soon) say(order.soon); el.hidden = false; // what cannot be paid for yet says so at once
+  if (order.soon) say(order.soon); else if (!duty.on) say('Payments are down right now. Try again later.'); el.hidden = false; // what cannot be paid for yet says so at once
 }
 export const close = () => { if (el) el.hidden = true; };

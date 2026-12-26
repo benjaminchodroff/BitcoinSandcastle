@@ -93,7 +93,7 @@ Open **Workers & Pages** → `bitcoin-sandcastle` → **Settings** → **Variabl
 2. Reload the game, tap an empty Beach plot and then the key, and pay the 1 sat. A tick appears, and the plot opens.
 3. In BTCPay the invoice is **Settled**, and under the webhook the delivery has a green mark.
 
-If the game says 🛟, BTCPay made no Lightning invoice. The Worker's live logs in Cloudflare say why, on a line that starts with `btcpay:`.
+If a storm comes up over the beach, BTCPay did not answer twice in a row. The Worker's own page says since when, under `lifeguard`. It clears by itself. If the game says that payments are down, BTCPay made no Lightning invoice. The Worker's live logs in Cloudflare say why, on a line that starts with `btcpay:`.
 
 The same page counts what was `paid`, how many `sats`, and how many payments are `owed` back. An owed one came in after somebody else had got the plot. That should almost never happen. The logs name the invoice, and you can refund it in BTCPay.
 
