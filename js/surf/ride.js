@@ -31,8 +31,6 @@ export class Ride {
     const inside = this.d < TUBE && this.h < tall * .78 && !this.lull && this.size > .8; if (inside) { if (!this.tube) news ||= 'tube'; this.tube += dt; this.out = 0; this.score += POINTS.tube * dt; } else if (this.tube && (this.out += dt) > OUT) { this.tubed += this.tube; this.tube = 0; } // the time counts once you are out again, still standing
     return this.d < CAUGHT ? this.fall('curl') : news;
   }
-  // Keep in step with the shared sea. Small differences are made up slowly, so that nothing jumps.
-  sync(s) { const w = sea(s); let off = (w.n - this.n) * CYCLE + w.t - this.t; const all = SET * CYCLE; off -= Math.round(off / all) * all; if (Math.abs(off) > .6) { this.n = w.n; this.t = w.t; this.safe = Math.max(this.safe, 1.5); } else this.t += off * .04; }
   fall(why) { this.over = why; return 'fall'; }
 }
 // What others need to know to draw a surfer, as whole numbers.

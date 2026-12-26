@@ -11,14 +11,14 @@ export class Install {
     document.addEventListener('click', e => { if (this.wanted && globalThis.offer && !e.target.closest('.install')) { this.wanted = false; this.el.hidden = true; this.ask(); } });
   }
   // Is there anything to offer? Not when it runs from the home screen already.
-  get can() { return !this.done && !navigator.standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && (this.on !== 'other' || !!globalThis.offer); }
+  get can() { return !this.done && !navigator.standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; }
   hear(f) { this.ears.push(f); f(); } tell() { for (const f of this.ears) f(); }
   button(b) { b.classList.add('install'); b.onclick = () => this.start(); this.hear(() => { b.hidden = !this.can; }); }
   async ask() { const o = globalThis.offer; globalThis.offer = null; try { await o.prompt(); if ((await o.userChoice).outcome === 'accepted') this.done = true; } catch { /* it was used already */ } this.tell(); }
   start() {
     if (globalThis.offer) { this.ask(); return; }
     if (this.on === 'ios') this.show('Add to your Home Screen', `<ol><li>${SHARE}<span>Tap <b>Share</b> in your browser. It can be behind the <b>•••</b> button.</span></li><li>${ADD}<span>Choose <b>Add to Home Screen</b>. You may have to scroll down.</span></li><li>${icon('done')}<span>Tap <b>Add</b>.</span></li></ol><p class="fine">The game on your Home Screen keeps its own memory. To change your castles there, sign in both here and there.</p>`);
-    else { this.wanted = true; this.show('Almost ready', `<p>Your browser needs about half a minute with the game first. Start playing, and its install window comes up by itself.</p><p>If it does not, or to do it now:</p><ol><li>${icon('more')}<span>Open the browser's <b>menu</b>.</span></li><li>${ADD}<span>Choose <b>Install app</b> or <b>Add to Home screen</b>.</span></li></ol>`); }
+    else { this.wanted = true; this.show('Almost ready', `<p>If your browser can install games, its window comes up by itself after about half a minute of playing.</p><p>If it does not, or to do it now:</p><ol><li>${icon('more')}<span>Open the browser's <b>menu</b>.</span></li><li>${ADD}<span>Choose <b>Install app</b> or <b>Add to Home screen</b>.</span></li></ol>`); }
   }
   show(title, body) { this.el.innerHTML = `<button class="x" aria-label="Close">×</button><h2>${title}</h2>${body}<div class="acts"><button class="go" ${pic('done', 'OK')}</button></div>`; this.el.hidden = false; }
 }
