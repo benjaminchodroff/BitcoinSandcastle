@@ -29,8 +29,8 @@ export class Walk {
     this.el.hidden = false; this.fit(); this.count(); this.say('');
   }
   fresh() { const gone = bag.taken(this.hour, this.beach); return layOut(this.hour, this.beach).filter(o => !gone.has(o.id) && !bag.isGone(this.hour, this.beach, o.id)); }
-  close() { this.el.hidden = true; this.beep.stop(); this.bag.hidden = true; }
-  wield(on) { this.tool = on; const b = this.$('[data-w=tool]'); b.setAttribute('aria-pressed', on); this.$('#dig').hidden = !on; if (!on) this.beep.stop(); }
+  close() { this.el.hidden = true; this.G.radio.hush(false); this.beep.stop(); this.bag.hidden = true; }
+  wield(on) { this.tool = on; this.G.radio.hush(on); const b = this.$('[data-w=tool]'); b.setAttribute('aria-pressed', on); this.$('#dig').hidden = !on; if (!on) this.beep.stop(); }
   fit() { if (!this.open) return; const d = Math.min(2, devicePixelRatio || 1); this.cv.width = Math.round(innerWidth * d); this.cv.height = Math.round(innerHeight * d); this.k = Math.min(this.cv.width, this.cv.height) / SHOW; this.d = d; }
   toSand(px, py) { return { x: clamp((px * this.d - this.cv.width / 2) / this.k + this.cam.x, 20, LONG - 20), y: clamp((py * this.d - this.cv.height / 2) / this.k + this.cam.y, EDGE + 18, DEEP - 20) }; }
   coil() { const s = Math.sin(this.G.now * .0032) * (this.swing ?? .42); return { x: this.x + Math.cos(this.turn + s) * REACH, y: this.y + Math.sin(this.turn + s) * REACH }; }

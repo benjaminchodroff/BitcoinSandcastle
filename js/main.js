@@ -97,4 +97,4 @@ function frame(ms) {
 navigator.storage?.persist?.().catch?.(() => {}); // ask the browser not to tidy castles away
 window.game = G; // handy in the browser console, and used by the browser tests
 keepFresh(G); G.hit = hit; G.sun = sun;
-Promise.race([document.fonts.load('30px "Caveat Brush"'), new Promise(r => setTimeout(r, 1500))]).finally(() => { requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; });
+Promise.race([document.fonts.load('30px Marcellus'), new Promise(r => setTimeout(r, 1500))]).finally(() => { requestAnimationFrame(frame); document.documentElement.dataset.ready = '1'; });

@@ -17,7 +17,7 @@ export class Touch {
     if (!e) return false; const k = e.kind;
     if (k === 'surfer') return 'surf';
     if (k === 'gull') { if (!e.dive) { e.dive = { t: 0, y: e.y, sea: HZ + 34 + e.r * 26 }; this.tone(1250, 820, .16, .035, 'triangle'); this.tone(1400, 900, .2, .035, 'triangle', .19); } }
-    else if (k === 'cloud') { this.life.all = this.life.all.filter(o => o !== e); this.fx.push({ kind: 'poof', layer: 'sky', x: e.x, y: e.y, wide: 1 + e.r * .4, t: 0, life: 1.1 }); this.tone(320, 110, .28, .06); }
+    else if (k === 'cloud') { this.life.all = this.life.all.filter(o => o !== e); this.fx.push({ kind: 'poof', layer: 'sky', x: e.x, y: e.y, tint: e.tint, wide: 1 + e.r * .4, t: 0, life: 1.1 }); this.tone(320, 110, .28, .06); }
     else if (BOATS.includes(k)) { if (e.turn === undefined) { e.turn = 0; this.tone(420, 520, .12, .03, 'triangle'); this.tone(620, 560, .16, .03, 'triangle', .13); } }
     else if (k === 'crab') { if (!e.flee) { e.flee = .001; e.dir = e.x >= x ? 1 : -1; for (let i = 0; i < 5; i++) this.tone(900 + i % 2 * 300, 700, .03, .03, 'square', i * .06); } }
     return true;
@@ -51,7 +51,7 @@ export class Touch {
   }
   draw(c, S, layer) {
     for (const f of this.fx) { if (f.layer !== layer) continue; const k = f.t / f.life; c.save(); c.translate(f.x, f.y);
-      if (f.kind === 'poof') { c.globalAlpha = (1 - k) ** 1.4 * .85; for (const [x, y, r] of [[-34, 2, 14], [-16, -6, 19], [6, -9, 22], [27, -3, 17], [44, 4, 11], [-8, 8, 13], [18, 9, 12]]) { const o = 1 + 1.5 * (1 - (1 - k) ** 2); P(c, '#fff', () => c.arc(x * f.wide * o, y * o - 10 * k, Math.max(.1, r * (1 + .25 * Math.sin(k * 3.1)) * (1 - k * .75)), 0, 7)); } }
+      if (f.kind === 'poof') { c.globalAlpha = (1 - k) ** 1.4 * .85; for (const [x, y, r] of [[-34, 2, 14], [-16, -6, 19], [6, -9, 22], [27, -3, 17], [44, 4, 11], [-8, 8, 13], [18, 9, 12]]) { const o = 1 + 1.5 * (1 - (1 - k) ** 2); P(c, f.tint || '#fff', () => c.arc(x * f.wide * o, y * o - 10 * k, Math.max(.1, r * (1 + .25 * Math.sin(k * 3.1)) * (1 - k * .75)), 0, 7)); } }
       else if (f.kind === 'splash') { const s = depth(f.y) * 1.7; c.scale(s, s); splash(c, k, 11, 24); c.strokeStyle = `rgba(255,255,255,${.8 * (1 - k)})`; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 2, 8 + 26 * k, 2 + 5 * k, 0, 0, 7); c.stroke(); }
       else if (f.kind === 'dust') { c.globalAlpha = .7 * (1 - k); P(c, '#d9bd8b', () => c.arc(0, -3 - 9 * Math.sin(k * Math.PI), 2.6 + 2 * k, 0, 7)); }
       else if (f.kind === 'coconut') { c.globalAlpha = clamp((f.life - f.t) / 1.5); const r = 5.4 * f.s; if (f.hit) P(c, 'rgba(60,40,20,.28)', () => c.ellipse(1, (f.floor - f.y) + r * .75, r * 1.05, r * .32, 0, 0, 7)); c.rotate(f.a); P(c, '#6b4526', () => c.arc(0, 0, r, 0, 7)); P(c, '#8a5e38', () => c.arc(-r * .25, -r * .3, r * .55, 0, 7)); for (const [x, y] of [[r * .35, -r * .1], [r * .62, r * .2], [r * .25, r * .32]]) P(c, '#3b2513', () => c.arc(x, y, r * .13, 0, 7)); }
