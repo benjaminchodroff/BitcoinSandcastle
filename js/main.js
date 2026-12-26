@@ -31,7 +31,7 @@ const G = {
     const e = nextSun(BEACHES[id], start, what === 'sunrise' ? 1 : -1); this.setTime(e - (what === 'sunrise' ? -2 : 4) * 6e4); this.t = Date.now() + this.offset; this.peek = beachAt(this.t) !== id;
   },
   testing: q.has('test') || q.has('t'), // ?test at the end of the address shows the testing buttons
-  tap(id) { const p = id.startsWith('plot:') && PLOTS.find(p => id.startsWith(`plot:${p.zone}:${p.n}:`)); if (id === 'radio') this.sound.toggle(); else if (p && this.castles?.some(k => k.plot === p)) { this.ui.hide(); this.yard.enter(p, true); } else if ((id === 'dive' || id === 'surf') && !(this.S?.L.night > .5)) { this.ui.hide(); this[id].enter(); } else this.ui.show(id); }, // diving and surfing are free: straight in, unless it is dark
+  tap(id) { const p = id.startsWith('plot:') && PLOTS.find(p => id.startsWith(`plot:${p.zone}:${p.n}:`)); if (id === 'radio') this.sound.toggle(); else if (p && this.castles?.some(k => k.plot === p)) { this.ui.hide(); this.yard.enter(p, true); } else if ((id === 'dive' || id === 'surf') && !(this.S?.L.night > .5)) { this.ui.hide(); this[id].enter(); } else this.ui.show(id); }, // diving and surfing are free: no card first, unless it is dark
 };
 G.t = Date.now() + G.offset; G.live = beachAt(G.t); if (q.has('peek')) G.peek = true;
 const shown = () => G.peek ? (G.live === 'mamsha' ? 'zonte' : 'mamsha') : G.live;
