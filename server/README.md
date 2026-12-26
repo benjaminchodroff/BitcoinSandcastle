@@ -44,7 +44,7 @@ The totals are in the table `reefs`. To change how anything about dives is kept,
 
 The phone makes up a random key, which proves that an unfinished castle is its own. The server stores only a hash of it, and a salted hash of the network address, to stop one person taking every plot. Neither is ever sent to other players.
 
-An account holds counts of finds, and how its owner signs in: a salted hash of the email address, or a Nostr public key. The address itself passes through to Resend to send the code, and is not stored here. "Delete account" removes all of it.
+An account holds counts of finds, and how its owner signs in: a salted hash of the email address, or a Nostr public key. The address itself passes through to Resend to send the code, and is not stored here, with one exception: the owner of a Villa can ask for an email when somebody bids. Then the address is kept until they stop it or delete the account. "Delete account" removes all of it.
 
 ## Messages
 
@@ -74,6 +74,9 @@ JSON over a WebSocket at `/live`. A plot is written `path:3` or `wet:12`. Times 
 | phone | `{k:"ask", id, do:"rode", run, rides, name}` | It is over: what the finger did, as `js/surf/tape.js` writes it. The server rides it again and counts the points. Answered like `board`, or `no` |
 | phone | `{k:"coil", b, x, y}` | Where the detector is, when signed in. Answered with `{k:"coil", v}`: how loud, 0 to 1 |
 | phone | `{k:"ask", id, do:"dig", b, x, y}` | Digs for hidden sats. `{find: {id, n, until}}` if there were any |
+| phone | `{k:"ask", id, do:"rent", p:"powder:5", sats}` | An invoice for a Villa: to buy it, to bid, or to keep it. Which of them follows from who asks. `paid` then answers `paid`, or `back` if the sats go back |
+| phone | `{k:"ask", id, do:"refund", bid}` | A link for the sats of a bid that go back. `refunded` says whether they have been taken |
+| phone | `{k:"ask", id, do:"alert", mail}` | An email when somebody bids for a Villa of theirs. Empty: no more |
 | phone | `{k:"ask", id, do:"sell", keep}` | Sells finds for points; `keep` leaves one of each. Answered with `{sold, market, me}` |
 | phone | `{k:"ask", id, do:"cash"}` | Takes the purse out. The `find` in the answer is then claimed like hidden sats |
 | phone | `{k:"ask", id, do:"claim", find, token}` | The answer of the captcha. The find then has a `link` for wallets |

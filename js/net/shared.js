@@ -6,11 +6,13 @@ const GAP = 7000;   // a castle being built is sent at most this often
 export class Shared {
   // keep: get and set small texts on the phone. Socket and clock can be swapped for tests.
   constructor({ url, keep, Socket = globalThis.WebSocket, clock = () => Date.now() }) {
-    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.sats = { open: false, site: '', mine: [] }; this.reef = null; this.payable = false; this.price = 1; this.rents = new Map(); this.session = keep?.get?.('session') || '';
+    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.sats = { open: false, site: '', mine: [] }; this.reef = null; this.payable = false; this.price = 1; this.rents = new Map(); this.villas = { list: new Map(), start: 100, bids: false, free: false, back: [], alert: false }; this.session = keep?.get?.('session') || '';
   }
   on() { return this.known; }   // are castles shared? All of them are, once the server has answered
-  rented(p) { const r = this.rents.get(id(p)); return r && r.until > this.clock() ? r : null; }   // { until, mine }
-  lease(m) { if (!m.rents) return; this.payable = !!m.pay; this.price = m.price || 1; this.rents = new Map(m.rents.map(r => [r.p, { until: r.until - this.off, mine: r.mine }])); }
+  // A Villa that somebody owns: { mine, price, least, after, bid }, or null.
+  villa(p) { return this.villas.list.get(id(p)) || null; }
+  rented(p) { if (p.zone === 'powder') { const v = this.villa(p); return v && { until: Infinity, mine: v.mine }; } const r = this.rents.get(id(p)); return r && r.until > this.clock() ? r : null; }   // { until, mine }
+  lease(m) { if (!m.rents) return; this.payable = !!m.pay; this.price = m.price || 1; this.rents = new Map(m.rents.map(r => [r.p, { until: r.until - this.off, mine: r.mine }])); if (m.villas) this.villas = { ...m.villas, list: new Map(m.villas.list.map(v => [v.p, v])) }; }
   get(p) { return this.map.get(id(p)) || null; }          // { s, t, f, n, mine }, with times by this phone's clock
   hear(f) { this.ears.push(f); }
   shout(p, why) { for (const f of this.ears) f(p, why); } // why: 'all', 'castle', 'gone', or the reason a castle of ours was turned away

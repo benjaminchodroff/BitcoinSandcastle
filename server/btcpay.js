@@ -9,8 +9,10 @@ export class BTCPay {
   // Is it set up? Without all of these nothing is ever charged.
   get ready() { return /^https:\/\/[^/]+|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(this.url) && !!this.store && !!this.key; }
   get pays() { return this.ready && !!this.payout; }
+  // Asks again once if BTCPay is slow or has just woken up. Not for giving sats away: that must never happen twice.
+  async call(path, body, how = {}) { const first = Date.now(), r = await this.once(path, body, how); if (how.key || ![0, 502, 503, 504].includes(r.status) || Date.now() - first > 6000) return r; await new Promise(d => setTimeout(d, this.rest ?? 400)); return this.once(path, body, how); }
   // Answers { ok, status, body }. status 0: it could not be reached.
-  async call(path, body, { method = body ? 'POST' : 'GET', key = this.key } = {}) {
+  async once(path, body, { method = body ? 'POST' : 'GET', key = this.key } = {}) {
     try { const r = await this.get(`${this.url}/api/v1/${path}`, { method, headers: { Authorization: `token ${key}`, Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, redirect: 'manual', signal: AbortSignal.timeout(wait) }); let d = null; try { d = await r.json(); } catch { /* not from the API */ } return { ok: r.ok && !!d, status: r.status, body: d }; }
     catch (e) { return { ok: false, status: 0, body: null, why: String(e?.message || e) }; }
   }
@@ -27,8 +29,8 @@ export class BTCPay {
     return d.status === 'Settled' ? 'paid' : d.status === 'New' || d.status === 'Processing' ? 'open' : 'over';
   }
   // Sats to give away: a pull payment in BTCPay, which pays out once, up to this much. Answers { pull, link }, a link for wallets (LNURL-withdraw), or { no }.
-  async give({ sats, id, until }) {
-    const key = this.payout, r = await this.call(`stores/${encodeURIComponent(this.store)}/pull-payments`, { name: `Hidden sats ${id.slice(0, 8)}`, description: 'Found on the beach in Bitcoin Sandcastle', amount: String(sats), currency: 'SATS', autoApproveClaims: true, expiresAt: Math.floor(until / 1000), payoutMethods: ['BTC-LN'] }, { key }); if (!r.ok || !r.body.id) return this.fail('pull payment', r);
+  async give({ sats, id, until, name = 'Hidden sats', text = 'Found on the beach in Bitcoin Sandcastle' }) {
+    const key = this.payout, r = await this.call(`stores/${encodeURIComponent(this.store)}/pull-payments`, { name: `${name} ${id.slice(0, 8)}`, description: text, amount: String(sats), currency: 'SATS', autoApproveClaims: true, expiresAt: Math.floor(until / 1000), payoutMethods: ['BTC-LN'] }, { key }); if (!r.ok || !r.body.id) return this.fail('pull payment', r);
     const l = await this.call(`pull-payments/${encodeURIComponent(r.body.id)}/lnurl`), link = String(l.body?.lnurlBech32 || '').toLowerCase().replace(/^lightning:/, ''); if (!l.ok || !/^lnurl1[0-9a-z]{30,600}$/.test(link)) { await this.close(r.body.id); return this.fail('no link for wallets', l); } return { pull: r.body.id, link };
   }
   // What has become of it: 'none' has taken it, it is on its way ('sent'), 'paid', or 'down' if we cannot know.

@@ -29,6 +29,8 @@ export class Accounts {
     const mail = await this.hide('mail:' + mailOf(address)), given = await this.hide(`code:${mail}:${String(code).replace(/\D/g, '')}`), d = this.one('SELECT * FROM codes WHERE mail = ?', mail); if (!d || d.until < now || d.tries >= TRIES) return { no: 'old' };
     if (given !== d.code) { this.q('UPDATE codes SET tries = tries + 1 WHERE mail = ?', mail); return { no: 'wrong' }; } this.q('DELETE FROM codes WHERE mail = ?', mail); return this.login('mail', mail, now, acct);
   }
+  // Is this the address they sign in with?
+  async theirs(acct, address) { const m = mailOf(address); return m && this.one("SELECT 1 AS y FROM logins WHERE kind = 'mail' AND val = ? AND acct = ?", await this.hide('mail:' + m), acct) ? m : ''; }
   // A challenge to sign. It is good once, for ten minutes, also if the phone has lost its line meanwhile: it was in the signer app.
   dare(now) { const c = token(16); this.q('DELETE FROM dares WHERE until < ?', now); this.q('INSERT INTO dares VALUES (?, ?)', c, now + CODE_LASTS); return c; }
   dared(e, now) { const c = Array.isArray(e?.tags) && e.tags.find(t => Array.isArray(t) && t[0] === 'challenge')?.[1]; if (typeof c !== 'string' || !this.one('SELECT 1 AS y FROM dares WHERE c = ? AND until > ?', c, now)) return ''; this.q('DELETE FROM dares WHERE c = ?', c); return c; }
@@ -56,7 +58,8 @@ export class Accounts {
   bring(acct, old, phone) { const had = (this.one('SELECT old FROM accounts WHERE id = ?', acct)?.old || '').split(' ').filter(Boolean); if (!old || typeof old !== 'object') return false; if (had.includes(phone)) return true; if (had.length >= PHONES) return false; for (const [k, n] of Object.entries(old)) if (Object.hasOwn(FINDS, k) && FINDS[k].group !== 'sats' && whole(n, 1, 1e6)) this.add(acct, k, Math.min(OLD_MOST, n)); this.q('UPDATE accounts SET old = ? WHERE id = ?', [...had, phone].join(' '), acct); return true; }
 }
 // The email itself, sent by Resend. Answers true if it was taken.
-export async function sendCode(env, to, code) {
-  const r = await fetch(env.MAIL_API || 'https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM || 'Bitcoin Sandcastle <onboarding@resend.dev>', to: [to], subject: `${code} is your Bitcoin Sandcastle code`, text: `Your code is ${code}\n\nType it into the game to sign in. It works once, for ten minutes.\n\nIf you did not ask for it, you can ignore this email. Nobody can sign in without the code.\n` }) }).catch(() => null);
+export const sendCode = (env, to, code) => sendMail(env, to, `${code} is your Bitcoin Sandcastle code`, `Your code is ${code}\n\nType it into the game to sign in. It works once, for ten minutes.\n\nIf you did not ask for it, you can ignore this email. Nobody can sign in without the code.\n`);
+export async function sendMail(env, to, subject, text) {
+  const r = await fetch(env.MAIL_API || 'https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM || 'Bitcoin Sandcastle <onboarding@resend.dev>', to: [to], subject, text }) }).catch(() => null);
   if (!r?.ok) console.log('email not sent', r?.status, (await r?.text().catch(() => ''))?.slice(0, 200)); return !!r?.ok;
 }

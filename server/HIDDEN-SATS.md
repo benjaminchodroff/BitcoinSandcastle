@@ -47,6 +47,8 @@ Open **Workers & Pages** → `bitcoin-sandcastle` → **Settings** → **Variabl
 
 **Selling finds** opens with the same three secrets. Its treasury gets 10% of the income, shown under `market` on the server's page. To add some of your own: `{ id: 3, at: '...', do: 'fill treasury', sats: 5000 }`. A quarter of it is shared out each Monday.
 
+**Bids for Villas** that somebody owns open with `BTCPAY_PAYOUT_KEY` alone, because a bidder may get their sats back.
+
 ## To turn it off
 
 Delete `BTCPAY_PAYOUT_KEY` in Cloudflare. Nothing more is buried or given. Links that were made already still work until they run out, within a day. To stop those too, archive them in BTCPay under **Pull Payments**.

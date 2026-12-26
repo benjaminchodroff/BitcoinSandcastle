@@ -71,13 +71,24 @@ The beach is 1,800 units wide; a phone shows part of it. From the sea to the fro
 | **Surf** | `wet` | 15 | Wet | Until the waves take it, once finished | Free |
 | **Beach** | `semi` | 15 | Half wet | Until high tide | From 1 sat |
 | **Path** | `path` | 14 | Damp | 30 minutes after it is finished | Free |
-| **Villa** | `powder` | 23 | Dry powder | For as long as you own it | Highest bid |
+| **Villa** | `powder` | 23 | Dry powder | For as long as you own it | One free, then the highest bid |
 
-A plot is called by its name and number, such as "Villa #5". Every plot can be built on without paying, and everybody sees every castle, on every phone and in every browser. The first to build on an empty plot has it, and only the browser that built a castle can change it. Until bidding opens, a Villa stays with whoever built there first.
+A plot is called by its name and number, such as "Villa #5". Every plot can be built on without paying, and everybody sees every castle, on every phone and in every browser. The first to build on an empty plot has it, and only the browser that built a castle, or the account, can change it. Building on an empty Villa needs a sign-in.
 
 **Tapping a castle** on the beach goes straight up to it, filling the screen, with its name, how long it will stand, and a camera button for a Polaroid. In Play every castle is seen from the same distance, so that grains look the same size; a very big one from further back. Zoom, the countdown and the camera are along the bottom. Tapping an empty plot shows what it is, with Build and, where it will cost something, a button to pay.
 
-**The pay buttons** are on Villas (Bid), Beach plots (Rent) and the "Rent Me" board. Bids are not open yet, and say so.
+**The pay buttons** are on Villas (Bid), Beach plots (Rent) and the "Rent Me" board.
+
+**Villas** belong to somebody. (`server/villas.js`)
+
+- **One free Villa for each player** who is signed in: build on an empty one. Another empty one costs 100 sats or more. Whoever had Villas before bidding opened keeps them all.
+- **Anybody can bid** for a Villa that somebody owns. A bid is at least 10% above what was last paid for it, and never under 100 sats. It is paid at once. A Villa gets one bid a day at most.
+- **The owner has 24 hours** to match it by paying the difference. Then they keep the Villa, and the bidder gets every sat back. The last 15 minutes are too late, because a payment takes time.
+- **If they do not,** the Villa goes to the bidder. The castle leaves the beach, and its builder's phone keeps a copy. An owner who loses a Villa gets nothing back.
+- **Sats that come back** wait on the Villa's card, without a limit in time, and are taken with a wallet. This needs BTCPay's payout key, so bids for Villas with an owner open when that key is set. A payment that comes too late, or after something changed, goes back in the same way.
+- **Alerts.** When the game opens, a Villa with a bid shows its card first. An owner who signs in by email can also ask for an email. That address is kept for this alone, and only until they stop it.
+- **A free Villa that is cleared** is free for others again. One that was paid for stays with its owner.
+- Bids that are undecided or go back are not income: nothing of them goes into the pool of hidden sats or the treasury.
 
 **Renting a Beach plot** works once the owner's BTCPay Server is connected (see [server/BTCPAY.md](server/BTCPAY.md)). Until then it says "Not open yet", and nothing is charged.
 
@@ -313,12 +324,12 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 - **One finger.** Hold to drop down the wave, which gives speed. Let go to climb. Hit the top fast enough and you fly. Hold in the air to spin, and let go to level out. The space bar and the down arrow work too. A finger on the screen shows beginners when to press.
 - **The curl** breaks along the wave behind you. Stay ahead of it. If you stay at the bottom, or stall at the top, it catches you. Close in front of it is the **tube**. Time in the tube counts only if you come out of it standing.
 - **A wave** lasts 24 seconds. Then it dies down and the next one rises. They come in sets of 6, each a little bigger and a little faster than the last, and then the set starts again.
-- **Surfing together.** Up to 10 surfers share each beach. Everybody has the same wave at the same moment, by the server's clock, and sees the others ride it. Each has a board and shirt in another colour. The colours are at the top, each with the points of its best ride so far, best first; an arrow at the edge shows who is out of sight. Tap 🤙 to greet. Nobody can push or block anybody.
+- **Surfing together.** Up to 10 surfers share each beach. Everybody has the same wave at the same moment, by the server's clock, and sees the others ride it. Each has a board and shirt in another colour. The colours are at the top, each with its points so far, best first; an arrow at the edge shows who is out of sight. Tap 🤙 to greet. Nobody can push or block anybody.
 - **When a beach is full**, or there is no connection, you surf the same waves alone.
 - **Points:** 10 a second for staying up, 40 a second more in the tube, 25 for a good jump, 150 for a spin, and more for two or three in one jump.
 - **Bonus:** tap a cloud to make it go poof, or a boat to turn it around, for 20 points each. Such a tap does not steer. A cloud comes back after 20 seconds.
-- **Falling** ends the ride. You are back on the wave two seconds later. Your **high score** and your **longest ride** are both kept on the phone, and shown before and after you surf. Beating either is announced.
-- **High scores.** One board for everybody shows the 10 best rides, and where you stand. Only points count there, not the length of a ride. Choose any name of up to 16 letters and digits; without a name you are not on it, and clearing the name takes you off. No account is needed. Sign in by email or with Nostr, and your name gets a green tick and nobody else can use it. The server counts the points itself: the phone sends when the finger was down, and the server rides the same minute again (`js/surf/tape.js`). A ride without a connection is kept on the phone, but is not on the board. At most 60 bonus taps count in a minute.
+- **Falling** costs time, not points. You are back on the wave two seconds later, and the score goes on from where it was. Your **high score** and your **longest ride** are both kept on the phone, and shown before and after you surf. Beating either is announced.
+- **High scores.** One board for everybody shows the 10 best scores, and where you stand. Only points count there, not the length of a ride. Choose any name of up to 16 letters and digits; without a name you are not on it, and clearing the name takes you off. No account is needed. Sign in by email or with Nostr, and your name gets a green tick and nobody else can use it. The server counts the points itself: the phone sends when the finger was down, and the server rides the same minute again (`js/surf/tape.js`). A ride without a connection is kept on the phone, but is not on the board. At most 60 bonus taps count in a minute.
 - **Two different seas.** The waves off Mamsha are small and gentle. Those of El Zonte are bigger and faster.
 - **After dark** there is no surfing.
 
@@ -373,12 +384,7 @@ None of this is built yet. Details may change.
 - Villas stay as they are
 - the beach shows a "lifeguard off duty" sign, with a stormy sky and sea
 
-**Villas** go to the highest bidder.
-
-- A bid must be at least 10% above the last one, once a day at most.
-- The owner has 24 hours to match it by paying the difference. If they do, they keep the Villa, and the challenger gets their money back.
-- If they do not, the Villa passes to the challenger. Bids are spent: an owner who loses a Villa is not refunded.
-- Alerts go out over Nostr.
+**Villas:** alerts over Nostr, for owners who sign in that way.
 
 **Surfing and diving stay free.** Hidden sats may one day also lie under lost fishing gear. They come from the same 2% pool as those on the beach, never on top of it, and the server decides where and how much.
 

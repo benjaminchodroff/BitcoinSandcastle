@@ -50,4 +50,4 @@ export function meet(now = Date.now()) {
   } return kept;
 }
 // What the server said about one plot. Returns true if a castle of ours was put aside.
-export function heard(k, why) { const p = find(k); if (!p) return false; if (why === 'kept') sent(p); if (why === 'over') wash(p); if (why === 'cleared') { try { localStorage.removeItem(key(p)); } catch { /* private */ } return false; } return ['removed', 'taken', 'finished', 'one', 'network', 'closed', 'rented'].includes(why) && aside(p); }
+export function heard(k, why) { const p = find(k); if (!p) return false; if (why === 'kept') sent(p); if (why === 'over') wash(p); if (why === 'cleared') { try { localStorage.removeItem(key(p)); } catch { /* private */ } return false; } return ['removed', 'taken', 'finished', 'one', 'network', 'closed', 'rented', 'owned', 'signin', 'villa'].includes(why) && aside(p); }
