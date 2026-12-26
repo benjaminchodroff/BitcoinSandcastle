@@ -62,10 +62,12 @@ export class Radio {
   }
   // A band plays into its own channel, a bar ahead. A new channel leaves behind everything it had still to play, so that nothing old is heard when it starts again.
   wire(id, v = id === this.beach ? LEVEL[id] : 0) { const old = this.bus[id]; old?.disconnect(); const g = this.bus[id] = this.ctx.createGain(); g.gain.value = v; g.connect(this.master); g.connect(this.verb); return g; }
+  // Plays softly, so that something else can be heard: the metal detector.
+  hush(on) { if (!!this.calm === on) return; this.calm = on; if (this.on && this.ctx) this.fade(on ? .16 : .55, .5); }
   // Must be called from a tap: phones do not allow sound before one.
   start() {
     if (!this.ctx) this.setup(context());
-    this.ctx.resume().catch(() => {}); this.on = true; this.fade(.55, .6);
+    this.ctx.resume().catch(() => {}); this.on = true; this.fade(this.calm ? .16 : .55, .6);
     if (!this.timer) { for (const id in LEVEL) this.wire(id); this.next = this.ctx.currentTime + .15; this.bar = 0; this.seen = -1; this.timer = setInterval(() => { this.watch(); this.pump(this.ctx.currentTime + .6); }, 150); }
   }
   stop() {

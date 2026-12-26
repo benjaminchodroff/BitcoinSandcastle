@@ -167,7 +167,7 @@ export class Yard {
   pace(dt) { this.slow = (this.slow || 0) * .9 + dt * 100; if (this.slow > 90 && this.sharp > .5) { this.sharp = this.sharp > .7 ? .7 : .5; this.slow = 0; } }
   bake(amb) { // the castle on its own sheet, lit like everything around it
     const L = this.layer.getContext('2d'), { width: w, height: h } = this.layer, v = this.view, q = this.sharp; v.amb = amb.map(k => k / 255); L.clearRect(0, 0, w, h); if (this.o.mode === 'build' && (this.sand.sea === null || this.sand.sea < 0)) v.sides(L);
-    const keep = [v.hw, v.cx, v.cy]; v.hw *= q; v.cx *= q; v.cy *= q; const heat = this.o.strain && this.o.mode === 'build' ? strain(this.sand) : null, pic = v.render(this.sand, Math.round(w * q), Math.round(h * q), { heat }); [v.hw, v.cx, v.cy] = keep; if (pic) L.drawImage(pic, 0, 0, w, h);
+    v.paint(L, this.sand, w, h, q, this.o.strain && this.o.mode === 'build' ? strain(this.sand) : null);
   }
   // The water's edge behind the plot, at the same place across the castle as on the beach map.
   // Each wave runs up from there and slides back, all along the beach at once.

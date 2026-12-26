@@ -1,5 +1,5 @@
 // Puts one frame together from the state S, back to front.
-import { W, H, HZ, shoreAt } from './layout.js';
+import { W, H, HZ, LINE, shoreAt } from './layout.js';
 import { light, blendBase, mix, css, clamp } from './palette.js';
 import { sun, moon, tide, dayBar, BEACHES } from '../world.js';
 import { drawSky, drawFar } from './sky.js';
@@ -9,7 +9,9 @@ import { drawAround } from './around.js';
 import { acrossHorizon } from './horizon.js';
 import { drawKite } from '../life/kite.js';
 import { drawWalker } from '../life/walkers.js';
-import { PROPS, drawPlanting, drawLights } from './props.js';
+import { PROPS, standing, drawPlanting, drawLights } from './props.js';
+import { Shade, falls } from './shade.js';
+const shade = new Shade();
 
 // t: game time. now: animation clock. zonteK: 0 Mamsha, 1 El Zonte, between while the sign turns.
 // times: what each beach's sky shows, which runs ahead of or behind t during a handover.
@@ -22,20 +24,23 @@ export function makeState({ t, times, now, zonteK, cam, vw, music, spin, spinFro
   const S = { castles, visitors, t, now, zonteK, cam, vw, music, spin, spinFrom, views, bar: dayBar(views.find(v => v.id === beach).sun), L, base: blendBase(zonteK), tide: tide(t) };
   S.shore = shoreAt(S.tide);
   const v = views[zonteK > .5 ? 1 : 0], a = v.sun.rel * Math.PI / 180;
-  S.lamp = { k: clamp((v.sun.alt + 1) / 8), dy: Math.cos(a), dx: -Math.sin(a) * clamp(1.6 / Math.max(.15, Math.tan(Math.max(1, v.sun.alt) * Math.PI / 180)), .2, 3) };
+  S.lamp = { k: clamp((v.sun.alt + 1) / 8), dy: Math.cos(a), dx: -Math.sin(a) * clamp(1.6 / Math.max(.15, Math.tan(Math.max(1, v.sun.alt) * Math.PI / 180)), .2, 3) }; // on the walk
+  S.sunlit = v.lamp; S.falls = falls(v.lamp);
   return S;
 }
 const drawCastles = (c, S, want) => { for (const k of S.castles || []) if (want(k.plot.zone) && k.plot.y + 6 > S.shore) c.drawImage(k.img, k.x, k.y, k.w, k.h); };
+const NONE = []; let last = NONE; const pick = l => l.length === last.length && l.every((k, i) => k === last[i]) ? last : last = l; // the same list again, if nothing in it has changed
 export function drawScene(c, S, life) {
   drawSky(c, S); drawFar(c, S);
-  c.save(); c.translate(-S.cam, 0);
+  c.save(); c.translate(-S.cam, 0); const things = standing(S), seen = (S.castles || []).filter(k => k.plot.y + 6 > S.shore), n = seen.length; shade.make(c.canvas.height / H, S.sunlit, things, n === S.castles?.length ? S.castles : seen.length ? pick(seen) : NONE, Math.round(S.zonteK * 20));
   life.draw(c, S, 'sky');
-  c.save(); c.beginPath(); c.rect(0, HZ, W, H); c.clip(); drawSand(c, S); drawWetTrace(c, S); drawSea(c, S); drawEdgeFoam(c, S); drawPath(c, S); drawPlots(c, S); c.restore();
-  acrossHorizon(c, S, x => life.draw(x, S, 'sea')); drawKite(c, S); drawPlanting(c, S); life.touch.draw(c, S, 'sand');
+  c.save(); c.beginPath(); c.rect(0, HZ, W, H); c.clip(); drawSand(c, S); drawWetTrace(c, S); drawSea(c, S); drawEdgeFoam(c, S); drawPath(c, S); drawPlots(c, S); shade.lay(c, S.L.night, S.shore); c.restore();
+  acrossHorizon(c, S, x => life.draw(x, S, 'sea')); drawKite(c, S); drawPlanting(c, S, o => shade.over(c, o, S.L.night)); life.touch.draw(c, S, 'sand');
   drawCastles(c, S, z => z !== 'powder');
   for (const v of S.visitors || []) drawWalker(c, v.kind, v, v.x, v.y, 1.05, S.now);
-  for (const p of PROPS) { if (p.x < S.cam - 120 || p.x > S.cam + S.vw + 120) continue; c.save(); c.translate(p.x, p.y); c.scale(p.s, p.s); p.draw(c, S); c.restore(); }
-  life.draw(c, S, 'shore'); drawCastles(c, S, z => z === 'powder');
+  const prop = p => { if (p.x < S.cam - 160 || p.x > S.cam + S.vw + 160) return; c.save(); c.translate(p.x, p.y); c.scale(p.s, p.s); p.draw(c, S); c.restore(); shade.over(c, p, S.L.night); };
+  for (const p of PROPS) if (p.y <= LINE) prop(p); life.draw(c, S, 'shore'); // what is nearer to you is drawn later
+  for (const o of [...PROPS.filter(p => p.y > LINE), ...seen.filter(k => k.plot.zone === 'powder')].sort((a, b) => (a.plot || a).y - (b.plot || b).y)) if (o.plot) c.drawImage(o.img, o.x, o.y, o.w, o.h); else prop(o);
   c.restore();
   c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = css(S.L.amb); c.fillRect(0, HZ, S.vw, H - HZ); c.restore();
   drawGlitter(c, S);

@@ -6,7 +6,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp sampler3D; precision highp sampler2D;
 uniform sampler3D solid, tint, props; uniform sampler2D pool;
-uniform vec2 centre, size; uniform float hw, zTop, sea, time, night, damp; uniform mat2 spin; uniform vec3 sun, local, water, amb; uniform vec2 land; uniform bool beach;
+uniform vec2 centre, size; uniform float hw, zTop, sea, time, night, damp; uniform mat2 spin; uniform vec3 sun, local, water, amb; uniform vec2 land; uniform bool beach, only; // only: only the shadow on the beach
 out vec4 col;
 const float N = ${N}., T = ${TALL}., G = ${GROUND}., FLAT = .414, UP = 1.12;
 float hash(vec3 q) { q = fract(q * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.x + q.y) * q.z); }
@@ -21,6 +21,12 @@ float dens(vec3 v) { if (out2(v)) return v.z < G - .5 ? 1. : 0.; return texture(
 float shade(vec3 v, vec3 l) { // how much sun gets here
   float lit = 1., t = 1.4; for (int i = 0; i < 26; i++) { vec3 q = v + l * t; if (q.z > zTop + 1. || out2(q) && q.z > G) { if (q.z > zTop + 1.) break; } float d = out2(q) ? 0. : texture(solid, tex(plot(q))).r; lit = min(lit, 1. - smoothstep(.2, .62, d)); if (lit < .02) break; t += .75 + t * .07; } return lit;
 }
+// The same for flat beach, however far from the castle: only the part of the way that lies over the plot is looked at, in small steps, for several points of the sun. That gives a clean edge, softer the further it falls.
+float one(vec3 v, vec3 l) {
+  vec2 p = plot(v).xy - (N - 1.) * .5, d = spin * l.xy; d += step(abs(d), vec2(1e-4)) * 1e-4; vec2 a = (-N * .5 - p) / d, b = (N * .5 - p) / d, lo = min(a, b), hi = max(a, b); float t = max(max(lo.x, lo.y), 1.), end = min(min(hi.x, hi.y), (zTop + 1. - v.z) / l.z); if (t >= end) return 1.;
+  float lit = 1., go = max(.8, (end - t) / 78.); for (int i = 0; i < 80; i++) { if (t > end) break; vec3 q = v + l * t; lit = min(lit, 1. - smoothstep(.12, .62, texture(solid, tex(plot(q))).r)); if (lit < .02) return 0.; t += go; } return lit;
+}
+float soft(vec3 v) { vec3 s = normalize(cross(sun, vec3(0, 0, 1))), u = cross(s, sun); float lit = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * 2.4, r = sqrt((float(i) + .5) / 8.) * .024; lit += one(v, normalize(sun + s * cos(a) * r + u * sin(a) * r)); } return lit / 8.; }
 // Nearest grain in a jumbled packing: distance, and a number unique to it.
 vec4 grains(vec3 q) { vec3 i = floor(q), f = fract(q), best = vec3(0); float d = 9., id = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), c = o + .5 + (hash3(i + o) - .5) * .62 - f; float e = dot(c, c); if (e < d) { d = e; best = c; id = hash(i + o + 7.7); } } return vec4(-best, id); }
 float still(vec3 v) { return sea + (-dot(v.xy - (N - 1.) * .5, land) / (2. * N - 2.)) * float(${SLOPE}); } // the sea, deeper toward the back
@@ -30,6 +36,7 @@ void main() {
   // start at the top of the castle and move away from the eye: X and Y fall as z falls
   float sum = s0 + (zs - G + .5) * k; vec3 o = vec3((sum + u) * .5, (sum - u) * .5, zs), dir = -normalize(vec3(k * .5, k * .5, 1.));
   float t = 0., was = 0.; bool hit = false, ground = false; float wet0 = -1.; vec3 v = o;
+  if (only) { v = o + dir * ((G - .5 - o.z) / dir.z); float far = length(max(abs(plot(v).xy - (N - 1.) * .5) - N * .5, 0.)), dry = 1. - smoothstep(-.9, .7, still(v) - G + .5); col = vec4(.16, .09, .05, 1.) * (1. - soft(v + vec3(0, 0, .8))) * dry * (1. - .8 * smoothstep(20., 110., far)); return; }
   // skip to where the ray enters the plot
   vec2 po = plot(o).xy - (N - 1.) * .5, pd = spin * dir.xy; pd += step(abs(pd), vec2(1e-4)) * 1e-4; vec2 ta = (-N * .5 - po) / pd, tb = (N * .5 - po) / pd, lo2 = min(ta, tb), hi2 = max(ta, tb); float tin = max(0., max(lo2.x, lo2.y)), tout = min(hi2.x, hi2.y), floorT = (G - .5 - o.z) / dir.z; t = tout < tin ? floorT : min(tin, floorT);
   bool dug = tout > tin && o.z + dir.z * tout < G - .9; // this ray leaves the plot below the beach, so it can end on the side of a hole
@@ -41,9 +48,7 @@ void main() {
   }
   if (!beach && hit && v.z < G - .4 && v.z > G - 1.8) ground = true; // a small picture leaves out the bare beach, but not a hole or the water in it
   float line0 = still(v), under = smoothstep(-.9, .7, line0 - G + .5);
-  if (ground) { // plain beach beside the plot: only the castle's shadow falls here
-    float lit = shade(v + vec3(0, 0, .3), sun), far = length(max(abs(plot(v).xy - (N - 1.) * .5) - N * .5, 0.)); col = vec4(.16, .09, .05, 1.) * (1. - lit) * .42 * (1. - under) * (1. - smoothstep(18., 34., far)) * (1. - night * .8); return; }
-  if (!hit) { col = vec4(0); return; }
+  if (ground || !hit) { col = vec4(0); return; } // plain beach beside the plot: the shadow there is drawn on its own
   float e = 1.1; vec3 n = vec3(dens(v - vec3(e,0,0)) - dens(v + vec3(e,0,0)), dens(v - vec3(0,e,0)) - dens(v + vec3(0,e,0)), dens(v - vec3(0,0,e)) - dens(v + vec3(0,0,e))); n = normalize(n + vec3(0, 0, .02));
   vec3 g = plot(v - n * .75); vec4 c = texture(tint, tex(g)), q = texture(props, tex(g)); float occ = max(c.a, .02); vec3 base = c.a < .02 ? local : c.rgb / occ; q /= occ; float wet = clamp(q.r, 0., 1.), rough = clamp(q.g, 0., 1.), crack = clamp(q.b, 0., 1.), beachy = clamp(q.a, 0., 1.);
   // grain: size on screen decides whether we see balls or just texture
@@ -60,7 +65,7 @@ void main() {
   if (crack > .02) { float w = abs(noise(gp * .8 + 5.) - .5); rgb *= 1. - (1. - smoothstep(.0, .05 + .06 * crack, w)) * min(1., crack * 2.) * .72; }
   float a = 1.; float flat1 = beachy * smoothstep(.5, .86, n.z) * step(G - 1.7, v.z) * (1. - min(1., crack * 4.)); // untouched beach is left to the picture behind; only shade and damp are added
   if (v.z < G - .3) { float bd = rimOf(v); if (v.z > G - 1.6) a = smoothstep(0., 2.6, bd + noise(gp * .7) - .5); a *= 1. - under; }
-  if (flat1 > 0.) { float dark = 1. - (1. - .42 * (1. - lit) * (1. - night * .8)) * mix(.7, 1., ao) * (1. - .42 * clamp((wet - damp) * 1.6, 0., 1.)); vec4 soft = vec4(vec3(.16, .09, .05) * dark, dark); vec4 full = vec4(rgb * a, a); full = mix(full, soft * (1. - under), flat1); a = full.a; rgb = a > .001 ? full.rgb / a : rgb; }
+  if (flat1 > 0.) { float dark = 1. - mix(.7, 1., ao) * (1. - .42 * clamp((wet - damp) * 1.6, 0., 1.)); vec4 soft = vec4(vec3(.16, .09, .05) * dark, dark); vec4 full = vec4(rgb * a, a); full = mix(full, soft * (1. - under), flat1); a = full.a; rgb = a > .001 ? full.rgb / a : rgb; }
   if (wet0 >= 0. && wet0 < t && !(sea > -50. && beachy > .5 && v.z > G - 1.8)) { // standing water over the sand. The wash of the sea over bare beach is in the picture behind
     float deep = (t - wet0) * .62; vec3 w = o + dir * wet0, wp = plot(w); float r1 = noise(vec3(wp.xy * .5, time * .7)), r2 = noise(vec3(wp.yx * .9 + 9., time * .9)); vec3 wn = normalize(vec3((r1 - .5) * .5, (r2 - .5) * .5, 1.)); float spec = pow(max(dot(wn, normalize(sun - dir)), 0.), 60.);
     float clear = exp(-deep * .55); rgb = mix(water, rgb * vec3(.72, .88, .92), clear * .85); rgb += spec * .8 + .05; rgb = mix(rgb, vec3(.93, .98, 1.), smoothstep(.5, .1, deep) * .45); a = max(a, .9 * (1. - under) * smoothstep(0., 5., rimOf(w) + r1 * 2. - 1.)); }
@@ -97,9 +102,9 @@ export class Surface {
   }
   // o: w, h, cx, cy, hw, rot, sun, local, water, sea, under, time, night, beach. Colours are 0-255.
   draw(o) {
-    const g = this.g, u = this.u; if (this.cv.width !== o.w || this.cv.height !== o.h) { this.cv.width = o.w; this.cv.height = o.h; } g.viewport(0, 0, o.w, o.h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
-    const half = o.hw * N * 1.75, x0 = Math.max(0, Math.floor(o.cx - half)), x1 = Math.min(o.w, Math.ceil(o.cx + half)), up = o.hw * (N * .42 + (this.hi - GROUND + 3) * 1.12), y0 = Math.max(0, Math.floor(o.cy - up)), y1 = Math.min(o.h, Math.ceil(o.cy + o.hw * N * .8)); if (x1 <= x0 || y1 <= y0) return; g.enable(g.SCISSOR_TEST); g.scissor(x0, o.h - y1, x1 - x0, y1 - y0);
-    g.uniform2f(u.centre, o.cx, o.cy); g.uniform2f(u.size, o.w, o.h); g.uniform1f(u.hw, o.hw); g.uniform1f(u.zTop, this.hi); const A = o.rot * Math.PI / 2 + (o.angle || 0), c = Math.cos(A), s = Math.sin(A), ca = Math.cos(o.angle || 0), sa = Math.sin(o.angle || 0); g.uniformMatrix2fv(u.spin, false, [c, -s, s, c]); g.uniform2f(u.land, ca - sa, sa + ca);
-    g.uniform3fv(u.sun, o.sun); g.uniform3fv(u.water, o.water.map(v => v / 255)); g.uniform3fv(u.local, o.local.map(v => v / 255)); g.uniform1f(u.sea, o.sea ?? -99); g.uniform1f(u.time, o.time || 0); g.uniform1f(u.night, o.night || 0); g.uniform1f(u.damp, o.damp || 0); g.uniform3fv(u.amb, o.amb || [1, 1, 1]); g.uniform1i(u.beach, o.beach ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3); g.disable(g.SCISSOR_TEST);
+    const g = this.g, u = this.u; if (this.cv.width < o.w || this.cv.height < o.h) { this.cv.width = Math.max(this.cv.width, o.w); this.cv.height = Math.max(this.cv.height, o.h); } const low = this.cv.height; /* the picture is in the top left corner of a sheet that only ever grows */ g.viewport(0, 0, this.cv.width, low); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+    const half = o.hw * N * (o.cast ? 6 : 1.75), x0 = Math.max(0, Math.floor(o.cx - half)), x1 = Math.min(o.w, Math.ceil(o.cx + half)), up = o.hw * (N * (o.cast ? 3 : .42) + (this.hi - GROUND + 3) * 1.12), y0 = Math.max(0, Math.floor(o.cy - up)), y1 = Math.min(o.h, Math.ceil(o.cy + o.hw * N * (o.cast ? 3 : .8))); if (x1 <= x0 || y1 <= y0) return; g.enable(g.SCISSOR_TEST); g.scissor(x0, low - y1, x1 - x0, y1 - y0);
+    g.uniform2f(u.centre, o.cx, o.cy); g.uniform2f(u.size, o.w, low); g.uniform1f(u.hw, o.hw); g.uniform1f(u.zTop, this.hi); const A = o.rot * Math.PI / 2 + (o.angle || 0), c = Math.cos(A), s = Math.sin(A), ca = Math.cos(o.angle || 0), sa = Math.sin(o.angle || 0); g.uniformMatrix2fv(u.spin, false, [c, -s, s, c]); g.uniform2f(u.land, ca - sa, sa + ca);
+    g.uniform3fv(u.sun, o.sun); g.uniform3fv(u.water, o.water.map(v => v / 255)); g.uniform3fv(u.local, o.local.map(v => v / 255)); g.uniform1f(u.sea, o.sea ?? -99); g.uniform1f(u.time, o.time || 0); g.uniform1f(u.night, o.night || 0); g.uniform1f(u.damp, o.damp || 0); g.uniform3fv(u.amb, o.amb || [1, 1, 1]); g.uniform1i(u.beach, o.beach ? 1 : 0); g.uniform1i(u.only, o.cast ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3); g.disable(g.SCISSOR_TEST);
   }
 }

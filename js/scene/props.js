@@ -1,5 +1,6 @@
 import { LINE, PLACES } from './layout.js';
 import { clamp } from './palette.js';
+import { INK, strength } from './shade.js';
 const box = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 // Things put away for now. Take one off this list, and it is back on the beach. Nothing of theirs is deleted: finds, photos and totals are kept.
 export const AWAY = ['dive'];
@@ -12,13 +13,12 @@ export const PROPS = [
   { id: 'dive', s: 1.12, y: 500, hit: [-44, -96, 85, 104], label: 'Dive flag and tank', draw: dive },
   { id: 'surf', s: 1.12, y: 502, hit: [-42, -102, 90, 110], label: 'Surfboard', draw: surfboards },
 ].filter(p => !AWAY.includes(p.id)).map(p => ({ ...p, x: PLACES[p.id], y: p.y || LINE }));
-export function shadow(c, S, x, y, w, h) { // falls away from the sun
-  const L = S.lamp; if (L.k < .03) return;
-  const dx = clamp(L.dx * h, -90, 90); c.fillStyle = `rgba(30,20,40,${.24 * L.k})`;
-  c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2 + dx, y + 9 * L.dy); c.lineTo(x - w / 2 + dx, y + 9 * L.dy); c.fill();
+export function shadow(c, S, x, y, w, h) { // for somebody small who moves about. What stands still is in shade.js
+  const f = S.falls, dx = f.dx * h, dy = Math.abs(f.dy) < .1 ? .1 * h : f.dy * h; c.fillStyle = `rgba(${INK},${strength(S.L.night)})`;
+  c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2 + dx, y + dy); c.lineTo(x - w / 2 + dx, y + dy); c.fill();
 }
 function comb(c, S) { // a bucket of shells, with a metal detector leaning on it
-  shadow(c, S, 0, 0, 44, 40); c.lineCap = 'round'; c.strokeStyle = '#39424a'; c.lineWidth = 3; c.beginPath(); c.moveTo(24, -4); c.lineTo(4, -52); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(6, -47); c.lineTo(13, -50); c.stroke(); c.fillStyle = '#f0a92e'; box(c, 6, -44, 10, 7, 2); c.fill(); c.strokeStyle = '#2b3238'; c.lineWidth = 4; c.beginPath(); c.ellipse(25, -3, 12, 4, 0, 0, 7); c.stroke();
+  c.lineCap = 'round'; c.strokeStyle = '#39424a'; c.lineWidth = 3; c.beginPath(); c.moveTo(24, -4); c.lineTo(4, -52); c.stroke(); c.lineWidth = 5; c.beginPath(); c.moveTo(6, -47); c.lineTo(13, -50); c.stroke(); c.fillStyle = '#f0a92e'; box(c, 6, -44, 10, 7, 2); c.fill(); c.strokeStyle = '#2b3238'; c.lineWidth = 4; c.beginPath(); c.ellipse(25, -3, 12, 4, 0, 0, 7); c.stroke();
   c.fillStyle = '#2a88b5'; c.beginPath(); c.moveTo(-28, -27); c.lineTo(0, -27); c.lineTo(-4, 1); c.lineTo(-24, 1); c.fill(); c.fillStyle = '#4aa7d2'; c.fillRect(-28.5, -29, 29, 5); c.fillStyle = '#f0b9a0'; c.beginPath(); c.arc(-20, -29, 6, Math.PI, 0); c.fill(); c.fillStyle = '#f6ead4'; c.beginPath(); c.arc(-9, -29, 5.5, Math.PI, 0); c.fill(); c.fillStyle = '#e07b45'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.5 : 6.5; c.lineTo(-14 + Math.cos(a) * r, -13 + Math.sin(a) * r); } c.fill(); c.strokeStyle = '#dfe6ea'; c.lineWidth = 1.8; c.beginPath(); c.arc(-14, -29, 13.5, Math.PI, 0); c.stroke();
 }
 const FACE = { // each side of the beach sign: the stone, the inlaid letters, the names
@@ -30,7 +30,7 @@ function letters(c, F) { c.fillStyle = F.ink; c.textBaseline = 'middle'; c.font 
 const facing = S => Math.cos(S.spin) >= 0 ? S.spinFrom : S.spinFrom === 'mamsha' ? 'zonte' : 'mamsha';
 const steel = (c, x, y, w, h) => { const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#f1f3f4'); g.addColorStop(.45, '#c3cace'); g.addColorStop(1, '#858f97'); c.fillStyle = g; c.fillRect(x, y, w, h); };
 function sign(c, S) { // a slab of stone in a thin steel edge, turning on one post
-  shadow(c, S, 0, 0, 120, 90); steel(c, -3.5, -102, 7, 103); c.fillStyle = '#7d868d'; box(c, -13, -2, 26, 4, 1.5); c.fill();
+  steel(c, -3.5, -102, 7, 103); c.fillStyle = '#7d868d'; box(c, -13, -2, 26, 4, 1.5); c.fill();
   const F = FACE[facing(S)], k = Math.max(.03, Math.abs(Math.cos(S.spin))); c.save(); c.scale(k, 1);
   c.fillStyle = '#c9d0d4'; box(c, -87, -99, 174, 62, 3); c.fill(); const g = c.createLinearGradient(-80, -99, 60, -37); g.addColorStop(0, F.stone[0]); g.addColorStop(1, F.stone[1]); c.fillStyle = g; box(c, -85, -97, 170, 58, 2); c.fill();
   c.save(); c.clip(); c.strokeStyle = F.vein; c.lineWidth = 1; for (const [x, y, w] of [[-90, -84, 120], [-30, -44, 130], [10, -92, 90], [-84, -58, 60]]) { c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + w * .3, y - 7, x + w * .6, y + 8, x + w, y - 2); c.stroke(); } c.restore();
@@ -44,7 +44,6 @@ function track(c, S) { // a slim light line: the sun crosses from sunrise to sun
 // A slim glass-fronted light box on steel legs. The art window is 2:1, the same shape as the 1200 x 600 picture.
 export const ART = { x: -56, y: -92, w: 112, h: 56, pic: null }; // pic: what is on it, see ui/ad.js
 function adBoard(c, S) {
-  shadow(c, S, 0, 0, 122, 80);
   for (const x of [-40, 36]) { steel(c, x, -34, 4, 35); c.fillStyle = '#7d868d'; box(c, x - 5, -1, 14, 3, 1); c.fill(); }
   const f = c.createLinearGradient(0, -98, 0, -30); f.addColorStop(0, '#fbfcfc'); f.addColorStop(.5, '#d5dbdf'); f.addColorStop(1, '#a9b2b9'); // brushed steel case
   c.fillStyle = f; box(c, -61, -97, 122, 66, 4); c.fill(); c.strokeStyle = 'rgba(70,84,95,.55)'; c.lineWidth = .8; c.stroke();
@@ -58,7 +57,6 @@ function artPanel(c) { // the renter's picture, once it is here
   c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 23px Figtree, system-ui, sans-serif'; c.fillText('Rent Me', 0, -63);
 }
 function surfboards(c, S) {
-  shadow(c, S, 0, 0, 40, 80);
   for (const [x, r, a, b] of [[-13, -.1, '#ff7a45', '#fff3dc'], [12, .09, '#1fa7a0', '#ffd35c']]) {
     c.save(); c.translate(x, 0); c.rotate(r); c.fillStyle = b; c.beginPath(); c.moveTo(0, -88); c.bezierCurveTo(15, -62, 13, -16, 6, 3); c.lineTo(-6, 3); c.bezierCurveTo(-13, -16, -15, -62, 0, -88); c.fill();
     c.save(); c.clip(); c.fillStyle = a; c.fillRect(-20, -62, 40, 12); c.fillRect(-20, -46, 40, 4); c.fillRect(-20, -12, 40, 20); c.restore();
@@ -66,14 +64,14 @@ function surfboards(c, S) {
   }
 }
 function dive(c, S) {
-  shadow(c, S, 0, 0, 36, 70); c.fillStyle = '#d9d4c8'; c.fillRect(-15, -82, 3, 84);
+  c.fillStyle = '#d9d4c8'; c.fillRect(-15, -82, 3, 84);
   const f = Math.sin(S.now * .005) * 3; c.fillStyle = '#d8322c'; c.beginPath(); c.moveTo(-12, -82); c.quadraticCurveTo(8, -86 + f, 28, -80 + f); c.lineTo(28, -55 + f); c.quadraticCurveTo(8, -60 + f, -12, -56); c.fill();
   c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.moveTo(-9, -79); c.lineTo(25, -58 + f); c.stroke();
   c.fillStyle = '#f2b632'; box(c, 4, -38, 16, 40, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(7, -33, 3, 28); c.fillStyle = '#4b4f58'; c.fillRect(9, -44, 6, 7); c.fillRect(4, -22, 16, 4);
   c.fillStyle = '#23303d'; box(c, -34, -10, 24, 12, 5); c.fill(); c.fillStyle = '#8fd6ea'; box(c, -31, -8, 18, 7, 3); c.fill();
 }
 function radio(c, S) {
-  shadow(c, S, 0, 2, 50, 26); const beat = S.music ? Math.abs(Math.sin(S.now * .0072)) : 0;
+  const beat = S.music ? Math.abs(Math.sin(S.now * .0072)) : 0;
   c.strokeStyle = '#c9ccd0'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(18, -30); c.lineTo(32, -56); c.stroke();
   c.strokeStyle = '#7a2f26'; c.lineWidth = 3; c.beginPath(); c.moveTo(-18, -32); c.quadraticCurveTo(0, -46, 18, -32); c.stroke();
   c.fillStyle = '#d9503f'; box(c, -29, -33, 58, 35, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(-27, -5, 54, 5);
@@ -86,14 +84,19 @@ function radio(c, S) {
 // Scenery that changes with the beach: just palms at each end, to keep the sand clear.
 export const PALMS = [[8, LINE - 6, 1.25], [46, LINE + 4, 1.7], [1792, LINE - 6, 1.35], [1752, LINE + 4, 1.6]]; // x, y, size
 export const crown = ([x, y, s], zonteK) => [x + (zonteK > .5 ? 12 : 0) * s, y - 104 * s]; // where the leaves start
-export function drawPlanting(c, S) {
+// Everything upright that stands still, with its foot, for its shadow. look: changes when its outline does.
+const STILL = { now: 0, music: false };
+export function standing(S) {
+  const z = S.zonteK > .5, turn = Math.abs(Math.cos(S.spin)); return [...PALMS.map(([x, y, s], i) => ({ id: `palm${i}`, x, y, s, look: z ? 'z' : 'm', draw: c => palm(c, { ...S, ...STILL }, 0, 0, 1, '#000', z, 0) })), ...PROPS.map(p => ({ id: p.id, x: p.x, y: p.y, s: p.s, look: p.id === 'sign' ? turn.toFixed(1) : '', draw: c => p.draw(c, { ...S, ...STILL }) }))];
+}
+export function drawPlanting(c, S, over) {
   for (const b of S.views) {
     if (b.a < .01) continue; c.save(); c.globalAlpha = b.a; const z = b.id === 'zonte', green = z ? '#2f8f3c' : '#3f8a4a';
-    for (const p of PALMS) palm(c, S, p[0], p[1], p[2], green, z, p.shake || 0); c.restore();
+    for (const p of PALMS) palm(c, S, p[0], p[1], p[2], green, z, p.shake || 0); if (over) PALMS.forEach(([x, y, s], i) => over({ id: `palm${i}`, x, y, s })); c.restore();
   }
 }
 function palm(c, S, x, y, s, green, coco, shake) {
-  c.save(); c.translate(x, y); shadow(c, S, 0, 0, 16, 90); c.scale(s, s); const sw = Math.sin(S.now * .0009 + x) * 3 + Math.sin(S.now * .032) * 6 * shake * shake;
+  c.save(); c.translate(x, y); c.scale(s, s); const sw = Math.sin(S.now * .0009 + x) * 3 + Math.sin(S.now * .032) * 6 * shake * shake;
   c.strokeStyle = coco ? '#8b6b4b' : '#93724c'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(coco ? 16 : 3, -50, coco ? 12 + sw : sw, -104); c.stroke();
   c.strokeStyle = 'rgba(50,30,10,.3)'; c.lineWidth = 1.5; for (let i = 1; i < 9; i++) { c.beginPath(); c.moveTo(-4 + (coco ? i * 1.4 : 0), -i * 11); c.lineTo(5 + (coco ? i * 1.4 : 0), -i * 11 - 2); c.stroke(); }
   c.translate((coco ? 12 : 0) + sw, -104);
