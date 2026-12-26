@@ -3,6 +3,7 @@
 import { Sand } from './sand.js';
 import { SLOPE } from './grid.js';
 import { isDry } from './free.js';
+import { wavesFrom } from './flood.js';
 import { shoreAt } from '../scene/layout.js';
 import { tide } from '../world.js';
 export const wadeAt = (shore, p) => (shore - p.y + p.h / 2) / p.h; // where the water's edge crosses a plot on the beach map: 0 its back corner, 1 its front
@@ -23,7 +24,7 @@ export class Wear {
   // The worn castle on a plot, if its waves have started on the one that stands there now.
   of(p, d = this.store.peek(p)) { const w = this.map.get(p); return w && d?.s && w.mark === mark(d) ? w : null; }
   begin(p, d) {
-    const now = this.clock(), w = { mark: mark(d), at: d.t, v: 0, due: 0, debt: null, plot: p }; let kept = null; try { kept = JSON.parse(localStorage.getItem(key(p))); } catch { /* private */ }
+    const now = this.clock(), w = { mark: mark(d), at: wavesFrom(p, d), v: 0, due: 0, debt: null, plot: p }; let kept = null; try { kept = JSON.parse(localStorage.getItem(key(p))); } catch { /* private */ }
     try { if (kept?.mark === w.mark) { w.sand = Sand.load(kept.s, p.zone); w.at = kept.at; } else w.sand = Sand.load(d.s, p.zone); } catch { return null; }
     w.sand.seed = (p.n * 7919 + Math.floor(d.t / 1000)) % 2147483646 + 1; // each crumbles in its own way
     w.debt = owe(p, w.at, now); w.at = now; this.map.set(p, w); return w;
@@ -35,7 +36,7 @@ export class Wear {
     }
     let changed = false; const seen = p => p.x > S.cam - 60 && p.x < S.cam + S.vw + 60;
     for (const p of this.list) { const d = this.store.peek(p); if (d?.s && !this.of(p, d)) { this.begin(p, d); break; } } // opening one takes a moment, so one at a time
-    const work = this.list.map(p => this.of(p)).filter(Boolean); for (const w of work) { const sea = seaAt(wadeAt(S.shore, w.plot)); w.sea = sea !== null && sea > REACH ? sea : null; if (now - w.at > NAP) { w.debt = owe(w.plot, w.debt ? upTo(w.debt) : w.at, now); w.due = 0; } w.due = w.sea === null ? 0 : Math.min(60, w.due + dt * 10); w.at = now; } // the phone slept, or something else was open
+    const work = this.list.map(p => this.of(p)).filter(Boolean); for (const w of work) { if (now < wavesFrom(w.plot, this.store.peek(w.plot) || { t: 0 })) { w.sea = null; w.debt = null; w.due = 0; w.at = now; continue; } const sea = seaAt(wadeAt(S.shore, w.plot)); w.sea = sea !== null && sea > REACH ? sea : null; if (now - w.at > NAP) { w.debt = owe(w.plot, w.debt ? upTo(w.debt) : w.at, now); w.due = 0; } w.due = w.sea === null ? 0 : Math.min(60, w.due + dt * 10); w.at = now; } // the phone slept, or something else was open
     const order = work.sort((a, b) => seen(b.plot) - seen(a.plot)); for (let n = 0, idle = 0; n < 60 && idle < order.length; n++) {
       const w = order[(this.turn = (this.turn + 1) % order.length)], d = w.debt; if (!d && w.due < 1) { idle++; continue; } idle = 0; w.sand.face = 0; if (d) { if (pay(w.sand, d)) w.moved = true; if (!d.n) w.debt = null; } else { const n = w.due > 3 ? Math.floor(w.due) : 1; w.due -= n; w.sand.sea = w.sea; w.sand.rush = n; if (w.sand.step(100)) w.moved = true; w.sand.rush = 1; } // a slow phone takes fewer, stronger ticks, and keeps up
       if (performance.now() - start > (d ? spare * 2 : spare)) break;

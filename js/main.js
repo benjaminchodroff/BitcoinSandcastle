@@ -72,7 +72,8 @@ function touch(x, y) {
 }
 export function hit(x, y) {
   const p = prop(x, y); if (p) return p.id;
-  const k = [...G.castles || []].reverse().find(({ plot: q, h }) => plotFree(G.S, q) && y > q.y + q.h / 2 + 8 - h && y < q.y + q.h / 2 && Math.abs(x - q.x) < q.w * .42), s = PLOTS.find(p => plotFree(G.S, p) && inDiamond(p, x, y)) || k?.plot; return s && `plot:${s.zone}:${s.n}:${s.y}`;
+  const reach = q => plotFree(G.S, q) || q.zone === 'wet' && (d => !!d?.s && !d.f && !d.other)(castles.peek(q)); // you can always go back to what you are building on the Surf
+  const k = [...G.castles || []].reverse().find(({ plot: q, h }) => reach(q) && y > q.y + q.h / 2 + 8 - h && y < q.y + q.h / 2 && Math.abs(x - q.x) < q.w * .42), s = PLOTS.find(p => reach(p) && inDiamond(p, x, y)) || k?.plot; return s && `plot:${s.zone}:${s.n}:${s.y}`;
 }
 
 let prev = performance.now();
@@ -96,7 +97,7 @@ function frame(ms) {
   if (G.yard.open) { G.yard.frame(dt, G.S); return; }
   if (G.wear.tick(G.S, dt) | G.yard.changed()) G.castles = null;
   if (!G.castles || G.yard.busy || G.castleK !== G.k || G.t - G.castleT > 6e5 || G.t < G.castleT) { G.castleK = G.k; G.castleT = G.t; G.castles = G.yard.pictures(G.k, G.S); }
-  if (G.load.on) { G.load.step(G.castles.length, G.castles.length + G.yard.busy); if (!G.yard.busy) G.load.end(G.sound.want && !G.testing, G.install); }
+  if (G.load.on) { G.load.step(G.castles.length, G.castles.length + G.yard.busy); if (!G.yard.busy) G.load.end(!G.testing, G); }
   c.setTransform(G.k, 0, 0, G.k, 0, 0); if (!G.load.on || !G.yard.busy) drawScene(c, G.S, G.life); G.ui.refresh();
 }
 navigator.storage?.persist?.().catch?.(() => {}); // ask the browser not to tidy castles away
