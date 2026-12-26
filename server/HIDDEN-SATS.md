@@ -9,7 +9,7 @@ Payments must work already: see [BTCPAY.md](BTCPAY.md). The menu names are those
 ## 1. The captcha: Cloudflare Turnstile
 
 1. In the Cloudflare dashboard open **Turnstile** → **Add widget**. Call it `Bitcoin Sandcastle`.
-2. **Hostname:** `benjaminchodroff.github.io`. Mode: **Managed**.
+2. **Hostname:** `bitcoinsandcastle.benchodroff.com`. Mode: **Managed**.
 3. Create it. Cloudflare shows a **site key** and a **secret key**. You need both in step 4.
 
 ## 2. Let BTCPay send Lightning by itself

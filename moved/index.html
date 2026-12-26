@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bitcoin Sandcastle has moved</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://bitcoinsandcastle.benchodroff.com/">
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; color: #2c2430; background: linear-gradient(#2f86d8, #ffd9a0 58%, #0d5796 58.2%, #3fb9c6 74%, #f6e3bd 74.3%) fixed; font: 700 17px/1.4 system-ui, sans-serif; }
+h1 { margin: 0; font: 400 34px/1.15 Palatino, Georgia, serif; color: #fff; text-shadow: 0 2px 8px rgba(10,40,80,.55); } p { margin: 0; max-width: 340px; padding: 10px 16px; border-radius: 12px; background: rgba(255,249,236,.92); }
+a { min-width: 180px; padding: 14px 18px; border-radius: 14px; background: #c8402f; color: #fff; text-decoration: none; } [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>The beach has moved</h1>
+<p id="say" role="status">Taking your castles along…</p>
+<a id="go" href="https://bitcoinsandcastle.benchodroff.com/" hidden>Go to the beach</a>
+<script>
+// Hands what this browser has saved to the server, which passes it on to the new address, once (server/moves.js). Then goes there. Nothing is deleted here.
+(function () {
+  var NEW = 'https://bitcoinsandcastle.benchodroff.com/', OURS = /^((v\d+:)?(castle|lost|aside|worn):|(me|session|finds|list|dives|surf|surf60|surfer|music)$)/, say = document.getElementById('say'), go = document.getElementById('go'), all = {}, n = 0, q = location.search;
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (OURS.test(k)) { all[k] = localStorage.getItem(k); n++; } } } catch (e) { /* private */ }
+  var leave = function (id) { location.replace(NEW + q + (id ? '#from=' + id : '')); }, tries = 0;
+  go.href = NEW + q; if (!n) return leave();
+  (function send() {
+    tries++; var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 15000);
+    fetch(NEW + 'move', { method: 'POST', body: JSON.stringify(all), signal: c.signal }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (id) { clearTimeout(t); if (!/^[0-9a-f]{32}$/.test(id)) throw 0; leave(id); }).catch(function () {
+      clearTimeout(t); if (tries < 3) return setTimeout(send, 2000); say.textContent = 'Your castles could not come along just now. They are safe here: open this page again later. If you signed in, sign in again at the new beach and they are there.'; go.hidden = false; });
+  })();
+})();
+</script>
+<noscript><a href="https://bitcoinsandcastle.benchodroff.com/">Go to the beach</a></noscript>
+</body>
+</html>

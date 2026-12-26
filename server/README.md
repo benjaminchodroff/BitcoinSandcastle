@@ -16,7 +16,9 @@ In the Cloudflare dashboard: Workers & Pages → Create → Import a repository 
 - Build command: empty
 - Deploy command: `npx wrangler deploy`
 
-It is then at `https://bitcoin-sandcastle.benjaminchodroff.workers.dev`, which says how many people and castles there are. The game looks for it there (`js/net/server.js`). Every push to `main` publishes it again.
+The game is then at `https://bitcoinsandcastle.benchodroff.com`, the address in `wrangler.jsonc`, which Cloudflare sets up by itself because the domain is there too. `/status` says how many people and castles there are, and so does `https://bitcoin-sandcastle.benjaminchodroff.workers.dev`, where BTCPay sends its messages. `tools/build.mjs` puts the website together, and runs the tests first: if one fails, nothing is published.
+
+The game used to be at `benjaminchodroff.github.io/BitcoinSandcastle`. That address now only shows `moved/index.html`, which takes what the browser had saved along (`moves.js`). The game looks for it there (`js/net/server.js`). Every push to `main` publishes it again.
 
 ## Emails about sales, and taking things down
 
