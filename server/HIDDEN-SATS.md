@@ -1,4 +1,4 @@
-# Setting up hidden sats
+# Setting up hidden sats and selling finds
 
 Status on 26 December 2026: **the code is ready, and hidden sats are off** until the three secrets below are in Cloudflare. Adding them means that **real sats leave your node**, to strangers. Check first whether giving prizes away like this is allowed where your players are.
 
@@ -44,6 +44,8 @@ Open **Workers & Pages** → `bitcoin-sandcastle` → **Settings** → **Variabl
 [The server's page](https://bitcoin-sandcastle.benjaminchodroff.workers.dev/) says how things are, under `hidden`: `sats` is `on`, `off`, or what is wrong. `pool` is what can still be found, `given` what has gone out, and `found` how many finds were paid.
 
 **The pool starts almost empty.** It gets 2% of what the game takes in, so one month of the board adds 600 sats. To add some of your own, put an order in `orders.js`: `{ id: 2, at: '...', do: 'hide sats', sats: 1000 }`, with the next id and the time now. They are buried over the following two weeks or so.
+
+**Selling finds** opens with the same three secrets. Its treasury gets 10% of the income, shown under `market` on the server's page. To add some of your own: `{ id: 3, at: '...', do: 'fill treasury', sats: 5000 }`. A quarter of it is shared out each Monday.
 
 ## To turn it off
 
