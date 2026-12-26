@@ -6,7 +6,7 @@ const GAP = 7000;   // a castle being built is sent at most this often
 export class Shared {
   // keep: get and set small texts on the phone. Socket and clock can be swapped for tests.
   constructor({ url, keep, Socket = globalThis.WebSocket, clock = () => Date.now() }) {
-    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.sats = { open: false, site: '', mine: [] }; this.reef = null; this.payable = false; this.price = 1; this.rents = new Map(); this.villas = { list: new Map(), start: 100, bids: false, free: false, back: [], alert: false }; this.session = keep?.get?.('session') || '';
+    Object.assign(this, { url, keep, Socket, clock }); this.known = false; this.online = false; this.people = 0; this.surfing = {}; this.map = new Map(); this.wait = new Map(); this.sent = new Map(); this.ears = []; this.tries = 0; this.serial = 0; this.off = 0; this.asks = new Map(); this.mail = false; this.boss = false; this.sats = { open: false, site: '', mine: [] }; this.reef = null; this.payable = false; this.price = 1; this.rents = new Map(); this.villas = { list: new Map(), start: 100, bids: false, free: false, back: [], alert: false }; this.session = keep?.get?.('session') || '';
   }
   on() { return this.known; }   // are castles shared? All of them are, once the server has answered
   // A Villa that somebody owns: { mine, price, least, after, bid }, or null.
@@ -42,7 +42,7 @@ export class Shared {
     if (m.k === 'all') {
       this.lease(m);      const waiting = [...this.wait.keys()].map(k => [k, this.map.get(k)]); this.map = new Map(m.castles.map(d => [d.p, this.mine(d)])); this.people = m.people; this.surfing = m.surf || {};
       for (const [k, d] of waiting) { const there = this.map.get(k); if (!there || there.mine && !there.f) { if (d) this.map.set(k, d); else this.map.delete(k); } } // ours is newer
-      this.mail = !!m.mail; if (m.sats) this.sats = m.sats; this.online = true; this.tries = 0; this.onme?.(m.me || null); const first = !this.known; this.known = true; this.shout(null, first ? 'first' : 'all'); this.flush(); return;
+      this.mail = !!m.mail; this.boss = !!m.boss; if (m.sats) this.sats = m.sats; this.online = true; this.tries = 0; this.onme?.(m.me || null); const first = !this.known; this.known = true; this.shout(null, first ? 'first' : 'all'); this.flush(); return;
     }
     if (m.k === 'rents') { this.lease(m); this.shout(null, 'rent'); return; } // somebody has rented a Beach plot
     if (m.k === 'coil') { this.oncoil?.(m.v); return; } // how loud the server says the detector is

@@ -24,10 +24,11 @@ Open **Workers & Pages** → `bitcoin-sandcastle` → **Settings** → **Variabl
 | --- | --- | --- |
 | Secret | `RESEND_KEY` | The key from step 2 |
 | Secret | `MAIL_FROM` | `Bitcoin Sandcastle <login@example.com>`, with your verified domain |
+| Secret | `OWNER_MAIL` | Your own address. You get an email about every sale, and can take things down in the game when you sign in with it |
 
 Then choose **Deploy**.
 
-- Choose **Secret** for both, not plain text. A plain variable is wiped the next time the repository is published. A secret stays.
+- Choose **Secret** for all of them, not plain text. A plain variable is wiped the next time the repository is published. A secret stays.
 - Do not use **Build variables and secrets**, a different list on the Build page. The running server cannot see those.
 
 ## 4. Check it
