@@ -22,6 +22,8 @@ export class Villas {
       this.q("UPDATE bids SET state = 'won' WHERE id = ?", b.id); this.q('INSERT OR REPLACE INTO villas VALUES (?, ?, ?, ?, ?)', b.p, b.who, b.sats, now, v?.bid || b.at); if (v?.o !== b.who) moved.push({ p: b.p, from: v?.o || '', to: b.who });
     } return moved;
   }
+  // Taken back by the owner of the beach. If there is a bid, the bidder has won: tick gives it to them.
+  lose(p, now) { const b = this.bid(p); this.q('DELETE FROM villas WHERE p = ?', p); if (b) this.q('UPDATE bids SET until = ? WHERE id = ?', now, b.id); }
   next(now) { const b = this.one("SELECT MIN(until) AS t FROM bids WHERE state = 'standing'"); return b?.t ? Math.max(b.t, now) + 1000 : 0; } // when to look again
   // May they build here? Null if so. The first castle on an empty Villa takes it.
   may(p, who) { const v = this.get(p); if (v) return v.o === who ? null : 'owned'; return !String(who).startsWith('u:') ? 'signin' : this.has(who) ? 'villa' : null; }

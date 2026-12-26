@@ -28,6 +28,7 @@ export class Ad {
   }
   // Taken down by the owner of the beach. The board stays rented, and the renter may put up something else.
   clear(now) { const d = this.now(now); if (!d) return false; this.q("UPDATE ad SET pic = '', name = '', link = '', ver = '' WHERE id = 1"); return true; }
+  end() { this.q('DELETE FROM ad WHERE id = 1'); } // the same, and the rental is over
   forget(who) { this.q('DELETE FROM ad WHERE o = ?', who); } // the account is deleted, and the rental with it
   // What everybody may know. Never whose it is.
   say(who, now) { const d = this.now(now); return { price: PRICE, days: DAYS, ...(d ? { until: d.until, mine: d.o === who, ver: d.ver, name: d.name, link: d.link, ...(d.o === who ? { left: d.left, renew: d.until - now <= AHEAD * 864e5 } : {}) } : {}) }; }
