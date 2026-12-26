@@ -1,4 +1,4 @@
-// The shared beach: a Cloudflare Worker with one Durable Object that keeps every castle on the free plots and passes changes on.
+// The shared beach: a Cloudflare Worker with one Durable Object that keeps every castle and passes changes on.
 // Messages are described in server/README.md; the rules are in rules.js.
 import { DurableObject } from 'cloudflare:workers';
 import { Beach as Rules } from './rules.js';
@@ -84,7 +84,7 @@ export class Beach extends DurableObject {
     if (m.do === 'dive') return say(this.dives.begin(m.beach, a.who, a.net, now)); // no account needed
     if (m.do === 'dived') { const r = this.dives.end(m.dive, a.who, m, now); say(r); if (r.fresh) this.tell({ k: 'reef', reef: this.dives.totals() }); return; }
     if (m.do === 'board') return say(this.scores.board(a.who, a.acct)); if (m.do === 'score') return say(this.scores.post(a.who, a.acct, m, a.net, now)); // no account needed either
-    if (m.do === 'rent') { const r = await this.pays.order(m.p, a.who, a.net, now); return say(r); }
+    if (m.do === 'rent') { if (this.rules.others(m.p, a.who, now)) return say({ no: 'built' }); const r = await this.pays.order(m.p, a.who, a.net, now); return say(r); }
     if (m.do === 'paid') { const r = await this.pays.check({ id: m.pay }, now, a.who); this.granted(r); return say({ state: r.state }); }
     if (!a.acct) return say({ no: 'out' });
     if (m.do === 'save') { const brought = A.bring(a.acct, m.old, a.who.slice(0, 12)); A.save(a.acct, m.items, now); return say({ brought, me: A.bag(a.acct, now) }); }
