@@ -31,6 +31,8 @@ export class Accounts {
   }
   // Is this the address they sign in with?
   async theirs(acct, address) { const m = mailOf(address); return m && this.one("SELECT 1 AS y FROM logins WHERE kind = 'mail' AND val = ? AND acct = ?", await this.hide('mail:' + m), acct) ? m : ''; }
+  // Is this account the one of the address with this hash?
+  is(acct, mail) { return !!acct && !!mail && !!this.one("SELECT 1 AS y FROM logins WHERE kind = 'mail' AND val = ? AND acct = ?", mail, acct); }
   // A challenge to sign. It is good once, for ten minutes, also if the phone has lost its line meanwhile: it was in the signer app.
   dare(now) { const c = token(16); this.q('DELETE FROM dares WHERE until < ?', now); this.q('INSERT INTO dares VALUES (?, ?)', c, now + CODE_LASTS); return c; }
   dared(e, now) { const c = Array.isArray(e?.tags) && e.tags.find(t => Array.isArray(t) && t[0] === 'challenge')?.[1]; if (typeof c !== 'string' || !this.one('SELECT 1 AS y FROM dares WHERE c = ? AND until > ?', c, now)) return ''; this.q('DELETE FROM dares WHERE c = ?', c); return c; }

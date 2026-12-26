@@ -19,7 +19,7 @@ export class Pays {
   // q: runs SQL and answers rows. api: BTCPay. id(): a new number.
   // ad: the board, see ad.js. villas: see villas.js.
   constructor(q, api, id = () => crypto.randomUUID().replaceAll('-', ''), steps = STEPS, ad = null, villas = null) {
-    Object.assign(this, { q, api, id, ad, villas }); this.asked = new Map(); q('CREATE TABLE IF NOT EXISTS facts (k TEXT PRIMARY KEY, v TEXT)'); const at = +(q("SELECT v FROM facts WHERE k = 'pays'")[0]?.v || 0); for (let i = at; i < steps.length; i++) { steps[i](q); q("INSERT OR REPLACE INTO facts VALUES ('pays', ?)", String(i + 1)); }
+    Object.assign(this, { q, api, id, ad, villas }); this.asked = new Map(); this.sold = () => {}; /* hears of every payment: (it, what it did) */ q('CREATE TABLE IF NOT EXISTS facts (k TEXT PRIMARY KEY, v TEXT)'); const at = +(q("SELECT v FROM facts WHERE k = 'pays'")[0]?.v || 0); for (let i = at; i < steps.length; i++) { steps[i](q); q("INSERT OR REPLACE INTO facts VALUES ('pays', ?)", String(i + 1)); }
   }
   rent(p, now) { return this.q('SELECT * FROM rents WHERE p = ? AND until > ?', p, now)[0] || null; }
   rents(now) { return this.q('SELECT * FROM rents WHERE until > ?', now); }
@@ -44,10 +44,12 @@ export class Pays {
   }
   // Paid. If the plot has gone to somebody else meanwhile, which can only happen long after the invoice was over, the sats are owed back.
   grant(d, now) {
-    if (d.what === 'villa') { const does = this.villas.grant(d, now); this.q("UPDATE pays SET state = 'paid', paid = ? WHERE id = ?", now, d.id); return { state: does === 'back' ? 'back' : 'paid', fresh: d.ref, does }; } // sats that came too late go back by themselves
-    const ad = d.what === 'ad', p = !ad && plotAt(d.ref); if (ad ? !this.ad?.grant(d.who, now) : !p || this.rent(d.ref, now)) { this.q("UPDATE pays SET state = 'owed', paid = ? WHERE id = ?", now, d.id); console.log('btcpay: owed back', d.id, d.inv, d.sats); return { state: 'owed' }; }
-    if (!ad) this.q('INSERT OR REPLACE INTO rents VALUES (?, ?, ?, ?, ?)', d.ref, d.who, now, until(p, now), d.id); this.q("UPDATE pays SET state = 'paid', paid = ? WHERE id = ?", now, d.id); return { state: 'paid', fresh: d.ref };
+    if (d.what === 'villa') { const does = this.villas.grant(d, now); this.q("UPDATE pays SET state = 'paid', paid = ? WHERE id = ?", now, d.id); this.sold(d, does); return { state: does === 'back' ? 'back' : 'paid', fresh: d.ref, does }; } // sats that came too late go back by themselves
+    const ad = d.what === 'ad', p = !ad && plotAt(d.ref), again = ad && !!this.ad?.now(now); if (ad ? !this.ad?.grant(d.who, now) : !p || this.rent(d.ref, now)) { this.q("UPDATE pays SET state = 'owed', paid = ? WHERE id = ?", now, d.id); console.log('btcpay: owed back', d.id, d.inv, d.sats); this.sold(d, 'owed'); return { state: 'owed' }; }
+    if (!ad) this.q('INSERT OR REPLACE INTO rents VALUES (?, ?, ?, ?, ?)', d.ref, d.who, now, until(p, now), d.id); this.q("UPDATE pays SET state = 'paid', paid = ? WHERE id = ?", now, d.id); this.sold(d, ad ? again ? 'renew' : 'ad' : 'plot'); return { state: 'paid', fresh: d.ref };
   }
+  // Taken back by the owner of the beach.
+  end(p) { this.q('DELETE FROM rents WHERE p = ?', p); }
   // Payments of the last day that nobody has heard the end of: the phone was closed, or a message got lost.
   waiting(who, now) { return this.q("SELECT id FROM pays WHERE who = ? AND state = 'new' AND at > ?", who, now - 864e5); }
   // What is the game's own: all that was paid, less the bids that are undecided or go back.

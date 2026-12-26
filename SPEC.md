@@ -110,7 +110,14 @@ A plot is called by its name and number, such as "Villa #5". Every plot can be b
 - **It shows** your picture (1200 × 600; the game cuts any picture to shape), and, when tapped, a name and a link.
 - **You can change it** 4 times in each month. The first picture does not count.
 - **Renewing** is open to you in the last 7 days, and adds a month to the end. Until then nobody else can rent it.
-- **The owner of the beach** can take a picture down (`server/README.md`).
+- **It goes up at once.** Nobody looks at it first. The owner of the beach gets an email with a link, and can take it down. The sheet for renting says that there is no refund then.
+
+**The owner of the beach** is whoever signs in with the email address kept in Cloudflare as `OWNER_MAIL`. (`server/sales.js`, `js/ui/boss.js`)
+
+- **An email for every payment:** a Beach plot, the board, a Villa, a bid, and what became of the bid. Also when the board shows a new picture, name or link. After 10 emails in a day the rest come together, every two hours, so that players still get their codes for signing in.
+- **Each email has a link** that opens the game right there: `?see=ad`, `?see=powder:5` or `?see=semi:3` at the end of the address. Such links work for everybody.
+- **Take down** is on the card of everything that belongs to somebody else. Only this owner sees it, and the server checks. It takes the castle or the picture away and leaves the place to whoever has it, or takes the place back as well. No sats go back. A Villa with a bid on it goes to the bidder.
+- For this owner, tapping somebody else's castle opens its card first.
 
 **Free plots: Path and Surf.** Nobody has to sign in there, so nobody can prove a castle is theirs.
 
@@ -390,7 +397,6 @@ None of this is built yet. Details may change.
 
 ## 15. Open questions
 
-- Is each picture on the board looked at by a person before it goes up? Today it goes up at once, and the owner of the beach can take it down.
 - How are castle names checked, now that strangers can see them? Today they are letters and digits only, and the owner of the beach can take a castle down or remove its name (`server/README.md`).
 - May anyone export a castle that somebody else built? Today they cannot; they can take a Polaroid.
 - Prize rules differ from country to country. Where may hidden sats be given away, and from what age? To be checked before the keys for hidden sats are added.

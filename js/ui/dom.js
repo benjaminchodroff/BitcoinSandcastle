@@ -4,12 +4,13 @@ import { CAST } from '../life/director.js';
 import { PROPS } from '../scene/props.js';
 import { card } from './cards.js';
 import { put } from '../build/icons.js';
+import { button as takeDown } from './boss.js';
 import { accountRow } from './signin.js';
 import { BOLT, close as closePay } from '../pay/pay.js';
 const $ = id => document.getElementById(id);
 export function setupUI(G) {
   let open = null, shown = '';
-  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = shown = k.body; if (id === 'ad') G.ad.drawn(); $('cardTest').hidden = id !== 'sign' || !G.testing; $('cardAcc').hidden = id !== 'sign'; $('cardInstall').hidden = id !== 'sign' || !G.install.can; const q = $('cardPay'); q.hidden = !k.pay; if (k.pay) { put(q, k.pay.icon, k.pay.text, k.pay.plain ? '' : BOLT); q.onclick = () => { hide(); k.pay.run(); }; } closePay(); const b = $('cardAction'); b.hidden = !k.action; if (k.action) { put(b, k.action.icon, k.action.text); b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('test').hidden = true; };
+  const show = id => { const k = card(id, G); if (!k) return; open = id; $('cardTitle').textContent = k.title; $('cardBody').innerHTML = shown = k.body; if (id === 'ad') G.ad.drawn(); $('cardTest').hidden = id !== 'sign' || !G.testing; $('cardAcc').hidden = id !== 'sign'; $('cardInstall').hidden = id !== 'sign' || !G.install.can; const q = $('cardPay'); q.hidden = !k.pay; if (k.pay) { put(q, k.pay.icon, k.pay.text, k.pay.plain ? '' : BOLT); q.onclick = () => { hide(); k.pay.run(); }; } closePay(); takeDown($('cardDown'), id, G); const b = $('cardAction'); b.hidden = !k.action; if (k.action) { put(b, k.action.icon, k.action.text); b.onclick = () => { hide(); k.action.run(); }; } $('card').hidden = false; $('test').hidden = true; };
   const hide = () => { open = null; $('card').hidden = true; };
   $('cardInstall').classList.add('install'); $('cardInstall').onclick = () => { hide(); G.install.start(); };
   $('cardClose').onclick = hide; accountRow($('cardAcc'), G, 'Sign in to keep what you make.');
