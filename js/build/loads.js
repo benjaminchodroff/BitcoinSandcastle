@@ -1,6 +1,6 @@
 // Weight and support. Every grain's weight travels down, and sideways through an overhang to whatever holds it up.
 // An overhang that is too long for its strength snaps: half wet sand in chunks, drier sand in crumbs.
-import { N, TALL, GROUND, SIDES, ROUND, DRIP, grip, inside, at } from './grid.js';
+import { N, TALL, GROUND, SIDES, ROUND, DRIP, LOCAL, grip, carry, inside, at } from './grid.js';
 const M = N * N, FAR = 250;
 // How far sand can stick out, in cells, for its strength and how thick it is there. Twice as thick holds only 1.4 times as far.
 export const hold = (g, thick) => g < .12 ? 0 : Math.min(8, 1.55 * Math.sqrt(g * thick));
@@ -90,4 +90,15 @@ export function fall(s) {
     if (b.g < .6) s.failing = true; return false;
   });
   return 1;
+}
+
+// How near to breaking every grain of the castle is: 0 is at ease, 1 will not hold. By the same rules as snap() and the weight in sand.js, as if nothing were firm yet.
+export function strain(s) {
+  weigh(s); const { mat, arm, load, wet, coarse, pack } = s, out = new Float32Array(mat.length);
+  for (let i = GROUND * M; i < (Math.min(TALL - 1, s.hi) + 1) * M; i++) {
+    if (!mat[i] || mat[i] === LOCAL) continue; let v = load[i] / Math.max(1, carry(wet[i], coarse[i], pack[i])) * .95;
+    if (arm[i] >= FAR) v = 1; else if (arm[i] && !mat[i - M]) { const x = i % N, y = (i % M) / N | 0, z = i / M | 0; let thick = 1; while (z + thick < TALL && mat[i + thick * M]) thick++; const g = grip(wet[i], coarse[i], pack[i]), far = pack[i] === DRIP ? 2.4 : hold(g, thick), reach = arm[i] / 2; if (reach > far) v = Math.max(v, g >= .5 && pack[i] > 0 && pack[i] !== DRIP && reach <= FURTHEST && slender(s, x, y, z) || reach <= far * 2.5 + .5 && bridged(s, x, y, z) ? .62 : 1); else v = Math.max(v, .9 * reach / Math.max(.5, far)); }
+    out[i] = Math.min(1, v);
+  }
+  return out;
 }

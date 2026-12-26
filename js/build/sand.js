@@ -36,6 +36,7 @@ export class Sand {
 
   // One tick, about a tenth of a second. Returns true if anything moved or changed look.
   step(ms = 100) {
+    if (this.frozen) { this.now += ms; return false; } // held still while you build
     this.now += ms; if (this.sea === null && this.quiet > 25) { if (!this.set) set(this); return false; } this.set = false;
     let moved = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { this.flat[y * N + x] = this.calm(x, y); this.lev[y * N + x] = this.level(x, y); }
     moved += this.puddles(); moved += this.soak(); moved += this.wash(); moved += this.slump(); this.weigh(); release(this); moved += snap(this); moved += fall(this); moved += thin(this); moved += this.settle();
