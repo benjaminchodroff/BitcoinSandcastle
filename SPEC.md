@@ -362,6 +362,8 @@ Tap the surfboards. A short screen shows how to ride, and nothing starts until y
 
 You can play everything without an account. Only renting the board needs one.
 
+**Inside another app.** Primal on an iPhone opens links on top of itself, and cannot show its approval over them. So if nothing happens after "Open signer app", the sheet says so, and offers the address of the game, and email for somebody new.
+
 **Rules and privacy** are on a page of their own, `rules.html`. The start screen, the card of the beach sign and the sheet for paying link to it. The start screen also links to the source on GitHub, where anybody can report an issue. It says what is stored, so change it whenever that changes.
 
 - **One account for the whole game.** Castles, finds, scores and the board all use the same sign-in sheet (`js/ui/signin.js`), and you sign in once. The browser remembers it for 180 days after your last visit.
